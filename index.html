@@ -2807,6 +2807,25 @@ function monthKey(y,m){ return y+"-"+m; }
 function getIncome(y,m){ return incomeMap[monthKey(y,m)] || 0; }
 function setIncome(y,m,val){ incomeMap[monthKey(y,m)] = val; }
 
+// Shared tx helpers: local calendar date + strict expense/income type
+function parseTxDate(iso){
+  if(!iso) return new Date(NaN);
+  const s = String(iso);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(s + 'T00:00:00');
+  return new Date(s);
+}
+function isIncome(tx){ return tx && tx.type === 'income'; }
+function isExpense(tx){ return tx && tx.type === 'expense'; }
+/** Adjust incomeMap by ±|amount| for an income tx (sign +1 add, -1 remove). */
+function adjustIncomeMapForTx(tx, sign){
+  if(!isIncome(tx) || !tx.date) return;
+  const d = parseTxDate(tx.date);
+  if(Number.isNaN(d.getTime())) return;
+  const y = d.getFullYear(), m = d.getMonth();
+  const next = getIncome(y, m) + sign * Math.abs(tx.amount || 0);
+  setIncome(y, m, next <= 0 ? 0 : next);
+}
+
 function md(y,m,d){ return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
 
 const RAW_TX = [];
@@ -2897,6 +2916,7 @@ function deleteTx(id){
     curLang==='zh' ? '刪除交易' : 'Delete Transaction',
     (curLang==='zh' ? '確認刪除 ' : 'Delete ') + `"${t.merchant}" (${t.date}) for ${(t.amount<0?'-':'+') + fmt(Math.abs(t.amount))}?`,
     ()=>{
+      adjustIncomeMapForTx(t, -1);
       transactions = transactions.filter(x=>x.id!==id);
       saveUserData();
       if(curView==='monthly') renderMonthly();
@@ -2915,8 +2935,8 @@ function renderTxRows(list, tbodyId){
   }
   tbody.innerHTML=sorted.map(t=>{
     const cat=getCat(t.category);
-    const isInc=t.type==='income'||t.amount>0;
-    const d=new Date(t.date+'T00:00:00');
+    const isInc=isIncome(t)||t.amount>0;
+    const d=parseTxDate(t.date);
     const ds = (curLang==='zh')
       ? (String(d.getFullYear()).slice(2)+'年'+MONTHS_SHORT_ZH[d.getMonth()]+d.getDate()+'日')
       : (MONTHS_SHORT[d.getMonth()]+' '+d.getDate()+", '"+String(d.getFullYear()).slice(2));
@@ -2997,8 +3017,8 @@ function buildTabs(){
 // ── MONTHLY ───────────────────────────────────────────────
 function txForMonth(y,m){
   return transactions.filter(t => {
-    const d=new Date(t.date+'T00:00:00');
-    return d.getFullYear()===y && d.getMonth()===m && t.type!=='income';
+    const d=parseTxDate(t.date);
+    return d.getFullYear()===y && d.getMonth()===m && isExpense(t);
   });
 }
 
@@ -3046,7 +3066,7 @@ function renderMonthly(){
 
 // ── ALL TX ─────────────────────────────────────────────────
 function renderAllTx(q=''){
-  const list=transactions.filter(t=>t.type!=='income')
+  const list=transactions.filter(t=>isExpense(t))
     .filter(t=>!q||t.merchant.toLowerCase().includes(q.toLowerCase())||t.category.toLowerCase().includes(q.toLowerCase()));
   renderTxRows(list,'a-tbody');
   $('a-badge').textContent=list.length;
@@ -3112,7 +3132,7 @@ function renderCategories(){
   g.innerHTML=CATS.map((c,i)=>{
     const col = c.col || c.color || 'var(--primary)';
     const spent = transactions.filter(tx=>{
-      if(tx.type==='expense' && tx.category===c.name){
+      if(isExpense(tx) && tx.category===c.name){
         return !monthPrefix || tx.date.startsWith(monthPrefix);
       }
       return false;
@@ -3168,7 +3188,7 @@ function renderCategories(){
 function renderDashboard(){
   const rangeS = new Date(rangeStartYear, rangeStartMonth, 1);
   const rangeE = new Date(rangeEndYear, rangeEndMonth + 1, 0);
-  const all=transactions.filter(t=>t.type!=='income' && new Date(t.date) >= rangeS && new Date(t.date) <= rangeE);
+  const all=transactions.filter(t=>isExpense(t) && parseTxDate(t.date) >= rangeS && parseTxDate(t.date) <= rangeE);
   const total=all.reduce((s,t)=>s+Math.abs(t.amount),0);
   // Investment combined value: Cash Remaining + Market Value
   const _invCost2  = investments.reduce((s,i) => s + i.qty * i.avgCost * (FX_TO_HKD[i.currency]||7.78), 0);
@@ -3236,7 +3256,7 @@ function renderDashboard(){
 
   // Transactions within range
   const yearTx = transactions.filter(t => {
-    const d = new Date(t.date);
+    const d = parseTxDate(t.date);
     return d >= rangeStart && d <= rangeEnd;
   });
 
@@ -3255,13 +3275,13 @@ function renderDashboard(){
       : `${MONTH_NAMES[rangeStartMonth]} ${rangeStartYear} – ${MONTH_NAMES[rangeEndMonth]} ${rangeEndYear} Summary`;
   }
   const totalMonths = (rangeEndYear - rangeStartYear) * 12 + (rangeEndMonth - rangeStartMonth) + 1;
-  const annualExpense = yearTx.filter(t => t.type === 'expense').reduce((s,t) => s + Math.abs(t.amount), 0);
+  const annualExpense = yearTx.filter(t => isExpense(t)).reduce((s,t) => s + Math.abs(t.amount), 0);
   // Sum transactions in categories with "投資" or "investment" in name
   const invCatNames = CATS
     .filter(c => /invest|投資/i.test(c.name))
     .map(c => c.name);
   const annualInvAmt = yearTx
-    .filter(t => t.type === 'expense' && invCatNames.includes(t.category))
+    .filter(t => isExpense(t) && invCatNames.includes(t.category))
     .reduce((s,t) => s + Math.abs(t.amount), 0);
   // Expenses exclude investment amount
   const annualExpenseNet = annualExpense - annualInvAmt;
@@ -3270,7 +3290,7 @@ function renderDashboard(){
 
   // Category breakdown
   const catBreakdown = CATS.map(cat => {
-    const catTx = yearTx.filter(t => t.type === 'expense' && t.category === cat.name);
+    const catTx = yearTx.filter(t => isExpense(t) && t.category === cat.name);
     const total = catTx.reduce((s,t) => s + Math.abs(t.amount), 0);
     const months = new Set(catTx.map(t => t.date.slice(0,7))).size || 1;
     return { name: cat.name, color: cat.color, total, avg: total / totalMonths };
@@ -4657,13 +4677,10 @@ $('tx-submit').addEventListener('click',()=>{
   if(type === 'expense' && merchant && category){
     recordMerchantCategory(merchant, category);
   }
-  transactions.unshift({id:Date.now(),date,merchant:finalMerchant,category,amount:txAmt,type});
-  // Auto-update monthly income if income tx
-  if(type==='income'){
-    const d=new Date(date+'T00:00:00');
-    const cy=d.getFullYear(), cm=d.getMonth();
-    setIncome(cy, cm, getIncome(cy,cm) + Math.abs(amount));
-  }
+  const newTx = {id:Date.now(),date,merchant:finalMerchant,category,amount:txAmt,type};
+  transactions.unshift(newTx);
+  // Auto-update monthly income if income tx (keep create consistent with edit/delete)
+  adjustIncomeMapForTx(newTx, +1);
   saveUserData();
   closeTxModal();
   if(curView==='monthly') renderMonthly();
@@ -6239,11 +6256,15 @@ $('edit-tx-submit').addEventListener('click', ()=>{
   if(type === 'expense' && merchant && category){
     recordMerchantCategory(merchant, category);
   }
+  // Sync incomeMap: remove old income contrib, then apply new
+  const prev = { date: t.date, amount: t.amount, type: t.type };
   t.date     = date;
   t.amount   = type==='expense'?-Math.abs(amount):Math.abs(amount);
   t.merchant = merchant;
   t.category = category;
   t.type     = type;
+  adjustIncomeMapForTx(prev, -1);
+  adjustIncomeMapForTx(t, +1);
   saveUserData();
   closeEditTxModal();
   if(curView==='monthly') renderMonthly();
@@ -6467,7 +6488,7 @@ function renderLineChart(containerId) {
   const cw = W - PL - PR, ch = H - PT - PB;
 
   const data = months.map(({y,m}) => {
-    const txs = transactions.filter(t => { const d = new Date(t.date+'T00:00:00'); return d.getFullYear()===y && d.getMonth()===m && t.type!=='income'; });
+    const txs = transactions.filter(t => { const d = parseTxDate(t.date); return d.getFullYear()===y && d.getMonth()===m && isExpense(t); });
     return txs.reduce((s,t) => s + Math.abs(t.amount), 0);
   });
   const maxVal = Math.max(...data, 1);
@@ -6522,7 +6543,7 @@ function computeDashCatMap(range) {
     rangeS = new Date(rangeStartYear, rangeStartMonth, 1);
     rangeE = new Date(rangeEndYear, rangeEndMonth + 1, 0);
   }
-  const tx = transactions.filter(t => t.type !== 'income' && new Date(t.date) >= rangeS && new Date(t.date) <= rangeE);
+  const tx = transactions.filter(t => isExpense(t) && parseTxDate(t.date) >= rangeS && parseTxDate(t.date) <= rangeE);
   const catMap = {};
   CATS.forEach(c => catMap[c.name] = 0);
   tx.forEach(t => { if (catMap[t.category] !== undefined) catMap[t.category] += Math.abs(t.amount); });
@@ -6558,7 +6579,7 @@ renderDashboard = function() {
 
   const rangeS = new Date(rangeStartYear, rangeStartMonth, 1);
   const rangeE = new Date(rangeEndYear, rangeEndMonth + 1, 0);
-  const yearTx = transactions.filter(t => t.type !== 'income' && new Date(t.date) >= rangeS && new Date(t.date) <= rangeE);
+  const yearTx = transactions.filter(t => isExpense(t) && parseTxDate(t.date) >= rangeS && parseTxDate(t.date) <= rangeE);
   const hasData = yearTx.length > 0;
 
   $('dash-v2-section').style.display = hasData ? '' : 'none';
