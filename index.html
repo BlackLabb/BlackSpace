@@ -1370,9 +1370,6 @@ table{border-collapse:collapse;width:100%}
   const app  = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db   = getFirestore(app);
-  // Export for BlackInvest module
-  window._bsAuth = auth;
-  window._bsDb = db;
   let _bsBootedUid = null;
   let _bsAuthTask = Promise.resolve();
   let _bsSaveTask = Promise.resolve();
@@ -1642,11 +1639,6 @@ table{border-collapse:collapse;width:100%}
         window._appData.onUserReady();
         _bsBootedUid = user.uid;
         hideLoading();
-        window._bsiAuthReady = true;
-        if(typeof window.bsiBootstrap === 'function' && window._bsiPendingBoot){
-          window._bsiPendingBoot = false;
-          window.bsiBootstrap();
-        }
       }
 
       window._pubUserAuthFlow = true;
@@ -1684,96 +1676,6 @@ table{border-collapse:collapse;width:100%}
 
   }
   </script>
-
-<!-- ══════════ BLACKINVEST MODULE CSS ══════════ -->
-<style>
-/* BSI screens */
-#bsi-screen-home, #bsi-screen-detail, #bsi-screen-discover,
-#bsi-screen-orders { display: none; }
-#bsi-screen-home.active, #bsi-screen-detail.active, #bsi-screen-discover.active,
-#bsi-screen-orders.active { display: block; animation: fadeUp .2s ease both; }
-
-/* BSI sub-nav active state */
-.bsi-subnav-btn.active {
-  background: var(--surface) !important;
-  color: var(--primary) !important;
-  box-shadow: var(--shadow);
-}
-
-/* BSI tab buttons (chart timeframe) */
-.bsi-tab {
-  padding: 4px 10px; border: none; border-radius: var(--r);
-  font-size: 11px; font-weight: 600; cursor: pointer;
-  font-family: inherit; background: transparent; color: var(--muted);
-  transition: all .15s;
-}
-.bsi-tab.active { background: var(--primary); color: #fff; }
-
-/* BSI filter buttons */
-.bsi-filter-btn {
-  padding: 4px 10px; border: 1px solid var(--divider); border-radius: var(--rFull);
-  font-size: 11px; font-weight: 600; cursor: pointer;
-  font-family: inherit; background: var(--surface); color: var(--muted);
-  transition: all .15s;
-}
-.bsi-filter-btn.active { background: var(--primaryHL); border-color: var(--primary); color: var(--primary); }
-
-/* BSI watchlist item */
-.bsi-wl-item {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 8px 0; border-bottom: 1px solid var(--divider); cursor: pointer;
-  transition: opacity .15s;
-}
-.bsi-wl-item:last-child { border-bottom: none; }
-.bsi-wl-item:hover { opacity: .75; }
-
-/* BSI order row */
-.bsi-order-row {
-  display: grid; grid-template-columns: 32px 1fr auto;
-  align-items: center; gap: 10px; padding: 10px 0;
-  border-bottom: 1px solid var(--divider);
-}
-.bsi-order-row:last-child { border-bottom: none; }
-
-/* BSI discover card */
-.bsi-disc-card {
-  background: var(--surfaceOff); border-radius: var(--rLg);
-  padding: 14px; cursor: pointer; transition: background .15s;
-}
-.bsi-disc-card:hover { background: var(--surfaceDyn); }
-
-/* BSI stat line */
-.bsi-stat-line {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 7px 0; border-bottom: 1px solid var(--divider); font-size: 12px;
-}
-.bsi-stat-line:last-child { border-bottom: none; }
-
-/* BSI summary row */
-.bsi-sum-row {
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 13px;
-}
-
-/* BSI holding table row */
-.bsi-holding-tr { border-bottom: 1px solid var(--divider); cursor: pointer; transition: background .15s; }
-.bsi-holding-tr:hover { background: var(--surfaceOff); }
-.bsi-holding-tr td { padding: 10px 0; font-size: 13px; }
-
-/* BSI legend */
-.bsi-legend-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-
-/* BSI modal */
-.bsi-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: center; justify-content: center; }
-.bsi-modal-overlay.open { display: flex; }
-.bsi-modal-card { background: var(--surface); border-radius: var(--rXl); box-shadow: var(--shadowXl); width: min(400px, calc(100% - 32px)); padding: 24px; animation: fadeUp .2s ease; }
-
-/* Mobile responsive */
-@media (max-width: 767px) {
-  #bsi-subnav button span { display: none; }
-  #bsi-discoverGrid { grid-template-columns: repeat(2,1fr) !important; }
-}
-</style>
 
 </head>
 <body data-cc-id="cc-1" style="font-size: 14px; background-color: rgb(255, 255, 255);">
@@ -3870,7 +3772,7 @@ const VIEW_META = {
   calendar:{title:'Economic Calendar',sub:'US macro events and earnings'},
 };
 function setView(v){
-  if(v==='goals' || v==='blackinvest') v='dashboard';
+  if(v==='goals') v='dashboard';
   if(!$('view-'+v)) v='dashboard';
   if(curView === 'calendar' && v !== 'calendar') calStopPolling();
   curView=v;
@@ -4172,7 +4074,7 @@ const I18N = {
     'futu-import-done':'已匯入 {n} 筆持倉',
     'futu-import-done-detail':'新增 {added} · 更新 {updated}',
     // Bottom nav
-    'bnav-home':'主頁','bnav-dashboard':'總覽','bnav-monthly':'每月','bnav-invest':'投資','bnav-news':'新聞','bnav-categories':'類別','bnav-goals':'目標','nav-blackinvest':'模擬交易','bnav-blackinvest':'模擬交易',
+    'bnav-home':'主頁','bnav-dashboard':'總覽','bnav-monthly':'每月','bnav-invest':'投資','bnav-news':'新聞','bnav-categories':'類別','bnav-goals':'目標',
     // Sign out / auth
     'btn-signout':'登出',
     // Public shell — splash + auth
@@ -4271,7 +4173,7 @@ const I18N = {
     'futu-no-holdings':'No holdings detected in screenshot',
     'futu-import-done':'Imported {n} positions',
     'futu-import-done-detail':'Added {added} · Updated {updated}',
-    'bnav-home':'Home','bnav-dashboard':'Dashboard','bnav-monthly':'Monthly','bnav-invest':'Invest','bnav-news':'News','bnav-categories':'Categories','bnav-goals':'Goals','nav-blackinvest':'Sim Trading','bnav-blackinvest':'Sim Trade',
+    'bnav-home':'Home','bnav-dashboard':'Dashboard','bnav-monthly':'Monthly','bnav-invest':'Invest','bnav-news':'News','bnav-categories':'Categories','bnav-goals':'Goals',
     'btn-signout':'Sign Out',
     'pub-splash-aria':'Splash','pub-splash-sub':'Personal Finance Terminal',
     'pub-auth-back':'Back','pub-auth-back-aria':'Back to splash',
@@ -4544,7 +4446,6 @@ function toggleLang(){
   applyLang();
   updateSettingsMenuValues();
   syncPrivacySetting();
-  if(typeof bsiApplyLang === 'function') bsiApplyLang();
 }
 
 
