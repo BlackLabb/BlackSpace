@@ -5632,6 +5632,7 @@ function renderInvestments(){
     return;
   }
 
+  const mask = v => privacyMode ? '*****' : v;
   tbody.innerHTML = investments.map(inv => {
     const sym   = CURRENCY_SYMBOLS[inv.currency] || '$';
     const cost  = inv.qty * inv.avgCost;
@@ -5657,20 +5658,28 @@ function renderInvestments(){
       ? `<span class="${ret>=0?'inv-pos':'inv-neg'}">${ret>=0?'+':''}${ret.toFixed(2)}%</span>`
       : '<span class="inv-neutral">—</span>';
 
+    // Display-only privacy mask (same as hero/capital); stored qty/cost unchanged
+    const qtyDisp   = mask(String(inv.qty));
+    const avgDisp   = mask(fmtPrice(inv.avgCost, inv.currency));
+    const priceDisp = privacyMode ? '*****' : priceStr;
+    const pnlDisp   = privacyMode ? '*****' : pnlStr;
+    const retDisp   = privacyMode ? '*****' : retStr;
+    const avgMobile = privacyMode ? '*****' : `Avg ${fmtPrice(inv.avgCost, inv.currency)}`;
+
     return `<tr>
       <td style="font-weight:600">
         <div>${inv.symbol}</div>
-        <div class="inv-mobile-sub">${inv.qty}</div>
-        <div class="inv-mobile-sub">${priceStr}</div>
-        <div class="inv-mobile-sub">Avg ${fmtPrice(inv.avgCost, inv.currency)}</div>
+        <div class="inv-mobile-sub masked">${qtyDisp}</div>
+        <div class="inv-mobile-sub masked">${priceDisp}</div>
+        <div class="inv-mobile-sub masked">${avgMobile}</div>
       </td>
-      <td>${inv.qty}</td>
-      <td>${fmtPrice(inv.avgCost, inv.currency)}</td>
-      <td>${priceStr}</td>
-      <td style="text-align:right">${pnlStr}</td>
+      <td class="masked">${qtyDisp}</td>
+      <td class="masked">${avgDisp}</td>
+      <td class="masked">${priceDisp}</td>
+      <td class="masked" style="text-align:right">${pnlDisp}</td>
       <td style="text-align:right">
-        <div>${retStr}</div>
-        <div class="inv-mobile-pnl">${pnlStr}</div>
+        <div class="masked">${retDisp}</div>
+        <div class="inv-mobile-pnl masked">${pnlDisp}</div>
       </td>
       <td class="td-action" style="width:68px">
         <button class="edit-btn" data-inv-id="${inv.id}" title="Edit position" style="opacity:0">
