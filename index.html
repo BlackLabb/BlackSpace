@@ -2757,6 +2757,8 @@ function parseTxDate(iso){
 }
 function isIncome(tx){ return tx && tx.type === 'income'; }
 function isExpense(tx){ return tx && tx.type === 'expense'; }
+/** Investment-category spend is not consumption for savings rate (matches /invest|投資/i). */
+function isInvestmentCategory(name){ return /invest|投資/i.test(name || ''); }
 /** Adjust incomeMap by ±|amount| for an income tx (sign +1 add, -1 remove). */
 function adjustIncomeMapForTx(tx, sign){
   if(!isIncome(tx) || !tx.date) return;
@@ -2967,8 +2969,12 @@ function renderMonthly(){
   const {y,m} = ALL_MONTHS[curMonthIdx];
   const txs = txForMonth(y,m);
   const total = txs.reduce((s,t)=>s+Math.abs(t.amount),0);
+  // Align with annual savings rate: investment-category spend is not consumption
+  const invCatNames = CATS.filter(c => isInvestmentCategory(c.name)).map(c => c.name);
+  const invAmt = txs.filter(t => invCatNames.includes(t.category)).reduce((s,t)=>s+Math.abs(t.amount),0);
+  const expenseNet = total - invAmt;
   const income = getIncome(y,m);
-  const savings = income - total;
+  const savings = income - expenseNet;
   const rate = income>0 ? Math.round((savings/income)*100) : 0;
 
   $('chart-lbl').textContent = monthYearLabel(m, y) + (total > 0 ? (' · ' + fmt(total)) : '');
@@ -3219,7 +3225,7 @@ function renderDashboard(){
   const annualExpense = yearTx.filter(t => isExpense(t)).reduce((s,t) => s + Math.abs(t.amount), 0);
   // Sum transactions in categories with "投資" or "investment" in name
   const invCatNames = CATS
-    .filter(c => /invest|投資/i.test(c.name))
+    .filter(c => isInvestmentCategory(c.name))
     .map(c => c.name);
   const annualInvAmt = yearTx
     .filter(t => isExpense(t) && invCatNames.includes(t.category))
