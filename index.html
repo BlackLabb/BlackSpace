@@ -14,7 +14,6 @@
 	  document.write('<meta name="color-scheme" content="'+(t==='light'?'light':'dark')+'">');
 	  document.write('<meta name="apple-mobile-web-app-status-bar-style" content="'+apple+'">');
 	})();
-	window._pubSplashStartAt = Date.now();
 	window._pubUserAuthFlow = false;
 	window._pubAutoLoginHold = false;
 	</script>
@@ -1582,9 +1581,6 @@ table{border-collapse:collapse;width:100%}
         }
         if(appHold) appHold.style.display = 'none';
         hideLoading();
-        const splashStart = window._pubSplashStartAt || Date.now();
-        const waitMs = Math.max(0, 1500 - (Date.now() - splashStart));
-        if(waitMs > 0) await new Promise(r => setTimeout(r, waitMs));
         window._pubAutoLoginHold = false;
         _pubSplashDone = true;
       }
