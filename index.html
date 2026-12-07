@@ -1800,6 +1800,10 @@ table{border-collapse:collapse;width:100%}
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
       <span class="nav-btn-label">Categories</span>
     </button>
+    <button class="nav-btn" data-view="goals" data-tip="Budget Goals">
+      <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+      <span class="nav-btn-label" data-i18n="nav-goals">Budget Goals</span>
+    </button>
     <div class="nav-group-label" data-i18n="nav-apps">Apps</div>
     <button class="nav-btn" data-view="calendar" data-tip="Economic Calendar">
       <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
@@ -1979,6 +1983,18 @@ table{border-collapse:collapse;width:100%}
         <table class="tx-table"><thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th style="text-align:right">Amount</th><th></th></tr></thead>
         <tbody id="a-tbody"></tbody></table>
       </div>
+    </div>
+
+    <!-- GOALS -->
+    <div class="view" id="view-goals">
+      <div class="page-hdr">
+        <div class="page-title" id="pt-goals">Budget Goals</div>
+        <button class="add-btn" id="add-goal-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span class="add-btn-label" data-i18n="btn-add-goal">Add Goal</span>
+        </button>
+      </div>
+      <div class="goals-grid" id="goals-grid"></div>
     </div>
 
     <!-- HOME (Editorial News) -->
@@ -2244,6 +2260,29 @@ table{border-collapse:collapse;width:100%}
     <div class="modal-foot">
       <button class="btn-ghost" id="tx-cancel" data-i18n="btn-cancel">Cancel</button>
       <button class="btn-primary" id="tx-submit" data-i18n="btn-add">Add Transaction</button>
+    </div>
+  </div>
+</div>
+
+<!-- GOAL MODAL -->
+<div class="overlay" id="goal-overlay">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title" id="goal-modal-title" data-i18n="modal-add-goal">Add Budget Goal</div>
+      <button class="modal-close" id="goal-close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="form-grid">
+      <div class="form-field"><label class="form-lbl" id="g-name-lbl" data-i18n="lbl-goal-name">Goal Name</label><input type="text" id="g-name" class="form-inp" placeholder="e.g. Emergency Fund"></div>
+      <div class="form-row">
+        <div class="form-field"><label class="form-lbl" id="g-target-lbl" data-i18n="lbl-target">Target Amount ($)</label><input type="number" id="g-target" class="form-inp" placeholder="10000" min="1"></div>
+        <div class="form-field"><label class="form-lbl" id="g-saved-lbl" data-i18n="lbl-saved-sofar">Saved So Far ($)</label><input type="number" id="g-saved" class="form-inp" placeholder="0" min="0"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" id="goal-cancel" data-i18n="btn-cancel">Cancel</button>
+      <button class="btn-primary" id="goal-submit" data-i18n="btn-add-goal">Add Goal</button>
     </div>
   </div>
 </div>
@@ -3753,6 +3792,7 @@ const VIEW_KEYS = {
   home:         {title:'title-home',         sub:'sub-home'},
   monthly:      {title:'title-monthly',      sub:'sub-monthly'},
   transactions: {title:'title-transactions', sub:'sub-transactions'},
+  goals:        {title:'title-goals',        sub:'sub-goals'},
   dashboard:    {title:'title-dashboard',    sub:'sub-dashboard'},
   categories:   {title:'title-categories',   sub:'sub-categories'},
   investments:  {title:'title-investments',  sub:'sub-investments'},
@@ -3765,14 +3805,13 @@ const VIEW_KEYS = {
 const VIEW_META = {
   home:{title:'Home',sub:'Investment news overview'},
   monthly:{title:'Monthly View',sub:''},transactions:{title:'All Transactions',sub:'Complete transaction history'},
-  dashboard:{title:'Dashboard',sub:'Overview summary'},
+  goals:{title:'Budget Goals',sub:'Your savings targets'},dashboard:{title:'Dashboard',sub:'Overview summary'},
   categories:{title:'Categories',sub:'Manage spending categories'},investments:{title:'Investments',sub:'Live portfolio tracker'},
   news:{title:'Investment News',sub:'Company-focused market news'},
   fundflow:{title:'Fund Flow',sub:'ETF historical price trend'},stockresearch:{title:'Stock Research',sub:'Company valuation and AI research'},
   calendar:{title:'Economic Calendar',sub:'US macro events and earnings'},
 };
 function setView(v){
-  if(v==='goals') v='dashboard';
   if(!$('view-'+v)) v='dashboard';
   if(curView === 'calendar' && v !== 'calendar') calStopPolling();
   curView=v;
@@ -3789,6 +3828,7 @@ function setView(v){
   if(v==='home') renderHome();
   if(v==='monthly'){ buildTabs(); renderMonthly(); }
   if(v==='transactions') renderAllTx();
+  if(v==='goals') renderGoals();
   if(v==='dashboard') renderDashboard();
   if(v==='categories') renderCategories();
   if(v==='investments'){ renderInvestments(); fetchAllPrices(); }
@@ -4300,6 +4340,8 @@ function applyLang(){
   document.querySelector('.nav-btn[data-view="monthly"] .nav-btn-label').textContent = t('nav-monthly');
   document.querySelector('.nav-btn[data-view="investments"] .nav-btn-label').textContent = t('nav-investments');
   document.querySelector('.nav-btn[data-view="categories"] .nav-btn-label').textContent = t('nav-categories');
+  const goalsNav = document.querySelector('.nav-btn[data-view="goals"] .nav-btn-label');
+  if(goalsNav) goalsNav.textContent = t('nav-goals');
   const newsNav = document.querySelector('.nav-btn[data-view="news"] .nav-btn-label');
   if(newsNav) newsNav.textContent = t('nav-news');
   const ffNav = document.querySelector('.nav-btn[data-view="fundflow"] .nav-btn-label');
@@ -4316,6 +4358,7 @@ function applyLang(){
   document.querySelector('.nav-btn[data-view="monthly"]').setAttribute('data-tip', t('nav-monthly'));
   document.querySelector('.nav-btn[data-view="investments"]').setAttribute('data-tip', t('nav-investments'));
   document.querySelector('.nav-btn[data-view="categories"]').setAttribute('data-tip', t('nav-categories'));
+  document.querySelector('.nav-btn[data-view="goals"]')?.setAttribute('data-tip', t('nav-goals'));
   document.querySelector('.nav-btn[data-view="news"]')?.setAttribute('data-tip', t('nav-news'));
   document.querySelector('.nav-btn[data-view="fundflow"]')?.setAttribute('data-tip', t('title-fundflow'));
   document.querySelector('.nav-btn[data-view="stockresearch"]')?.setAttribute('data-tip', t('title-stockresearch'));
@@ -4346,7 +4389,7 @@ function applyLang(){
     const v = b.dataset.view;
     const span = b.querySelector('.bnav-label');
     if(span){
-      const keys = {home:'bnav-home',dashboard:'bnav-dashboard',monthly:'bnav-monthly',investments:'bnav-invest',news:'bnav-news',categories:'bnav-categories'};
+      const keys = {home:'bnav-home',dashboard:'bnav-dashboard',monthly:'bnav-monthly',investments:'bnav-invest',news:'bnav-news',categories:'bnav-categories',goals:'bnav-goals'};
       if(keys[v]) span.textContent = t(keys[v]);
     }
   });
@@ -4387,6 +4430,7 @@ function applyLang(){
   }
   // Add-button labels
   const acb = $('add-cat-btn');  if(acb){const s=acb.querySelector('.add-btn-label');if(s) s.textContent=curLang==='zh'?'新增類別':'Add Category';}
+  const agb = $('add-goal-btn'); if(agb){const s=agb.querySelector('.add-btn-label');if(s) s.textContent=curLang==='zh'?'新增目標':'Add Goal';}
 
   // Investments table headers
 
@@ -4412,6 +4456,7 @@ function applyLang(){
   if(curView==='home') renderHome();
   if(curView==='monthly') renderMonthly();
   if(curView==='dashboard') renderDashboard();
+  if(curView==='goals') renderGoals();
   if(curView==='investments') renderInvestments();
   if(curView==='news') renderNews();
   if(curView==='fundflow') renderFundFlow();
@@ -4589,6 +4634,56 @@ $('tx-submit').addEventListener('click',()=>{
 });
 
 // ── GOAL MODAL ────────────────────────────────────────────
+let editGoalId = null; // null = add mode, number = edit mode
+
+function openGoalModal(){
+  editGoalId = null;
+  $('g-name').value=''; $('g-target').value=''; $('g-saved').value='';
+  $('goal-modal-title').textContent = curLang==='zh' ? '新增儲蓄目標' : 'Add Budget Goal';
+  $('goal-submit').textContent      = curLang==='zh' ? '新增目標'     : 'Add Goal';
+  $('goal-overlay').classList.add('open');
+  $('g-name').focus();
+}
+
+function openEditGoalModal(id){
+  const gl = goals.find(x=>x.id===id);
+  if(!gl) return;
+  editGoalId = id;
+  $('g-name').value   = gl.name;
+  $('g-target').value = gl.target;
+  $('g-saved').value  = gl.saved;
+  $('goal-modal-title').textContent = curLang==='zh' ? '編輯儲蓄目標' : 'Edit Goal';
+  $('goal-submit').textContent      = curLang==='zh' ? '儲存更改'     : 'Save Changes';
+  $('goal-overlay').classList.add('open');
+  $('g-name').focus();
+}
+
+function closeGoalModal(){ $('goal-overlay').classList.remove('open'); editGoalId = null; }
+
+$('add-goal-btn').addEventListener('click', openGoalModal);
+$('goal-close').addEventListener('click', closeGoalModal);
+$('goal-cancel').addEventListener('click', closeGoalModal);
+$('goal-overlay').addEventListener('click', e=>{ if(e.target===$('goal-overlay')) closeGoalModal(); });
+
+$('goal-submit').addEventListener('click',()=>{
+  const name   = $('g-name').value.trim();
+  const target = parseFloat($('g-target').value);
+  const saved  = parseFloat($('g-saved').value)||0;
+  if(!name||!target){ $('g-name').focus(); return; }
+  if(editGoalId !== null){
+    // Edit existing
+    const idx = goals.findIndex(x=>x.id===editGoalId);
+    if(idx > -1) goals[idx] = { ...goals[idx], name, target, saved };
+  } else {
+    // Add new
+    goals.push({id:Date.now(), name, target, saved});
+  }
+  saveUserData();
+  closeGoalModal();
+  renderGoals();
+});
+
+// ── CATEGORY MODAL ────────────────────────────────────────
 let selectedColor = PALETTE[0];
 
 function buildColorPicker(){
@@ -6651,6 +6746,10 @@ window.addEventListener('resize', () => {
     <button class="bottom-nav-btn" data-view="categories">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
       <span class="bnav-label">Categories</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="goals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+      <span class="bnav-label" data-i18n="bnav-goals">Goals</span>
     </button>
     <button class="bottom-nav-btn" type="button" data-apps-trigger="1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
