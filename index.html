@@ -1373,11 +1373,6 @@ table{border-collapse:collapse;width:100%}
   // Export for BlackInvest module
   window._bsAuth = auth;
   window._bsDb = db;
-  // Session-only persistence: user must log in again every time they open the app
-  // Persistent login: 7-day session (keep user signed in across browser closes)
-  const SESSION_KEY = 'bs_session_started_at';
-  const SESSION_DAYS = 7;
-  const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
   let _bsBootedUid = null;
   let _bsAuthTask = Promise.resolve();
   let _bsSaveTask = Promise.resolve();
@@ -1485,7 +1480,6 @@ table{border-collapse:collapse;width:100%}
     showLoading('Creating account…');
     try {
       await createUserWithEmailAndPassword(auth, email, p);
-      try { localStorage.setItem(SESSION_KEY, String(Date.now())); } catch(_){}
       document.getElementById('reg-user').value='';
       document.getElementById('reg-pass').value='';
       document.getElementById('reg-pass2').value='';
@@ -1535,7 +1529,6 @@ table{border-collapse:collapse;width:100%}
       await signInWithEmailAndPassword(auth, email, p);
       // Reset fail counter on success
       try { localStorage.removeItem(LOGIN_FAIL_KEY); localStorage.removeItem(LOGIN_LOCK_KEY); } catch(_){}
-      try { localStorage.setItem(SESSION_KEY, String(Date.now())); } catch(_){}
       document.getElementById('login-user').value='';
       document.getElementById('login-pass').value='';
     } catch(e){
@@ -1586,7 +1579,6 @@ table{border-collapse:collapse;width:100%}
   // ── logout ─────────────────────────────────────────────────────
   window._fbLogout = async function(){
     await window._fbSaveUserData();
-    try { localStorage.removeItem(SESSION_KEY); } catch(_){}
     window._pubUserAuthFlow = false;
     _pubSplashDone = false;
     await signOut(auth);
@@ -1615,17 +1607,6 @@ table{border-collapse:collapse;width:100%}
   // ── auth state listener (single source of truth) ───────────────
   async function handleAuthChange(user){
     if(user){
-      // Check 7-day session expiry
-      let startedAt = 0;
-      try { startedAt = parseInt(localStorage.getItem(SESSION_KEY) || '0', 10); } catch(_){}
-      if(!startedAt){
-        try { localStorage.setItem(SESSION_KEY, String(Date.now())); } catch(_){}
-      } else if(Date.now() - startedAt > SESSION_MS){
-        try { localStorage.removeItem(SESSION_KEY); } catch(_){}
-        await signOut(auth);
-        return;
-      }
-
       const isNewUserSession = _bsBootedUid !== user.uid;
       const isFirstAutoLogin = isNewUserSession && !window._pubUserAuthFlow && !_pubSplashDone;
 
