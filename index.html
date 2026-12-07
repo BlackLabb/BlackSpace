@@ -4667,7 +4667,9 @@ function clearUserMemory(){
   CATS.length = 0;
   goals = [];
   investments = [];
+  invCapital = 0;
   invActualCash = 0;
+  dashBank = 0;
   privacyMode = false;
   Object.keys(incomeMap).forEach(k => delete incomeMap[k]);
   Object.assign(profile, {name:'Your Name', role:'Your subtitle', avatar:'YN'});
@@ -4806,6 +4808,10 @@ function exportData(){
     transactions,
     cats: CATS,
     goals,
+    investments,
+    invCapital,
+    invActualCash,
+    dashBank,
     privacyMode,
     incomeMap,
     profile,
@@ -4836,6 +4842,10 @@ function importData(file){
       CATS.length = 0;
       (d.cats||[]).forEach(c => CATS.push(c));
       goals = d.goals || [];
+      investments = d.investments || [];
+      invCapital = d.invCapital || 0;
+      invActualCash = d.invActualCash || 0;
+      dashBank = d.dashBank || 0;
       privacyMode = !!d.privacyMode;
       syncPrivacySetting();
       Object.keys(incomeMap).forEach(k => delete incomeMap[k]);
