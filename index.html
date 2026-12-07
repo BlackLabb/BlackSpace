@@ -729,6 +729,8 @@ table{border-collapse:collapse;width:100%}
 .news-input,.news-select{height:44px;width:100%;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);padding:0 13px;outline:none;font-family:inherit}
 .news-input:focus,.news-select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primaryHL)}
 .news-refresh{height:44px;padding:0 16px;border-radius:12px;background:var(--primary);color:#fff;font-weight:800;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+[data-theme="dark"] .news-refresh{color:#171512}
+[data-theme="trader"] .news-refresh{color:#000}
 .news-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
 .news-metric{padding:14px 16px;position:relative;overflow:hidden}
 .news-metric:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary)}
@@ -953,15 +955,14 @@ table{border-collapse:collapse;width:100%}
 .fund-flow-streak.negative{color:var(--error)}
 .fund-flow-etf-name{display:inline-block;margin-left:10px}
 .fund-flow-price-note{display:inline-flex;padding:4px 8px;border:1px solid var(--border);border-radius:var(--rFull);font-size:10px;color:var(--muted);white-space:nowrap}
-.fund-flow-ai{margin-top:12px;padding:18px 20px}
+.fund-flow-ai{margin-top:12px;padding:18px 20px;border:1px solid var(--divider);background:var(--surface)}
 .fund-flow-ai h2{margin:0;font-size:15px;font-weight:700;color:var(--text)}
 .fund-flow-ai ul{margin:12px 0 0;padding-left:18px;color:var(--text);font-size:13px;line-height:1.75;list-style:disc}
-.fund-flow-ai ul li{margin-bottom:12px;color:var(--text);opacity:.92}
+.fund-flow-ai ul li{margin-bottom:12px;color:var(--text)}
 .fund-flow-ai ul li:last-child{margin-bottom:0}
-.fund-flow-ai ul li strong{display:block;margin-bottom:4px;font-weight:700;color:var(--text);opacity:1}
-.fund-flow-ai-state{color:var(--muted)!important;opacity:1!important;font-size:12px!important}
-[data-theme="dark"] .fund-flow-ai ul li{color:#e8e4dc}
-[data-theme="dark"] .fund-flow-ai ul li strong{color:#f3f1ec}
+.fund-flow-ai ul li strong{display:block;margin-bottom:4px;font-weight:700;color:var(--text)}
+.fund-flow-ai-state{color:var(--muted)!important;font-size:12px!important}
+[data-theme="dark"] .fund-flow-ai h2,[data-theme="dark"] .fund-flow-ai ul li,[data-theme="dark"] .fund-flow-ai ul li strong{color:var(--text)}
 @media(min-width:721px){.fund-flow-table th:nth-child(3),.fund-flow-table td:nth-child(3){padding-right:6px}.fund-flow-table th:nth-child(4),.fund-flow-table td:nth-child(4){padding-left:6px}}
 @media(max-width:700px){.fund-flow-card{padding:16px}.fund-flow-ai{padding:16px}}
 
@@ -1168,7 +1169,7 @@ table{border-collapse:collapse;width:100%}
 .legend-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
 .legend-left{display:flex;align-items:center;gap:8px}
 .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.ai-panel,.ai-card.ai-panel{padding:18px;border-radius:var(--rXl);border:1px solid rgba(212,181,106,.18);background:linear-gradient(180deg,rgba(212,181,106,.08),rgba(212,181,106,.02)),var(--surface);box-shadow:var(--shadow)}
+.ai-panel,.ai-card.ai-panel{padding:18px;border-radius:var(--rXl);border:1px solid var(--divider);background:var(--surface);box-shadow:var(--shadow)}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid var(--divider)}
 .search-field{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--divider);background:var(--surface);flex:1;min-width:200px}
 .search-field .search-ico{position:static;transform:none;flex-shrink:0;width:14px;height:14px}
@@ -1201,7 +1202,9 @@ table{border-collapse:collapse;width:100%}
 .ticker-search .news-control-grid{display:grid;grid-template-columns:minmax(200px,1.6fr) minmax(130px,.75fr) auto;gap:12px;align-items:end;width:100%}
 .ticker-search .news-input,.ticker-search .news-select{min-height:40px;height:40px;border-radius:999px}
 .ticker-search .news-refresh{height:40px;border-radius:999px;font-size:13px;font-weight:600}
-[data-theme="dark"] .ticker-search .news-refresh{background:linear-gradient(135deg,#e8cf8d,#b8923f);color:#171512}
+[data-theme="dark"] .ticker-search .news-refresh{background:var(--primary);color:#171512}
+[data-theme="trader"] .ticker-search .news-refresh{background:var(--primary);color:#000}
+[data-theme="light"] .ticker-search .news-refresh{background:var(--primary);color:#fff}
 @media(max-width:860px){.ticker-search .news-control-grid{grid-template-columns:1fr 1fr}.ticker-search .news-refresh{grid-column:1/-1;width:100%}}
 .streak{display:inline-flex;gap:2px;font-size:10px;letter-spacing:-.02em}
 .streak-up{color:var(--success)}.streak-down{color:var(--error)}
@@ -2029,7 +2032,7 @@ table{border-collapse:collapse;width:100%}
         </section>
         <section class="panel ai-panel fund-flow-ai" id="fund-flow-ai">
           <div><h2 data-i18n="fund-flow-ai-title">AI 分析</h2></div>
-          <ul id="fund-flow-ai-list"><li data-i18n="fund-flow-ai-loading">載入後自動分析</li></ul>
+          <ul id="fund-flow-ai-list"><li data-i18n="fund-flow-ai-loading">分析中…</li></ul>
         </section>
       </div>
 
@@ -3206,12 +3209,10 @@ function renderFundFlowAiLoading(){
 function renderFundFlowAiFailure(error){
   const list = $('fund-flow-ai-list');
   if(!list) return;
-  const message = curLang === 'zh' ? 'AI 分析暫未能載入，以下為價格觀察；請稍後重試。' : 'AI analysis unavailable. Price notes shown; retry later.';
-  list.innerHTML = `<li class="fund-flow-ai-state">${fundFlowEsc(message)}</li>`;
   renderFundFlowAiFallback();
   const state = document.createElement('li');
   state.className = 'fund-flow-ai-state';
-  state.textContent = error ? `${curLang === 'zh' ? '錯誤：' : 'Error: '}${error}` : message;
+  state.textContent = t('fund-flow-ai-error');
   list.prepend(state);
 }
 function renderFundFlowAiAnalysis(analysis){
@@ -4131,7 +4132,7 @@ Object.assign(I18N.zh, {
   'cal-imp-high':'高','cal-imp-med':'中','cal-imp-low':'低',
   'cal-today':'今','cal-count-suffix':'項','cal-source':'美國 · HKT',
   'fund-flow-price-note':'以歷史收市價計算','fund-flow-title':'ETF 趨勢',
-  'fund-flow-etf':'ETF / 主題','fund-flow-one-day':'1日 (%)','fund-flow-five-day':'5日 (%)','fund-flow-streak':'連續走勢','fund-flow-loading':'載入中…','fund-flow-scroll-left':'向左','fund-flow-scroll-right':'向右','fund-flow-ai-title':'AI 分析','fund-flow-ai-loading':'載入後自動分析'
+  'fund-flow-etf':'ETF / 主題','fund-flow-one-day':'1日 (%)','fund-flow-five-day':'5日 (%)','fund-flow-streak':'連續走勢','fund-flow-loading':'載入中…','fund-flow-scroll-left':'向左','fund-flow-scroll-right':'向右','fund-flow-ai-title':'AI 分析','fund-flow-ai-loading':'分析中…','fund-flow-ai-error':'AI 分析暫未能載入'
 });
 Object.assign(I18N.en, {
   'title-fundflow':'Fund Flow','sub-fundflow':'ETF prices',
@@ -4149,7 +4150,7 @@ Object.assign(I18N.en, {
   'cal-imp-high':'High','cal-imp-med':'Med','cal-imp-low':'Low',
   'cal-today':'Today','cal-count-suffix':'items','cal-source':'US · HKT',
   'fund-flow-price-note':'BASED ON HISTORICAL CLOSES','fund-flow-title':'ETF Trend',
-  'fund-flow-etf':'ETF / Theme','fund-flow-one-day':'1-day (%)','fund-flow-five-day':'5-day (%)','fund-flow-streak':'Streak','fund-flow-loading':'Loading…','fund-flow-scroll-left':'Scroll left','fund-flow-scroll-right':'Scroll right','fund-flow-ai-title':'AI Analysis','fund-flow-ai-loading':'Analysis after load'
+  'fund-flow-etf':'ETF / Theme','fund-flow-one-day':'1-day (%)','fund-flow-five-day':'5-day (%)','fund-flow-streak':'Streak','fund-flow-loading':'Loading…','fund-flow-scroll-left':'Scroll left','fund-flow-scroll-right':'Scroll right','fund-flow-ai-title':'AI Analysis','fund-flow-ai-loading':'Analyzing…','fund-flow-ai-error':'AI analysis unavailable'
 });
 
 Object.assign(I18N.zh, {
@@ -6637,20 +6638,20 @@ window.addEventListener('resize', () => {
   }
   function buildStockResearchStyles(theme){
     const darkish = theme === 'dark' || theme === 'trader';
-    const btnText = theme === 'trader' ? '#000' : '#171512';
-    const btnBg = theme === 'trader' ? 'var(--primary)' : 'linear-gradient(135deg,#e8cf8d,#b8923f)';
-    const fixes = darkish ? `
+    const btnText = theme === 'light' ? '#fff' : theme === 'trader' ? '#000' : '#171512';
+    const fixes = `
       .list li,.ai-summary p,.ai-summary li,.text{color:var(--text)!important;line-height:1.75}
       .ai-summary strong{color:var(--text)!important;font-weight:700}
       .panel-note,.empty{color:var(--muted)!important}
+      .news-refresh{background:var(--primary);color:${btnText};border-radius:999px;font-weight:700}
+      .trend-toggle button.is-active{background:var(--primary);color:${btnText}}
+    ` + (darkish ? `
       .score-ring-track{stroke:var(--surfaceDyn)}
       .track{background:var(--surfaceDyn)}
-      .news-refresh{background:${btnBg};color:${btnText};border-radius:999px;font-weight:700}
       .news-input,.news-select{border-color:var(--border);background:var(--surfaceOff);border-radius:999px}
       .message{border-color:var(--divider);background:var(--surfaceOff);color:var(--text)!important}
       .tx-card.news-controls,.panel,.metric-box,.mini-chart,.company-card,.message{border-color:var(--divider)!important;background:var(--surface)!important}
-      .trend-toggle button.is-active{background:var(--primary);color:${btnText}}
-    ` : '';
+    ` : '');
     return STOCK_RESEARCH_CSS_WITH_MOBILE_ORDER + stockResearchThemeCss(theme) + fixes;
   }
 
