@@ -4,8 +4,9 @@
 	(function(){
 	  var t='dark';
 	  try { var s=localStorage.getItem('bs_theme'); if(s==='light'||s==='dark'||s==='trader') t=s; } catch(_){}
-	  var c=t==='light'?'#ffffff':'#000000';
-	  var apple=t==='light'?'default':'black-translucent';
+	  // Solid chrome colors (not translucent) so iOS Safari / PWA status bar isn't a white band.
+	  var c=t==='light'?'#ffffff':(t==='trader'?'#000000':'#070708');
+	  var apple='default';
 	  document.documentElement.setAttribute('data-theme',t);
 	  document.documentElement.style.colorScheme=t==='light'?'light':'dark';
 	  document.documentElement.style.backgroundColor=c;
@@ -74,7 +75,7 @@
   --trans:200ms cubic-bezier(.25,.46,.45,.94);
 }
 [data-theme="dark"]{
-  --bg:#070708;--chrome-bg:#000000;--surface:#121216;--surface2:#0d0d10;--surfaceOff:#121216;--surfaceDyn:#1a1a1f;
+  --bg:#070708;--chrome-bg:#070708;--surface:#121216;--surface2:#0d0d10;--surfaceOff:#121216;--surfaceDyn:#1a1a1f;
   --divider:rgba(255,255,255,0.08);--border:rgba(255,255,255,0.14);
   --text:#f3f1ec;--muted:#8d8980;--faint:#5c5954;
   --primary:#d4b56a;--primaryHov:#e8cf8d;--primaryHL:rgba(212,181,106,0.12);
@@ -198,21 +199,38 @@
   --mini-label-size:11px;--mini-label-weight:600;--mini-label-tracking:.06em;
   --mini-btn-weight:700;
 }
-html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;height:100%;min-height:100%;background:var(--chrome-bg);color-scheme:light;overscroll-behavior:none}
-[data-theme="dark"],[data-theme="trader"]{color-scheme:dark}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;height:100%;min-height:100%;min-height:100dvh;background:var(--chrome-bg);color-scheme:light;overscroll-behavior:none}
+html[data-theme="dark"],html[data-theme="trader"]{color-scheme:dark}
 body{height:var(--app-height);min-height:var(--app-height);font-family:var(--font-ui);font-size:14px;color:var(--text);background:var(--bg);display:flex;overflow:hidden;letter-spacing:-.01em;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-[data-theme="dark"] body{background:radial-gradient(circle at 12% -10%,rgba(212,181,106,0.12),transparent 34%),radial-gradient(circle at 88% 0%,rgba(122,167,217,0.08),transparent 28%),linear-gradient(180deg,#0d0d10,#070708)}
+[data-theme="dark"] body{background:var(--bg)}
+[data-theme="dark"] #app-wrapper{background:var(--bg)}
+[data-theme="dark"] .content{background:radial-gradient(circle at 12% -10%,rgba(212,181,106,0.10),transparent 34%),radial-gradient(circle at 88% 0%,rgba(122,167,217,0.06),transparent 28%),var(--bg)}
 #app-wrapper{height:var(--app-height);min-height:var(--app-height);background:var(--bg)}
 body::before,body::after{content:'';position:fixed;left:0;right:0;background:var(--chrome-bg);pointer-events:none;z-index:46}
-body::before{top:0;height:env(safe-area-inset-top);height:constant(safe-area-inset-top)}
-body::after{bottom:0;height:calc(env(safe-area-inset-bottom) + var(--keyboard-safe-bottom));height:calc(constant(safe-area-inset-bottom) + var(--keyboard-safe-bottom));background:var(--chrome-bg)}
+body::before{top:0;height:env(safe-area-inset-top,0px);height:constant(safe-area-inset-top)}
+body::after{bottom:0;height:calc(env(safe-area-inset-bottom,0px) + var(--keyboard-safe-bottom));height:calc(constant(safe-area-inset-bottom) + var(--keyboard-safe-bottom));background:var(--chrome-bg)}
 .kpi-val,.dash-silver-value,.dash-silver-mini,.hero-value,.mini-value,.tx-amt,.bva-amt,.bar-amt,.fund-flow-value,.fund-flow-day,.donut-legend-amt,td.amt,th.amt,.inv-pos,.inv-neg{font-family:var(--num-font);font-variant-numeric:tabular-nums}
 html.landing-visible,html.landing-visible body{background:#000!important}
 html.landing-visible:has(#landing-page:not([style*="display: none"]):not([style*="display:none"])) body::before,html.landing-visible:has(#landing-page:not([style*="display: none"]):not([style*="display:none"])) body::after{background:#000!important}
-[data-theme="light"]:not(.landing-visible) html{background:#ffffff!important}
-[data-theme="light"]:not(.landing-visible) body::before,[data-theme="light"]:not(.landing-visible) body::after{background:#ffffff!important}
-#chrome-top-fill{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);height:constant(safe-area-inset-top);background:#ffffff;pointer-events:none;z-index:49}
+html[data-theme="light"]:not(.landing-visible){background:#ffffff!important}
+html[data-theme="light"]:not(.landing-visible) body::before,html[data-theme="light"]:not(.landing-visible) body::after{background:#ffffff!important}
+html[data-theme="dark"]:not(.landing-visible){background:#070708!important}
+html[data-theme="dark"]:not(.landing-visible) body::before,html[data-theme="dark"]:not(.landing-visible) body::after{background:#070708!important}
+html[data-theme="trader"]:not(.landing-visible){background:#000000!important}
+html[data-theme="trader"]:not(.landing-visible) body::before,html[data-theme="trader"]:not(.landing-visible) body::after{background:#000000!important}
+#chrome-top-fill{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);height:constant(safe-area-inset-top);background:var(--chrome-bg);pointer-events:none;z-index:49}
 #chrome-top-fill[hidden]{display:none!important}
+/* iOS PWA: thin status-bar compositor strip (standalone) */
+#ios-pwa-status-fix{display:none}
+@supports (-webkit-touch-callout:none){
+  @media (display-mode:standalone){
+    #ios-pwa-status-fix{display:block;position:fixed;inset:0 0 auto;left:0;right:0;height:11px;pointer-events:none;z-index:2147483646;background-color:var(--chrome-bg);-webkit-background-clip:text;background-clip:text;color:transparent}
+    html.landing-visible #ios-pwa-status-fix{background-color:#000}
+    .topbar{position:sticky;top:0;z-index:50}
+    #ios-pwa-blur-cover{display:none;position:fixed;inset:0;z-index:2147483644;background:rgba(255,255,255,.01);pointer-events:none}
+    #ios-pwa-blur-panel{position:fixed;top:0;right:0;bottom:0;width:90%;z-index:2147483645;background:rgba(255,255,255,.01);pointer-events:none;transform:translateX(110%);transition:transform .3s}
+  }
+}
 #landing-page{display:block;min-height:100vh;background:#000!important}
 button{cursor:pointer;background:none;border:none;font:inherit;color:inherit}
 input,select{font:inherit;color:inherit}
@@ -627,20 +645,25 @@ table{border-collapse:collapse;width:100%}
   body { overflow: hidden; height: var(--app-height); min-height: var(--app-height); }
   #app-wrapper { flex-direction: column; height: var(--app-height); min-height: var(--app-height); }
   .main { width: 100%; }
-  .topbar { padding: calc(10px + env(safe-area-inset-top)) 16px 10px; padding-top: calc(10px + constant(safe-area-inset-top)); background: var(--chrome-bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .topbar { padding: calc(10px + env(safe-area-inset-top,0px)) 16px 10px; padding-top: calc(10px + constant(safe-area-inset-top)); background: var(--chrome-bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   [data-theme="light"] .topbar { background: #ffffff !important; }
-  [data-theme="light"] .topbar::before {
+  [data-theme="dark"] .topbar { background: #070708 !important; }
+  [data-theme="trader"] .topbar { background: #000000 !important; }
+  [data-theme="light"] .topbar::before,
+  [data-theme="dark"] .topbar::before,
+  [data-theme="trader"] .topbar::before {
     content: "";
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    height: env(safe-area-inset-top);
+    height: env(safe-area-inset-top,0px);
     height: constant(safe-area-inset-top);
-    background: #ffffff;
+    background: var(--chrome-bg);
     pointer-events: none;
     z-index: -1;
   }
+  [data-theme="dark"] .content { background: var(--bg) !important; }
   .mobile-menu-btn { display: none !important; }
   .page-title-wrap h1 { font-size: 15px; line-height: 1.15; }
   .topbar-left { gap: 0; min-width: 0; }
@@ -689,7 +712,7 @@ table{border-collapse:collapse;width:100%}
   .dash-v2-grid { margin-top: 8px; gap: 8px; }
   .kpi-card { padding: 14px 14px 12px; }
   .page-hdr { margin-bottom: 12px; }
-  .content { padding-bottom: 100px; }
+  .content { padding-bottom: calc(100px + env(safe-area-inset-bottom,0px)); }
   .cats-grid { grid-template-columns: 1fr; }
   .tx-table th:first-child, .tx-table td:first-child { display: none; }
   #inv-table th:nth-child(2), #inv-table td:nth-child(2),
@@ -712,7 +735,7 @@ table{border-collapse:collapse;width:100%}
   html.keyboard-open .overlay { align-items: flex-start; padding-top: 12px; }
   html.keyboard-open .bottom-nav { opacity: 0; visibility: hidden; pointer-events: none; }
   .pub-auth-card { padding: 24px 20px; }
-  :root { --mobile-nav-bottom: max(10px, env(safe-area-inset-bottom)); }
+  :root { --mobile-nav-bottom: max(10px, env(safe-area-inset-bottom,0px)); }
   .bottom-nav { display: flex !important; position: fixed; bottom: var(--mobile-nav-bottom); left: 50%; transform: translateX(-50%); width: auto; max-width: min(380px, calc(100% - 32px)); height: 50px; margin: 0; padding: 4px 6px; gap: 2px; background: rgba(255,255,255,.65); backdrop-filter: saturate(200%) blur(28px); -webkit-backdrop-filter: saturate(200%) blur(28px); border: 1px solid rgba(255,255,255,.55); border-radius: 999px; z-index: 50; align-items: center; justify-content: center; box-shadow: 0 12px 34px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.06), 0 0 0 .5px rgba(255,255,255,.42) inset; }
   [data-theme="dark"] .bottom-nav { background: rgba(7,7,8,.94) !important; border: 1px solid rgba(212,181,106,.16) !important; box-shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 .5px rgba(212,181,106,.08) inset !important; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
   [data-theme="trader"] .bottom-nav { background: rgba(10,10,10,.92) !important; border: 1px solid rgba(255,255,255,.08) !important; box-shadow: 0 8px 28px rgba(0,0,0,.55) !important; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
@@ -1654,8 +1677,9 @@ table{border-collapse:collapse;width:100%}
   </script>
 
 </head>
-<body data-cc-id="cc-1" style="font-size: 14px; background-color: rgb(255, 255, 255);">
-<div id="chrome-top-fill" aria-hidden="true" hidden></div>
+<body>
+<div id="chrome-top-fill" aria-hidden="true"></div>
+<div id="ios-pwa-status-fix" aria-hidden="true"></div>
 
 <!-- ══ PUBLIC SHELL — Splash + Auth ══ -->
 <div id="landing-page" tabindex="0" data-i18n-aria="pub-splash-aria">
@@ -3811,9 +3835,10 @@ function isSplashVisible(){
 }
 function syncThemeChrome(theme){
   const scheme = theme === 'light' ? 'light' : 'dark';
-  const appleStyle = theme === 'light' ? 'default' : 'black-translucent';
-  const colors = { light: '#ffffff', dark: '#000000', trader: '#000000' };
-  const color = colors[theme] || '#000000';
+  // `default` + matching theme-color paints a solid status bar; black-translucent showed white bands.
+  const appleStyle = 'default';
+  const colors = { light: '#ffffff', dark: '#070708', trader: '#000000' };
+  const color = colors[theme] || '#070708';
   const splashVisible = isSplashVisible();
 
   if(!splashVisible) document.documentElement.classList.remove('landing-visible');
@@ -3825,8 +3850,10 @@ function syncThemeChrome(theme){
   const topFill = document.getElementById('chrome-top-fill');
   if(topFill){
     topFill.style.backgroundColor = color;
-    topFill.hidden = theme !== 'light' || splashVisible;
+    topFill.hidden = splashVisible;
   }
+  const iosStatusFix = document.getElementById('ios-pwa-status-fix');
+  if(iosStatusFix) iosStatusFix.style.backgroundColor = splashVisible ? '#000000' : color;
 
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.remove());
   const themeMeta = document.createElement('meta');
@@ -6429,6 +6456,36 @@ renderDashboard = function() {
 
 // ── FIXED: Blue theme + Donut chart always on ──────
 // No Tweaks panel needed — settings are locked in.
+
+// iOS PWA: compositor nudge — off-screen fixed panel after load (status-bar workaround).
+(function initIosPwaStatusBarCompositor(){
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if(!standalone || !isIOS) return;
+
+  function run(){
+    if(document.getElementById('ios-pwa-blur-panel')) return;
+    const cover = document.createElement('div');
+    cover.id = 'ios-pwa-blur-cover';
+    cover.setAttribute('aria-hidden', 'true');
+    const panel = document.createElement('div');
+    panel.id = 'ios-pwa-blur-panel';
+    panel.setAttribute('aria-hidden', 'true');
+    document.body.append(cover, panel);
+    void panel.offsetWidth;
+    requestAnimationFrame(() => {
+      cover.style.display = 'block';
+      panel.style.transform = 'translateX(0%)';
+      setTimeout(() => {
+        cover.style.display = 'none';
+        panel.style.transform = 'translateX(110%)';
+      }, 500);
+    });
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
+  else run();
+})();
 
 // iOS PWA: keep CSS viewport height; only manage keyboard UI state.
 (function syncAppViewport(){
