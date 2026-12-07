@@ -508,20 +508,6 @@ table{border-collapse:collapse;width:100%}
 .tx-table tbody tr:hover .del-btn{opacity:1}
 .del-btn:hover{background:rgba(255,59,48,.1);color:var(--error)}
 
-/* ── GOALS ───────────────────────────────────────────────────────────────────── */
-.goals-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.goal-card{background:var(--surface);border:none;border-radius:var(--rXl);padding:20px;display:flex;flex-direction:column;gap:10px;position:relative;box-shadow:var(--shadow)}
-.goal-name{font-size:15px;font-weight:600;letter-spacing:-.02em}
-.goal-meta{font-size:11px;color:var(--muted)}
-.goal-track{background:var(--surfaceOff);border-radius:var(--rFull);height:6px;overflow:hidden;margin-top:2px}
-.goal-fill{height:100%;border-radius:var(--rFull);background:var(--primary);transition:width .8s cubic-bezier(.16,1,.3,1)}
-.goal-amts{display:flex;justify-content:space-between;font-size:11px}
-.goal-saved{font-weight:700;color:var(--primary)}
-.goal-of{color:var(--muted)}
-.goal-card:hover .goal-actions{opacity:1!important}
-.goal-del:hover{background:rgba(255,59,48,.1)!important;color:var(--error)!important}
-.goal-edit:hover{background:var(--surfaceOff)!important;color:var(--primary)!important}
-
 /* ── CATEGORIES ──────────────────────────────────────────────────────────────── */
 .cats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .cat-card{background:var(--surface);border:none;border-radius:var(--rXl);padding:16px 18px;display:flex;align-items:center;gap:12px;position:relative;box-shadow:var(--shadow);transition:box-shadow var(--trans)}
@@ -691,7 +677,6 @@ table{border-collapse:collapse;width:100%}
   .dash-grid { grid-template-columns: 1fr; }
   .dash-v2-grid { margin-top: 8px; gap: 8px; }
   .kpi-card { padding: 14px 14px 12px; }
-  .goals-grid { grid-template-columns: 1fr; }
   .page-hdr { margin-bottom: 12px; }
   .content { padding-bottom: 100px; }
   .cats-grid { grid-template-columns: 1fr; }
@@ -871,8 +856,6 @@ table{border-collapse:collapse;width:100%}
 .kpi-card:hover{box-shadow:var(--shadowLg);transform:translateY(-1px)}
 .card{border:1px solid var(--divider)}
 .tx-card{border:1px solid var(--divider)}
-.goal-card{border:1px solid var(--divider);transition:box-shadow var(--trans),transform var(--trans)}
-.goal-card:hover{box-shadow:var(--shadowLg);transform:translateY(-1px)}
 
 /* ── SIDEBAR v2 ──────────────────────────────────────────────────── */
 .sidebar{width:248px;transition:width .25s cubic-bezier(.25,.46,.45,.94)}
@@ -1027,25 +1010,6 @@ table{border-collapse:collapse;width:100%}
   margin-top:-8px;transition:opacity .15s;
 }
 
-/* ── GOAL RINGS ──────────────────────────────────────────────────── */
-.goal-card-v2{
-  background:var(--surface);border:1px solid var(--divider);
-  border-radius:var(--rXl);padding:20px;
-  display:flex;flex-direction:column;gap:14px;
-  position:relative;box-shadow:var(--shadow);
-  transition:box-shadow var(--trans),transform var(--trans);
-}
-.goal-card-v2:hover{box-shadow:var(--shadowLg);transform:translateY(-1px)}
-.goal-ring-wrap{display:flex;align-items:center;gap:16px}
-.goal-ring-svg{flex-shrink:0}
-.goal-ring-bg{fill:none;stroke:var(--surfaceOff);stroke-width:6}
-.goal-ring-fill{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.16,1,.3,1)}
-.goal-ring-pct{font-size:13px;font-weight:700;text-anchor:middle;fill:var(--text)}
-.goal-ring-info{flex:1;min-width:0}
-.goal-ring-name{font-size:15px;font-weight:600;letter-spacing:-.02em;margin-bottom:2px}
-.goal-ring-meta{font-size:11px;color:var(--muted)}
-.goal-ring-amts{display:flex;justify-content:space-between;font-size:12px;padding-top:4px;border-top:1px solid var(--divider)}
-
 /* ── AUTH v2 — Light Apple Style ────────────────────────────────── */
 .auth-screen-v2{
   position:fixed;inset:0;z-index:9999;
@@ -1149,7 +1113,6 @@ table{border-collapse:collapse;width:100%}
 .view.active .kpi-card:nth-child(3){animation-delay:.15s}
 .view.active .kpi-card:nth-child(4){animation-delay:.2s}
 .view.active .card,.view.active .tx-card,.view.active .ai-card{animation:fadeUp .4s ease both;animation-delay:.15s}
-.view.active .goal-card-v2{animation:fadeUp .35s ease both}
 
 /* ── REDESIGN DEMO COMPONENTS ───────────────────────────────────── */
 .grain{pointer-events:none;position:fixed;inset:0;opacity:.35;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");mix-blend-mode:soft-light;z-index:0}
@@ -1412,7 +1375,7 @@ table{border-collapse:collapse;width:100%}
       const payload = {
         transactions:  window._appData.transactions,
         cats:          window._appData.CATS,
-        goals:         window._appData.goals,
+        goals:         [],
         investments:   window._appData.investments,
         invCapital:    window._appData.invCapital,
         invActualCash: window._appData.invActualCash,
@@ -1444,7 +1407,7 @@ table{border-collapse:collapse;width:100%}
         window._appData.transactions = d.transactions || [];
         window._appData.CATS.length = 0;
         (d.cats||[]).forEach(c => window._appData.CATS.push(c));
-        window._appData.goals = d.goals || [];
+        // goals feature removed: clear remote on save; ignore on load
         window._appData.investments = d.investments || [];
         window._appData.invCapital = d.invCapital || 0;
         window._appData.invActualCash = d.invActualCash || 0;
@@ -1800,10 +1763,6 @@ table{border-collapse:collapse;width:100%}
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
       <span class="nav-btn-label">Categories</span>
     </button>
-    <button class="nav-btn" data-view="goals" data-tip="Budget Goals">
-      <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
-      <span class="nav-btn-label" data-i18n="nav-goals">Budget Goals</span>
-    </button>
     <div class="nav-group-label" data-i18n="nav-apps">Apps</div>
     <button class="nav-btn" data-view="calendar" data-tip="Economic Calendar">
       <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
@@ -1983,18 +1942,6 @@ table{border-collapse:collapse;width:100%}
         <table class="tx-table"><thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th style="text-align:right">Amount</th><th></th></tr></thead>
         <tbody id="a-tbody"></tbody></table>
       </div>
-    </div>
-
-    <!-- GOALS -->
-    <div class="view" id="view-goals">
-      <div class="page-hdr">
-        <div class="page-title" id="pt-goals">Budget Goals</div>
-        <button class="add-btn" id="add-goal-btn">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          <span class="add-btn-label" data-i18n="btn-add-goal">Add Goal</span>
-        </button>
-      </div>
-      <div class="goals-grid" id="goals-grid"></div>
     </div>
 
     <!-- HOME (Editorial News) -->
@@ -2260,29 +2207,6 @@ table{border-collapse:collapse;width:100%}
     <div class="modal-foot">
       <button class="btn-ghost" id="tx-cancel" data-i18n="btn-cancel">Cancel</button>
       <button class="btn-primary" id="tx-submit" data-i18n="btn-add">Add Transaction</button>
-    </div>
-  </div>
-</div>
-
-<!-- GOAL MODAL -->
-<div class="overlay" id="goal-overlay">
-  <div class="modal">
-    <div class="modal-hdr">
-      <div class="modal-title" id="goal-modal-title" data-i18n="modal-add-goal">Add Budget Goal</div>
-      <button class="modal-close" id="goal-close">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
-    </div>
-    <div class="form-grid">
-      <div class="form-field"><label class="form-lbl" id="g-name-lbl" data-i18n="lbl-goal-name">Goal Name</label><input type="text" id="g-name" class="form-inp" placeholder="e.g. Emergency Fund"></div>
-      <div class="form-row">
-        <div class="form-field"><label class="form-lbl" id="g-target-lbl" data-i18n="lbl-target">Target Amount ($)</label><input type="number" id="g-target" class="form-inp" placeholder="10000" min="1"></div>
-        <div class="form-field"><label class="form-lbl" id="g-saved-lbl" data-i18n="lbl-saved-sofar">Saved So Far ($)</label><input type="number" id="g-saved" class="form-inp" placeholder="0" min="0"></div>
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn-ghost" id="goal-cancel" data-i18n="btn-cancel">Cancel</button>
-      <button class="btn-primary" id="goal-submit" data-i18n="btn-add-goal">Add Goal</button>
     </div>
   </div>
 </div>
@@ -2776,7 +2700,6 @@ const RAW_TX = [];
 const FILLER = [];
 
 let transactions = [...RAW_TX, ...FILLER].map((t,i) => ({...t, id:i, type:t.type||'expense'}));
-let goals = [];
 let investments = [];
 let invCapital = 0; // user-defined investment capital
 let invActualCash = 0; // user-entered actual cash in investment account
@@ -3017,54 +2940,6 @@ function renderAllTx(q=''){
     .filter(t=>!q||t.merchant.toLowerCase().includes(q.toLowerCase())||t.category.toLowerCase().includes(q.toLowerCase()));
   renderTxRows(list,'a-tbody');
   $('a-badge').textContent=list.length;
-}
-
-// ── GOALS ─────────────────────────────────────────────────
-function renderGoals(){
-  const g=$('goals-grid');
-  if(!goals.length){
-    g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:64px 24px;color:var(--muted)"><div style="font-size:18px;font-weight:600;color:var(--text);margin-bottom:8px">'+(curLang==='zh'?'尚無目標':'No goals yet')+'</div><div style="font-size:13px">'+(curLang==='zh'?'建立儲蓄目標以追蹤進度。':'Create a savings goal to track your progress.')+'</div></div>';
-    return;
-  }
-  g.innerHTML=goals.map(gl=>{
-    const pct=Math.min(Math.round((gl.saved/gl.target)*100),100);
-    return `<div class="goal-card">
-      <div style="position:absolute;top:12px;right:12px;display:flex;gap:4px;opacity:0;transition:opacity var(--trans)" class="goal-actions">
-        <button class="goal-edit" data-id="${gl.id}" title="Edit goal" style="width:28px;height:28px;border-radius:8px;color:var(--faint);display:inline-flex;align-items:center;justify-content:center;transition:background var(--trans),color var(--trans)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-        </button>
-        <button class="goal-del" data-id="${gl.id}" title="Delete goal" style="width:28px;height:28px;border-radius:8px;color:var(--faint);display:inline-flex;align-items:center;justify-content:center;transition:background var(--trans),color var(--trans)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-        </button>
-      </div>
-      <div><div class="goal-name">${gl.name}</div><div class="goal-meta">${pct}% ${curLang==='zh'?'完成':'complete'}</div></div>
-      <div><div class="goal-track"><div class="goal-fill" style="width:${pct}%"></div></div></div>
-      <div class="goal-amts"><span class="goal-saved">${fmt(gl.saved)} ${curLang==='zh'?'已存':'saved'}</span><span class="goal-of">${curLang==='zh'?'目標 ':'of '}${fmt(gl.target)}</span></div>
-    </div>`;
-  }).join('');
-  g.querySelectorAll('.goal-card').forEach(card=>{
-    const acts = card.querySelector('.goal-actions');
-    card.addEventListener('mouseenter', ()=> acts.style.opacity='1');
-    card.addEventListener('mouseleave', ()=> acts.style.opacity='0');
-  });
-  g.querySelectorAll('.goal-edit').forEach(btn=>{
-    btn.addEventListener('click', ()=> openEditGoalModal(+btn.dataset.id));
-    btn.addEventListener('mouseenter', ()=>{ btn.style.background='var(--surfaceOff)'; btn.style.color='var(--primary)'; });
-    btn.addEventListener('mouseleave', ()=>{ btn.style.background=''; btn.style.color='var(--faint)'; });
-  });
-  g.querySelectorAll('.goal-del').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      const gl = goals.find(x=>x.id===+btn.dataset.id);
-      if(!gl) return;
-      showConfirm(curLang==='zh'?'刪除目標':'Delete Goal', `${curLang==='zh'?'確認刪除目標':'Delete goal'} "${gl.name}"?`, ()=>{
-        goals = goals.filter(x=>x.id!==+btn.dataset.id);
-        saveUserData();
-        renderGoals();
-      });
-    });
-    btn.addEventListener('mouseenter', ()=>{ btn.style.background='rgba(255,59,48,.1)'; btn.style.color='var(--error)'; });
-    btn.addEventListener('mouseleave', ()=>{ btn.style.background=''; btn.style.color='var(--faint)'; });
-  });
 }
 
 // ── CATEGORIES ────────────────────────────────────────────
@@ -3798,7 +3673,6 @@ const VIEW_KEYS = {
   home:         {title:'title-home',         sub:'sub-home'},
   monthly:      {title:'title-monthly',      sub:'sub-monthly'},
   transactions: {title:'title-transactions', sub:'sub-transactions'},
-  goals:        {title:'title-goals',        sub:'sub-goals'},
   dashboard:    {title:'title-dashboard',    sub:'sub-dashboard'},
   categories:   {title:'title-categories',   sub:'sub-categories'},
   investments:  {title:'title-investments',  sub:'sub-investments'},
@@ -3811,7 +3685,7 @@ const VIEW_KEYS = {
 const VIEW_META = {
   home:{title:'Home',sub:'Investment news overview'},
   monthly:{title:'Monthly View',sub:''},transactions:{title:'All Transactions',sub:'Complete transaction history'},
-  goals:{title:'Budget Goals',sub:'Your savings targets'},dashboard:{title:'Dashboard',sub:'Overview summary'},
+dashboard:{title:'Dashboard',sub:'Overview summary'},
   categories:{title:'Categories',sub:'Manage spending categories'},investments:{title:'Investments',sub:'Live portfolio tracker'},
   news:{title:'Investment News',sub:'Company-focused market news'},
   fundflow:{title:'Fund Flow',sub:'ETF historical price trend'},stockresearch:{title:'Stock Research',sub:'Company valuation and AI research'},
@@ -3834,7 +3708,6 @@ function setView(v){
   if(v==='home') renderHome();
   if(v==='monthly'){ buildTabs(); renderMonthly(); }
   if(v==='transactions') renderAllTx();
-  if(v==='goals') renderGoals();
   if(v==='dashboard') renderDashboard();
   if(v==='categories') renderCategories();
   if(v==='investments'){ renderInvestments(); fetchAllPrices(); }
@@ -4028,13 +3901,13 @@ const I18N = {
   zh: {
     'settings-privacy':'私隱模式','privacy-on':'開','privacy-off':'關',
     // Nav
-    'nav-home':'主頁','nav-dashboard':'總覽','nav-monthly':'每月','nav-investments':'投資','nav-news':'新聞','nav-categories':'類別','nav-goals':'預算目標',
+    'nav-home':'主頁','nav-dashboard':'總覽','nav-monthly':'每月','nav-investments':'投資','nav-news':'新聞','nav-categories':'類別',
     'nav-apps':'小程式','app-sub-sim':'模擬投資組合','app-sub-news':'公司新聞',
     // Topbar
     'export-btn-text':'匯出','import-btn-text':'匯入','logout-btn-text':'登出',
     // View titles
-    'title-home':'主頁','title-monthly':'每月明細','title-transactions':'所有交易','title-goals':'儲蓄目標','title-dashboard':'總覽','title-categories':'類別管理','title-investments':'投資組合','title-news':'投資新聞',
-    'sub-home':'持倉與市場新聞','sub-monthly':'詳細每月分析','sub-transactions':'完整交易記錄','sub-goals':'你的儲蓄目標','sub-dashboard':'總體概覽','sub-categories':'管理消費類別','sub-investments':'即時投資組合追蹤',
+    'title-home':'主頁','title-monthly':'每月明細','title-transactions':'所有交易','title-dashboard':'總覽','title-categories':'類別管理','title-investments':'投資組合','title-news':'投資新聞',
+    'sub-home':'持倉與市場新聞','sub-monthly':'詳細每月分析','sub-transactions':'完整交易記錄','sub-dashboard':'總體概覽','sub-categories':'管理消費類別','sub-investments':'即時投資組合追蹤',
     'home-watchlist-sentiment':'持倉情緒','home-today-calendar':'今日財經','home-latest':'最新新聞','home-view-all':'查看全部','home-holdings':'持倉報價','home-no-news':'暫時沒有相關新聞','home-loading':'正在載入…','home-cal-empty':'今日暫無財經事件','home-cal-more':'前往財經日曆',
     'sub-news':'持倉與關注公司的市場新聞',
     // Monthly KPIs
@@ -4073,9 +3946,6 @@ const I18N = {
     'pw-success':'密碼已更新。',
     'btn-refresh':'重新整理',
     'empty-holdings':'尚無持倉，立即新增第一筆投資！',
-    // Goals
-    'btn-add-goal':'新增目標','empty-goals':'尚無目標','empty-goals-sub':'建立儲蓄目標以追蹤進度。',
-    'lbl-saved':'已存',
     // Categories
     'btn-add-cat':'新增類別','empty-cats':'尚無類別','empty-cats-sub':'新增一個類別以開始使用。',
     'lbl-budget-mo':'預算/月',
@@ -4085,8 +3955,6 @@ const I18N = {
     'btn-cancel':'取消','btn-add':'新增交易',
     // Edit Tx modal
     'modal-edit-tx':'編輯交易','btn-save':'儲存更改',
-    // Goal modal
-    'modal-add-goal':'新增儲蓄目標','lbl-goal-name':'目標名稱','lbl-target':'目標金額 ($)','lbl-saved-sofar':'已存金額 ($)',
     // Cat modal
     'modal-add-cat':'新增類別','lbl-cat-name':'類別名稱','lbl-monthly-budget':'每月預算 ($)','lbl-colour':'顏色',
     'lbl-recurring':'週期性支出','span-recurring-sub':'每月自動記帳','chk-recurring':'啟用每月自動新增交易',
@@ -4120,7 +3988,7 @@ const I18N = {
     'futu-import-done':'已匯入 {n} 筆持倉',
     'futu-import-done-detail':'新增 {added} · 更新 {updated}',
     // Bottom nav
-    'bnav-home':'主頁','bnav-dashboard':'總覽','bnav-monthly':'每月','bnav-invest':'投資','bnav-news':'新聞','bnav-categories':'類別','bnav-goals':'目標',
+    'bnav-home':'主頁','bnav-dashboard':'總覽','bnav-monthly':'每月','bnav-invest':'投資','bnav-news':'新聞','bnav-categories':'類別',
     // Sign out / auth
     'btn-signout':'登出',
     // Public shell — splash + auth
@@ -4154,11 +4022,11 @@ const I18N = {
     'btn-edit-cat-save':'儲存更改',
   },
   en: {
-    'nav-home':'Home','nav-dashboard':'Dashboard','nav-monthly':'Monthly','nav-investments':'Investments','nav-news':'News','nav-categories':'Categories','nav-goals':'Budget Goals',
+    'nav-home':'Home','nav-dashboard':'Dashboard','nav-monthly':'Monthly','nav-investments':'Investments','nav-news':'News','nav-categories':'Categories',
     'nav-apps':'Apps','app-sub-sim':'Practice portfolio','app-sub-news':'Company news',
     'export-btn-text':'Export','import-btn-text':'Import','logout-btn-text':'Sign Out',
-    'title-home':'Home','title-monthly':'Monthly View','title-transactions':'All Transactions','title-goals':'Budget Goals','title-dashboard':'Dashboard','title-categories':'Categories','title-investments':'Investments','title-news':'Investment News',
-    'sub-home':'Holdings and market news','sub-monthly':'Detailed monthly breakdown','sub-transactions':'Complete transaction history','sub-goals':'Your savings targets','sub-dashboard':'Overview summary','sub-categories':'Manage spending categories','sub-investments':'Live portfolio tracker','sub-news':'Company-focused market news',
+    'title-home':'Home','title-monthly':'Monthly View','title-transactions':'All Transactions','title-dashboard':'Dashboard','title-categories':'Categories','title-investments':'Investments','title-news':'Investment News',
+    'sub-home':'Holdings and market news','sub-monthly':'Detailed monthly breakdown','sub-transactions':'Complete transaction history','sub-dashboard':'Overview summary','sub-categories':'Manage spending categories','sub-investments':'Live portfolio tracker','sub-news':'Company-focused market news',
     'home-watchlist-sentiment':'Holdings Sentiment','home-today-calendar':'Today\'s Calendar','home-latest':'Latest News','home-view-all':'View all','home-holdings':'Holdings','home-no-news':'No matching news right now','home-loading':'Loading…','home-cal-empty':'No events today','home-cal-more':'Open calendar',
     'lbl-income':'Income','lbl-spent':'Total Spent','lbl-savings':'Net Savings','lbl-tx-count':'Transactions',
     'sub-income':'Net monthly pay','sub-first-month':'First month',
@@ -4189,15 +4057,12 @@ const I18N = {
     'pw-success':'Password updated.',
     'btn-refresh':'Refresh',
     'empty-holdings':'No positions yet. Add your first investment!',
-    'btn-add-goal':'Add Goal','empty-goals':'No goals yet','empty-goals-sub':'Create a savings goal to track your progress.',
-    'lbl-saved':'saved',
     'btn-add-cat':'Add Category','empty-cats':'No categories yet','empty-cats-sub':'Add a category to get started.',
     'lbl-budget-mo':'Budget/mo',
     'modal-add-tx':'Add Transaction','lbl-date':'Date','lbl-amount':'Amount ($)','lbl-merchant':'Merchant / Description','lbl-category':'Category','lbl-type':'Type',
     'opt-expense':'Expense','opt-income':'Income',
     'btn-cancel':'Cancel','btn-add':'Add Transaction',
     'modal-edit-tx':'Edit Transaction','btn-save':'Save Changes',
-    'modal-add-goal':'Add Budget Goal','lbl-goal-name':'Goal Name','lbl-target':'Target Amount ($)','lbl-saved-sofar':'Saved So Far ($)',
     'modal-add-cat':'Add Category','lbl-cat-name':'Category Name','lbl-monthly-budget':'Monthly Budget ($)','lbl-colour':'Colour',
     'lbl-recurring':'Recurring','span-recurring-sub':'Auto-book monthly','chk-recurring':'Enable monthly auto-transaction',
     'lbl-rec-amount':'Monthly Amount ($)','lbl-rec-day':'Day of Month','note-recurring':'A transaction will be auto-added every month on the specified date.',
@@ -4219,7 +4084,7 @@ const I18N = {
     'futu-no-holdings':'No holdings detected in screenshot',
     'futu-import-done':'Imported {n} positions',
     'futu-import-done-detail':'Added {added} · Updated {updated}',
-    'bnav-home':'Home','bnav-dashboard':'Dashboard','bnav-monthly':'Monthly','bnav-invest':'Invest','bnav-news':'News','bnav-categories':'Categories','bnav-goals':'Goals',
+    'bnav-home':'Home','bnav-dashboard':'Dashboard','bnav-monthly':'Monthly','bnav-invest':'Invest','bnav-news':'News','bnav-categories':'Categories',
     'btn-signout':'Sign Out',
     'pub-splash-aria':'Splash','pub-splash-sub':'Personal Finance Terminal',
     'pub-auth-back':'Back','pub-auth-back-aria':'Back to splash',
@@ -4346,8 +4211,6 @@ function applyLang(){
   document.querySelector('.nav-btn[data-view="monthly"] .nav-btn-label').textContent = t('nav-monthly');
   document.querySelector('.nav-btn[data-view="investments"] .nav-btn-label').textContent = t('nav-investments');
   document.querySelector('.nav-btn[data-view="categories"] .nav-btn-label').textContent = t('nav-categories');
-  const goalsNav = document.querySelector('.nav-btn[data-view="goals"] .nav-btn-label');
-  if(goalsNav) goalsNav.textContent = t('nav-goals');
   const newsNav = document.querySelector('.nav-btn[data-view="news"] .nav-btn-label');
   if(newsNav) newsNav.textContent = t('nav-news');
   const ffNav = document.querySelector('.nav-btn[data-view="fundflow"] .nav-btn-label');
@@ -4364,7 +4227,6 @@ function applyLang(){
   document.querySelector('.nav-btn[data-view="monthly"]').setAttribute('data-tip', t('nav-monthly'));
   document.querySelector('.nav-btn[data-view="investments"]').setAttribute('data-tip', t('nav-investments'));
   document.querySelector('.nav-btn[data-view="categories"]').setAttribute('data-tip', t('nav-categories'));
-  document.querySelector('.nav-btn[data-view="goals"]')?.setAttribute('data-tip', t('nav-goals'));
   document.querySelector('.nav-btn[data-view="news"]')?.setAttribute('data-tip', t('nav-news'));
   document.querySelector('.nav-btn[data-view="fundflow"]')?.setAttribute('data-tip', t('title-fundflow'));
   document.querySelector('.nav-btn[data-view="stockresearch"]')?.setAttribute('data-tip', t('title-stockresearch'));
@@ -4395,7 +4257,7 @@ function applyLang(){
     const v = b.dataset.view;
     const span = b.querySelector('.bnav-label');
     if(span){
-      const keys = {home:'bnav-home',dashboard:'bnav-dashboard',monthly:'bnav-monthly',investments:'bnav-invest',news:'bnav-news',categories:'bnav-categories',goals:'bnav-goals'};
+      const keys = {home:'bnav-home',dashboard:'bnav-dashboard',monthly:'bnav-monthly',investments:'bnav-invest',news:'bnav-news',categories:'bnav-categories'};
       if(keys[v]) span.textContent = t(keys[v]);
     }
   });
@@ -4420,7 +4282,6 @@ function applyLang(){
 
   // Investments table headers
   // In-view page titles
-  setTxt('pt-goals',       'title-goals');
   setTxt('pt-dashboard',   'title-dashboard');
   setTxt('pt-categories',  'title-categories');
   setTxt('pt-investments', 'title-investments');
@@ -4436,7 +4297,6 @@ function applyLang(){
   }
   // Add-button labels
   const acb = $('add-cat-btn');  if(acb){const s=acb.querySelector('.add-btn-label');if(s) s.textContent=curLang==='zh'?'新增類別':'Add Category';}
-  const agb = $('add-goal-btn'); if(agb){const s=agb.querySelector('.add-btn-label');if(s) s.textContent=curLang==='zh'?'新增目標':'Add Goal';}
 
   // Investments table headers
 
@@ -4462,7 +4322,6 @@ function applyLang(){
   if(curView==='home') renderHome();
   if(curView==='monthly') renderMonthly();
   if(curView==='dashboard') renderDashboard();
-  if(curView==='goals') renderGoals();
   if(curView==='investments') renderInvestments();
   if(curView==='news') renderNews();
   if(curView==='fundflow') renderFundFlow();
@@ -4475,7 +4334,6 @@ function applyLang(){
     home:{title:t('title-home')},
     monthly:{title:t('title-monthly')},
     transactions:{title:t('title-transactions')},
-    goals:{title:t('title-goals')},
     dashboard:{title:t('title-dashboard')},
     categories:{title:t('title-categories')},
     investments:{title:t('title-investments')},
@@ -4639,56 +4497,6 @@ $('tx-submit').addEventListener('click',()=>{
   if(curView==='transactions') renderAllTx($('a-search').value);
 });
 
-// ── GOAL MODAL ────────────────────────────────────────────
-let editGoalId = null; // null = add mode, number = edit mode
-
-function openGoalModal(){
-  editGoalId = null;
-  $('g-name').value=''; $('g-target').value=''; $('g-saved').value='';
-  $('goal-modal-title').textContent = curLang==='zh' ? '新增儲蓄目標' : 'Add Budget Goal';
-  $('goal-submit').textContent      = curLang==='zh' ? '新增目標'     : 'Add Goal';
-  $('goal-overlay').classList.add('open');
-  $('g-name').focus();
-}
-
-function openEditGoalModal(id){
-  const gl = goals.find(x=>x.id===id);
-  if(!gl) return;
-  editGoalId = id;
-  $('g-name').value   = gl.name;
-  $('g-target').value = gl.target;
-  $('g-saved').value  = gl.saved;
-  $('goal-modal-title').textContent = curLang==='zh' ? '編輯儲蓄目標' : 'Edit Goal';
-  $('goal-submit').textContent      = curLang==='zh' ? '儲存更改'     : 'Save Changes';
-  $('goal-overlay').classList.add('open');
-  $('g-name').focus();
-}
-
-function closeGoalModal(){ $('goal-overlay').classList.remove('open'); editGoalId = null; }
-
-$('add-goal-btn').addEventListener('click', openGoalModal);
-$('goal-close').addEventListener('click', closeGoalModal);
-$('goal-cancel').addEventListener('click', closeGoalModal);
-$('goal-overlay').addEventListener('click', e=>{ if(e.target===$('goal-overlay')) closeGoalModal(); });
-
-$('goal-submit').addEventListener('click',()=>{
-  const name   = $('g-name').value.trim();
-  const target = parseFloat($('g-target').value);
-  const saved  = parseFloat($('g-saved').value)||0;
-  if(!name||!target){ $('g-name').focus(); return; }
-  if(editGoalId !== null){
-    // Edit existing
-    const idx = goals.findIndex(x=>x.id===editGoalId);
-    if(idx > -1) goals[idx] = { ...goals[idx], name, target, saved };
-  } else {
-    // Add new
-    goals.push({id:Date.now(), name, target, saved});
-  }
-  saveUserData();
-  closeGoalModal();
-  renderGoals();
-});
-
 // ── CATEGORY MODAL ────────────────────────────────────────
 let selectedColor = PALETTE[0];
 
@@ -4766,7 +4574,6 @@ let currentUser = '';
 function clearUserMemory(){
   transactions = [];
   CATS.length = 0;
-  goals = [];
   investments = [];
   invCapital = 0;
   invActualCash = 0;
@@ -4805,8 +4612,6 @@ window._appData = {
   get transactions(){ return transactions; },
   set transactions(v){ transactions=v; },
   get CATS(){ return CATS; },
-  get goals(){ return goals; },
-  set goals(v){ goals=v; },
   get investments(){ return investments; },
   set investments(v){ investments=v; },
   get invCapital(){ return invCapital; },
@@ -4908,7 +4713,7 @@ function exportData(){
     exportedAt: new Date().toISOString(),
     transactions,
     cats: CATS,
-    goals,
+    goals: [],
     investments,
     invCapital,
     invActualCash,
@@ -4942,7 +4747,7 @@ function importData(file){
       transactions = d.transactions || [];
       CATS.length = 0;
       (d.cats||[]).forEach(c => CATS.push(c));
-      goals = d.goals || [];
+      // goals feature removed — ignore imported goals
       investments = d.investments || [];
       invCapital = d.invCapital || 0;
       invActualCash = d.invActualCash || 0;
@@ -6610,76 +6415,6 @@ renderDashboard = function() {
   redrawDashCategoryChart();
 };
 
-// ── GOAL RINGS UPGRADE ───────────────────────────────────────────
-const _origRenderGoals = renderGoals;
-renderGoals = function() {
-  const g = $('goals-grid');
-  if (!goals.length) { _origRenderGoals.apply(this, arguments); return; }
-
-  const RING_R = 32, RING_CIRC = 2 * Math.PI * RING_R;
-  const RING_COLORS = ['var(--primary)', 'var(--success)', 'var(--warn)', 'var(--purple)'];
-
-  g.innerHTML = goals.map((gl, idx) => {
-    const pct = Math.min(Math.round((gl.saved / gl.target) * 100), 100);
-    const offset = RING_CIRC * (1 - pct/100);
-    const col = RING_COLORS[idx % RING_COLORS.length];
-    return `<div class="goal-card-v2">
-      <div style="position:absolute;top:12px;right:12px;display:flex;gap:4px;opacity:0;transition:opacity var(--trans)" class="goal-actions">
-        <button class="goal-edit" data-id="${gl.id}" style="width:28px;height:28px;border-radius:8px;color:var(--faint);display:inline-flex;align-items:center;justify-content:center;transition:background var(--trans),color var(--trans)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-        </button>
-        <button class="goal-del" data-id="${gl.id}" style="width:28px;height:28px;border-radius:8px;color:var(--faint);display:inline-flex;align-items:center;justify-content:center;transition:background var(--trans),color var(--trans)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-        </button>
-      </div>
-      <div class="goal-ring-wrap">
-        <svg class="goal-ring-svg" width="80" height="80" viewBox="0 0 80 80">
-          <circle class="goal-ring-bg" cx="40" cy="40" r="${RING_R}"/>
-          <circle class="goal-ring-fill" cx="40" cy="40" r="${RING_R}"
-            stroke="${col}"
-            stroke-dasharray="${RING_CIRC}"
-            stroke-dashoffset="${offset}"
-            transform="rotate(-90 40 40)"/>
-          <text x="40" y="44" class="goal-ring-pct" font-size="14" text-anchor="middle" fill="var(--text)">${pct}%</text>
-        </svg>
-        <div class="goal-ring-info">
-          <div class="goal-ring-name">${gl.name}</div>
-          <div class="goal-ring-meta">${pct === 100
-            ? (curLang==='zh' ? '🎉 已達成目標！' : '🎉 Goal achieved!')
-            : (curLang==='zh' ? `還差 ${fmt(gl.target - gl.saved)}` : `${fmt(gl.target - gl.saved)} to go`)}</div>
-        </div>
-      </div>
-      <div class="goal-ring-amts">
-        <span style="font-weight:700;color:${col}">${fmt(gl.saved)} ${curLang==='zh' ? '已存' : 'saved'}</span>
-        <span style="color:var(--muted)">${curLang==='zh' ? '目標 ' : 'of '}${fmt(gl.target)}</span>
-      </div>
-    </div>`;
-  }).join('');
-
-  g.querySelectorAll('.goal-card-v2').forEach(card => {
-    const acts = card.querySelector('.goal-actions');
-    card.addEventListener('mouseenter', () => acts.style.opacity='1');
-    card.addEventListener('mouseleave', () => acts.style.opacity='0');
-  });
-  g.querySelectorAll('.goal-edit').forEach(btn => {
-    btn.addEventListener('click', () => openEditGoalModal(+btn.dataset.id));
-    btn.addEventListener('mouseenter', () => { btn.style.background='var(--surfaceOff)'; btn.style.color='var(--primary)'; });
-    btn.addEventListener('mouseleave', () => { btn.style.background=''; btn.style.color='var(--faint)'; });
-  });
-  g.querySelectorAll('.goal-del').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const gl = goals.find(x => x.id === +btn.dataset.id);
-      if (!gl) return;
-      showConfirm(curLang==='zh'?'刪除目標':'Delete Goal', curLang==='zh' ? `確認刪除目標 "${gl.name}"?` : `Delete goal "${gl.name}"?`, () => {
-        goals = goals.filter(x => x.id !== +btn.dataset.id);
-        saveUserData(); renderGoals();
-      });
-    });
-    btn.addEventListener('mouseenter', () => { btn.style.background='rgba(255,59,48,.1)'; btn.style.color='var(--error)'; });
-    btn.addEventListener('mouseleave', () => { btn.style.background=''; btn.style.color='var(--faint)'; });
-  });
-};
-
 // ── FIXED: Blue theme + Donut chart always on ──────
 // No Tweaks panel needed — settings are locked in.
 
@@ -6752,10 +6487,6 @@ window.addEventListener('resize', () => {
     <button class="bottom-nav-btn" data-view="categories">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
       <span class="bnav-label">Categories</span>
-    </button>
-    <button class="bottom-nav-btn" data-view="goals">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
-      <span class="bnav-label" data-i18n="bnav-goals">Goals</span>
     </button>
     <button class="bottom-nav-btn" type="button" data-apps-trigger="1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
