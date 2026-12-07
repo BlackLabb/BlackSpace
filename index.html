@@ -1763,33 +1763,33 @@ table{border-collapse:collapse;width:100%}
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
       <span class="nav-btn-label">Categories</span>
     </button>
-    <div class="nav-group-label" data-i18n="nav-apps">Apps</div>
-    <button class="nav-btn" data-view="calendar" data-tip="Economic Calendar">
+    <div class="nav-group-label" data-i18n="nav-apps">小程式</div>
+    <button class="nav-btn" data-view="calendar" data-tip="財經日曆">
       <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
       <span class="nav-btn-label" data-i18n="title-calendar">財經日曆</span>
     </button>
-    <button class="nav-btn" data-view="news" data-tip="News">
+    <button class="nav-btn" data-view="news" data-tip="新聞">
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z"></path><path d="M8 8h7"></path><path d="M8 12h8"></path><path d="M8 16h5"></path></svg>
-      <span class="nav-btn-label" data-i18n="nav-news">News</span>
+      <span class="nav-btn-label" data-i18n="title-news">新聞</span>
     </button>
-    <button class="nav-btn" data-view="fundflow" data-tip="Fund Flow">
+    <button class="nav-btn" data-view="fundflow" data-tip="資金流向">
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 15 3-4 3 2 5-7"></path><path d="m15 6 3 0 0 3"></path></svg>
-      <span class="nav-btn-label" data-i18n="title-fundflow">Fund Flow</span>
+      <span class="nav-btn-label" data-i18n="title-fundflow">資金流向</span>
     </button>
-    <button class="nav-btn" data-view="stockresearch" data-tip="Stock Research">
+    <button class="nav-btn" data-view="stockresearch" data-tip="股票研究">
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 5-7"></path><circle cx="11" cy="11" r="1"></circle></svg>
-      <span class="nav-btn-label" data-i18n="title-stockresearch">Stock Research</span>
+      <span class="nav-btn-label" data-i18n="title-stockresearch">股票研究</span>
     </button>
     <div class="mini-apps-wrap fallback-only">
-      <button class="nav-btn mini-apps-trigger" id="mini-apps-btn" type="button" data-tip="Apps" aria-haspopup="menu" aria-expanded="false">
+      <button class="nav-btn mini-apps-trigger" id="mini-apps-btn" type="button" data-tip="小程式" aria-haspopup="menu" aria-expanded="false">
         <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
-        <span class="nav-btn-label" data-i18n="nav-apps">Apps</span>
+        <span class="nav-btn-label" data-i18n="nav-apps">小程式</span>
       </button>
       <div class="mini-apps-menu" id="mini-apps-menu" role="menu" aria-hidden="true">
         <button class="mini-app-item" type="button" data-mini-view="calendar" role="menuitem"><span data-i18n="title-calendar">財經日曆</span></button>
-        <button class="mini-app-item" type="button" data-mini-view="news" role="menuitem"><span data-i18n="title-news">News</span></button>
-        <button class="mini-app-item" type="button" data-mini-view="fundflow" role="menuitem"><span data-i18n="title-fundflow">Fund Flow</span></button>
-        <button class="mini-app-item" type="button" data-mini-view="stockresearch" role="menuitem"><span data-i18n="title-stockresearch">Stock Research</span></button>
+        <button class="mini-app-item" type="button" data-mini-view="news" role="menuitem"><span data-i18n="title-news">新聞</span></button>
+        <button class="mini-app-item" type="button" data-mini-view="fundflow" role="menuitem"><span data-i18n="title-fundflow">資金流向</span></button>
+        <button class="mini-app-item" type="button" data-mini-view="stockresearch" role="menuitem"><span data-i18n="title-stockresearch">股票研究</span></button>
       </div>
     </div>
   </nav>
@@ -2011,13 +2011,13 @@ table{border-collapse:collapse;width:100%}
         </div>
         <section class="panel card fund-flow-card">
           <div class="panel-head card-hdr">
-            <div class="card-title" data-i18n="fund-flow-title">主題 ETF 價格趨勢</div>
+            <div class="card-title" data-i18n="fund-flow-title">ETF 趨勢</div>
             <div class="fund-flow-head-actions">
               <div class="fund-flow-scroll-nav" aria-label="Table scroll">
-                <button type="button" class="fund-flow-scroll-btn" id="fund-flow-scroll-left" aria-label="向左滑動">
+                <button type="button" class="fund-flow-scroll-btn" id="fund-flow-scroll-left" data-i18n-aria="fund-flow-scroll-left" aria-label="向左">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
                 </button>
-                <button type="button" class="fund-flow-scroll-btn" id="fund-flow-scroll-right" aria-label="向右滑動">
+                <button type="button" class="fund-flow-scroll-btn" id="fund-flow-scroll-right" data-i18n-aria="fund-flow-scroll-right" aria-label="向右">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
                 </button>
               </div>
@@ -2026,14 +2026,14 @@ table{border-collapse:collapse;width:100%}
           </div>
           <div class="panel-body fund-flow-table-wrap" id="fund-flow-table-wrap">
             <table class="fund-flow-table">
-              <thead><tr><th data-i18n="fund-flow-etf">ETF / 主題</th><th data-i18n="fund-flow-one-day">1日變動 (%)</th><th data-i18n="fund-flow-five-day">5日變動 (%)</th><th data-i18n="fund-flow-streak">連續走勢</th></tr></thead>
-              <tbody id="fund-flow-tbody"><tr><td colspan="4" data-i18n="fund-flow-loading">正在載入價格資料…</td></tr></tbody>
+              <thead><tr><th data-i18n="fund-flow-etf">ETF / 主題</th><th data-i18n="fund-flow-one-day">1日 (%)</th><th data-i18n="fund-flow-five-day">5日 (%)</th><th data-i18n="fund-flow-streak">連續走勢</th></tr></thead>
+              <tbody id="fund-flow-tbody"><tr><td colspan="4" data-i18n="fund-flow-loading">載入中…</td></tr></tbody>
             </table>
           </div>
         </section>
         <section class="panel ai-panel fund-flow-ai" id="fund-flow-ai">
           <div><h2 data-i18n="fund-flow-ai-title">AI 分析</h2></div>
-          <ul id="fund-flow-ai-list"><li data-i18n="fund-flow-ai-loading">資料載入後，將由伺服器端 AI 分析價格趨勢。</li></ul>
+          <ul id="fund-flow-ai-list"><li data-i18n="fund-flow-ai-loading">載入後自動分析</li></ul>
         </section>
       </div>
 
@@ -2076,14 +2076,14 @@ table{border-collapse:collapse;width:100%}
               <strong id="cal-dayCount">0</strong>
             </div>
           </div>
-          <div class="cal-events" id="cal-eventList"><div class="cal-loading" data-i18n="cal-loading">正在載入財經日曆…</div></div>
+          <div class="cal-events" id="cal-eventList"><div class="cal-loading" data-i18n="cal-loading">載入中…</div></div>
         </section>
       </div>
 
       <!-- INVESTMENT NEWS -->
       <div class="view" id="view-news">
         <div class="page-hdr">
-          <div class="page-title" id="pt-news" data-i18n="title-news">Investment News</div>
+          <div class="page-title" id="pt-news" data-i18n="title-news">新聞</div>
         </div>
 
         <div class="ticker-search news-controls">
@@ -3205,12 +3205,12 @@ function renderFundFlowAiFallback(){
 }
 function renderFundFlowAiLoading(){
   const list = $('fund-flow-ai-list');
-  if(list) list.innerHTML = `<li class="fund-flow-ai-state">${fundFlowEsc(curLang === 'zh' ? '正在等待分析 ETF 價格趨勢' : 'Loading ETF price-trend analysis…')}</li>`;
+  if(list) list.innerHTML = `<li class="fund-flow-ai-state">${fundFlowEsc(t('fund-flow-ai-loading'))}</li>`;
 }
 function renderFundFlowAiFailure(error){
   const list = $('fund-flow-ai-list');
   if(!list) return;
-  const message = curLang === 'zh' ? 'GLM 5.3 Flash 價格趨勢分析暫時未能載入，以下為價格資料觀察提示；請稍後重試。' : 'GLM 5.3 Flash price-trend analysis is temporarily unavailable. The price-data observation prompts below are shown; please retry later.';
+  const message = curLang === 'zh' ? 'AI 分析暫未能載入，以下為價格觀察；請稍後重試。' : 'AI analysis unavailable. Price notes shown; retry later.';
   list.innerHTML = `<li class="fund-flow-ai-state">${fundFlowEsc(message)}</li>`;
   renderFundFlowAiFallback();
   const state = document.createElement('li');
@@ -3685,11 +3685,11 @@ const VIEW_KEYS = {
 const VIEW_META = {
   home:{title:'Home',sub:'Investment news overview'},
   monthly:{title:'Monthly View',sub:''},transactions:{title:'All Transactions',sub:'Complete transaction history'},
-dashboard:{title:'Dashboard',sub:'Overview summary'},
+  dashboard:{title:'Dashboard',sub:'Overview summary'},
   categories:{title:'Categories',sub:'Manage spending categories'},investments:{title:'Investments',sub:'Live portfolio tracker'},
-  news:{title:'Investment News',sub:'Company-focused market news'},
-  fundflow:{title:'Fund Flow',sub:'ETF historical price trend'},stockresearch:{title:'Stock Research',sub:'Company valuation and AI research'},
-  calendar:{title:'Economic Calendar',sub:'US macro events and earnings'},
+  news:{title:'News',sub:'Company news'},
+  fundflow:{title:'Fund Flow',sub:'ETF prices'},stockresearch:{title:'Stock Research',sub:'Valuation'},
+  calendar:{title:'Calendar',sub:'Macro & earnings'},
 };
 function setView(v){
   if(!$('view-'+v)) v='dashboard';
@@ -3902,14 +3902,15 @@ const I18N = {
     'settings-privacy':'私隱模式','privacy-on':'開','privacy-off':'關',
     // Nav
     'nav-home':'主頁','nav-dashboard':'總覽','nav-monthly':'每月','nav-investments':'投資','nav-news':'新聞','nav-categories':'類別',
-    'nav-apps':'小程式','app-sub-sim':'模擬投資組合','app-sub-news':'公司新聞',
+    'nav-apps':'小程式',
     // Topbar
     'export-btn-text':'匯出','import-btn-text':'匯入','logout-btn-text':'登出',
     // View titles
-    'title-home':'主頁','title-monthly':'每月明細','title-transactions':'所有交易','title-dashboard':'總覽','title-categories':'類別管理','title-investments':'投資組合','title-news':'投資新聞',
+    'title-home':'主頁','title-monthly':'每月明細','title-transactions':'所有交易','title-dashboard':'總覽','title-categories':'類別管理','title-investments':'投資組合','title-news':'新聞',
     'sub-home':'持倉與市場新聞','sub-monthly':'詳細每月分析','sub-transactions':'完整交易記錄','sub-dashboard':'總體概覽','sub-categories':'管理消費類別','sub-investments':'即時投資組合追蹤',
-    'home-watchlist-sentiment':'持倉情緒','home-today-calendar':'今日財經','home-latest':'最新新聞','home-view-all':'查看全部','home-holdings':'持倉報價','home-no-news':'暫時沒有相關新聞','home-loading':'正在載入…','home-cal-empty':'今日暫無財經事件','home-cal-more':'前往財經日曆',
-    'sub-news':'持倉與關注公司的市場新聞',
+    'home-watchlist-sentiment':'持倉情緒','home-today-calendar':'今日財經','home-latest':'最新新聞','home-view-all':'查看全部','home-holdings':'持倉報價','home-no-news':'暫無新聞','home-loading':'載入中…','home-cal-empty':'今日暫無事件','home-cal-more':'財經日曆',
+    'sub-news':'公司新聞','empty-news':'暫無相關新聞','empty-news-tickers':'請輸入股票代號',
+    'news-ai-loading':'AI 分析中…','news-ai-error':'AI 分析暫未能載入',
     // Monthly KPIs
     'lbl-income':'收入','lbl-spent':'總支出','lbl-savings':'淨儲蓄','lbl-tx-count':'交易筆數',
     'sub-income':'每月淨薪酬','sub-first-month':'首月',
@@ -4023,11 +4024,13 @@ const I18N = {
   },
   en: {
     'nav-home':'Home','nav-dashboard':'Dashboard','nav-monthly':'Monthly','nav-investments':'Investments','nav-news':'News','nav-categories':'Categories',
-    'nav-apps':'Apps','app-sub-sim':'Practice portfolio','app-sub-news':'Company news',
+    'nav-apps':'Apps',
     'export-btn-text':'Export','import-btn-text':'Import','logout-btn-text':'Sign Out',
-    'title-home':'Home','title-monthly':'Monthly View','title-transactions':'All Transactions','title-dashboard':'Dashboard','title-categories':'Categories','title-investments':'Investments','title-news':'Investment News',
-    'sub-home':'Holdings and market news','sub-monthly':'Detailed monthly breakdown','sub-transactions':'Complete transaction history','sub-dashboard':'Overview summary','sub-categories':'Manage spending categories','sub-investments':'Live portfolio tracker','sub-news':'Company-focused market news',
-    'home-watchlist-sentiment':'Holdings Sentiment','home-today-calendar':'Today\'s Calendar','home-latest':'Latest News','home-view-all':'View all','home-holdings':'Holdings','home-no-news':'No matching news right now','home-loading':'Loading…','home-cal-empty':'No events today','home-cal-more':'Open calendar',
+    'title-home':'Home','title-monthly':'Monthly View','title-transactions':'All Transactions','title-dashboard':'Dashboard','title-categories':'Categories','title-investments':'Investments','title-news':'News',
+    'sub-home':'Holdings and market news','sub-monthly':'Detailed monthly breakdown','sub-transactions':'Complete transaction history','sub-dashboard':'Overview summary','sub-categories':'Manage spending categories','sub-investments':'Live portfolio tracker','sub-news':'Company news',
+    'home-watchlist-sentiment':'Holdings Sentiment','home-today-calendar':'Today\'s Calendar','home-latest':'Latest News','home-view-all':'View all','home-holdings':'Holdings','home-no-news':'No news','home-loading':'Loading…','home-cal-empty':'No events today','home-cal-more':'Calendar',
+    'empty-news':'No matching news','empty-news-tickers':'Enter a ticker',
+    'news-ai-loading':'Analyzing…','news-ai-error':'AI analysis unavailable',
     'lbl-income':'Income','lbl-spent':'Total Spent','lbl-savings':'Net Savings','lbl-tx-count':'Transactions',
     'sub-income':'Net monthly pay','sub-first-month':'First month',
     'lbl-total-spent':'Total Spent','lbl-avg-monthly':'Avg Monthly Spend','lbl-bank':'Bank','lbl-investments':'Investments','sub-all-time':'All time','sub-excl-income':'Excl. income','sub-manual':'Manual entry','sub-cash-mktval':'Market Value + Cash Remaining',
@@ -4109,50 +4112,48 @@ const I18N = {
 
 Object.assign(I18N.zh, {
   'title-stockresearch':'股票研究',
-  'sub-stockresearch':'公司估值與 AI 研究',
-  'app-sub-stockresearch':'公司估值分析'
+  'sub-stockresearch':'估值分析'
 });
 Object.assign(I18N.en, {
   'title-stockresearch':'Stock Research',
-  'sub-stockresearch':'Company valuation and AI research',
-  'app-sub-stockresearch':'Company research'
+  'sub-stockresearch':'Valuation'
 });
 
 Object.assign(I18N.zh, {
-  'title-fundflow':'資金流向','sub-fundflow':'ETF 歷史價格趨勢','app-sub-fundflow':'價格變動',
-  'title-calendar':'財經日曆','sub-calendar':'美國宏觀數據與財報日程',
+  'title-fundflow':'資金流向','sub-fundflow':'ETF 價格',
+  'title-calendar':'財經日曆','sub-calendar':'宏觀與財報',
   'cal-filter-all':'全部','cal-filter-macro':'宏觀','cal-filter-earnings':'財報',
   'cal-select-type':'類型','cal-select-imp':'影響力','cal-select-earn':'財報範圍',
   'cal-earn-scope-focus':'重點','cal-earn-scope-all':'全部財報',
   'cal-stat-items':'項','cal-stat-high':'高','cal-stat-earnings':'財報',
   'cal-imp-filter-all':'全部',
-  'cal-loading':'正在載入財經日曆…','cal-empty':'此日沒有符合篩選的事件','cal-error':'無法連接財經日曆',
+  'cal-loading':'載入中…','cal-empty':'暫無事件','cal-error':'載入失敗',
   'cal-load-failed':'載入失敗','cal-live':'即時','cal-pending':'待公佈','cal-pending-update':'待更新',
   'cal-prev':'前值','cal-forecast':'預期','cal-actual':'實際',
   'cal-earn-prev':'上季','cal-earn-fc':'預期 EPS','cal-earn-act':'實際 EPS',
   'cal-type-macro':'宏觀','cal-type-earnings':'財報','cal-type-market':'市場',
   'cal-imp-high':'高','cal-imp-med':'中','cal-imp-low':'低',
   'cal-today':'今','cal-count-suffix':'項','cal-source':'美國 · HKT',
-  'fund-flow-price-note':'以歷史收市價計算','fund-flow-title':'主題 ETF 價格趨勢',
-  'fund-flow-etf':'ETF / 主題','fund-flow-one-day':'1日變動 (%)','fund-flow-five-day':'5日變動 (%)','fund-flow-streak':'連續走勢','fund-flow-loading':'正在載入價格資料…','fund-flow-scroll-left':'向左滑動','fund-flow-scroll-right':'向右滑動','fund-flow-ai-title':'AI 分析','fund-flow-ai-loading':'資料載入後，將由伺服器端 AI 分析價格趨勢.'
+  'fund-flow-price-note':'以歷史收市價計算','fund-flow-title':'ETF 趨勢',
+  'fund-flow-etf':'ETF / 主題','fund-flow-one-day':'1日 (%)','fund-flow-five-day':'5日 (%)','fund-flow-streak':'連續走勢','fund-flow-loading':'載入中…','fund-flow-scroll-left':'向左','fund-flow-scroll-right':'向右','fund-flow-ai-title':'AI 分析','fund-flow-ai-loading':'載入後自動分析'
 });
 Object.assign(I18N.en, {
-  'title-fundflow':'Fund Flow','sub-fundflow':'ETF historical price trend','app-sub-fundflow':'Price changes',
-  'title-calendar':'Economic Calendar','sub-calendar':'US macro events and earnings',
+  'title-fundflow':'Fund Flow','sub-fundflow':'ETF prices',
+  'title-calendar':'Calendar','sub-calendar':'Macro & earnings',
   'cal-filter-all':'All','cal-filter-macro':'Macro','cal-filter-earnings':'Earnings',
   'cal-select-type':'Type','cal-select-imp':'Impact','cal-select-earn':'Earnings scope',
   'cal-earn-scope-focus':'Focus','cal-earn-scope-all':'All earnings',
   'cal-stat-items':'items','cal-stat-high':'high','cal-stat-earnings':'earn',
   'cal-imp-filter-all':'All',
-  'cal-loading':'Loading economic calendar…','cal-empty':'No events match this filter today','cal-error':'Unable to load economic calendar',
+  'cal-loading':'Loading…','cal-empty':'No events','cal-error':'Load failed',
   'cal-load-failed':'Load failed','cal-live':'Live','cal-pending':'Pending','cal-pending-update':'Awaiting',
   'cal-prev':'Previous','cal-forecast':'Forecast','cal-actual':'Actual',
   'cal-earn-prev':'Prior EPS','cal-earn-fc':'Est. EPS','cal-earn-act':'Act. EPS',
   'cal-type-macro':'Macro','cal-type-earnings':'Earnings','cal-type-market':'Market',
   'cal-imp-high':'High','cal-imp-med':'Med','cal-imp-low':'Low',
   'cal-today':'Today','cal-count-suffix':'items','cal-source':'US · HKT',
-  'fund-flow-price-note':'BASED ON HISTORICAL CLOSES','fund-flow-title':'ETF Theme Price Trend',
-  'fund-flow-etf':'ETF / Theme','fund-flow-one-day':'1-day change (%)','fund-flow-five-day':'5-day change (%)','fund-flow-streak':'Price streak','fund-flow-loading':'Loading price data…','fund-flow-scroll-left':'Scroll left','fund-flow-scroll-right':'Scroll right','fund-flow-ai-title':'AI Analysis','fund-flow-ai-loading':'The server-side AI will analyze price trends after data loads.'
+  'fund-flow-price-note':'BASED ON HISTORICAL CLOSES','fund-flow-title':'ETF Trend',
+  'fund-flow-etf':'ETF / Theme','fund-flow-one-day':'1-day (%)','fund-flow-five-day':'5-day (%)','fund-flow-streak':'Streak','fund-flow-loading':'Loading…','fund-flow-scroll-left':'Scroll left','fund-flow-scroll-right':'Scroll right','fund-flow-ai-title':'AI Analysis','fund-flow-ai-loading':'Analysis after load'
 });
 
 Object.assign(I18N.zh, {
@@ -4212,7 +4213,7 @@ function applyLang(){
   document.querySelector('.nav-btn[data-view="investments"] .nav-btn-label').textContent = t('nav-investments');
   document.querySelector('.nav-btn[data-view="categories"] .nav-btn-label').textContent = t('nav-categories');
   const newsNav = document.querySelector('.nav-btn[data-view="news"] .nav-btn-label');
-  if(newsNav) newsNav.textContent = t('nav-news');
+  if(newsNav) newsNav.textContent = t('title-news');
   const ffNav = document.querySelector('.nav-btn[data-view="fundflow"] .nav-btn-label');
   if(ffNav) ffNav.textContent = t('title-fundflow');
   const srNav = document.querySelector('.nav-btn[data-view="stockresearch"] .nav-btn-label');
@@ -4227,7 +4228,7 @@ function applyLang(){
   document.querySelector('.nav-btn[data-view="monthly"]').setAttribute('data-tip', t('nav-monthly'));
   document.querySelector('.nav-btn[data-view="investments"]').setAttribute('data-tip', t('nav-investments'));
   document.querySelector('.nav-btn[data-view="categories"]').setAttribute('data-tip', t('nav-categories'));
-  document.querySelector('.nav-btn[data-view="news"]')?.setAttribute('data-tip', t('nav-news'));
+  document.querySelector('.nav-btn[data-view="news"]')?.setAttribute('data-tip', t('title-news'));
   document.querySelector('.nav-btn[data-view="fundflow"]')?.setAttribute('data-tip', t('title-fundflow'));
   document.querySelector('.nav-btn[data-view="stockresearch"]')?.setAttribute('data-tip', t('title-stockresearch'));
   document.querySelector('.nav-btn[data-view="calendar"]')?.setAttribute('data-tip', t('title-calendar'));
@@ -5431,11 +5432,11 @@ function renderNewsAIAnalysis(analysis){
     return;
   }
   if(analysis.loading){
-    host.innerHTML = `<div class="card news-ai-card"><div class="news-ai-head"><div class="news-ai-title">${t('news-ai')}</div><span class="news-ai-pill">${t('news-ai-pill')}</span></div><div class="news-ai-section"><p>${curLang==='zh'?'AI 正在分析前 10 篇新聞內文...':'AI is analyzing the first 10 articles...'}</p></div></div>`;
+    host.innerHTML = `<div class="card news-ai-card"><div class="news-ai-head"><div class="news-ai-title">${t('news-ai')}</div><span class="news-ai-pill">${t('news-ai-pill')}</span></div><div class="news-ai-section"><p>${t('news-ai-loading')}</p></div></div>`;
     return;
   }
   if(analysis.error){
-    host.innerHTML = `<div class="card news-ai-card"><div class="news-ai-head"><div class="news-ai-title">${t('news-ai')}</div><span class="news-ai-pill">${t('news-ai-pill')}</span></div><div class="news-ai-section"><p>${curLang==='zh'?'AI 分析暫時未能載入，請確認最新 Worker 已部署。':'AI analysis is temporarily unavailable. Confirm the latest Worker is deployed.'}</p></div></div>`;
+    host.innerHTML = `<div class="card news-ai-card"><div class="news-ai-head"><div class="news-ai-title">${t('news-ai')}</div><span class="news-ai-pill">${t('news-ai-pill')}</span></div><div class="news-ai-section"><p>${t('news-ai-error')}</p></div></div>`;
     return;
   }
   const points = Array.isArray(analysis.keyPoints) ? analysis.keyPoints.filter(Boolean) : [];
@@ -5455,7 +5456,7 @@ async function renderNews(force=false){
   const symbols = newsRequestedTickers();
   const mode = $('news-sort-select')?.value || 'latest';
   if(!symbols.length){
-    $('news-list').innerHTML = `<div class="card" style="padding:16px">${curLang==='zh'?'請先輸入股票代號。':'Enter at least one ticker.'}</div>`;
+    $('news-list').innerHTML = `<div class="card" style="padding:16px">${t('empty-news-tickers')}</div>`;
     renderNewsAIAnalysis(null);
     $('news-articles').textContent = '0';
     setNewsPositiveValue(0);
@@ -5476,7 +5477,7 @@ async function renderNews(force=false){
   }
   if(token !== newsRenderToken) return;
   feed = sortNewsFeed(feed.filter(item => !symbols.length || symbols.some(symbol => newsFocused(item,symbol) || (item.tickers||[]).includes(symbol))), mode);
-  $('news-list').innerHTML = feed.length ? feed.map(renderNewsCard).join('') : `<div class="card" style="padding:16px">${newsLastError ? newsErrorText() : (curLang==='zh'?'沒有符合所選代號的公司相關新聞。':'No company-specific news matched the selected tickers.')}</div>`;
+  $('news-list').innerHTML = feed.length ? feed.map(renderNewsCard).join('') : `<div class="card" style="padding:16px">${newsLastError ? newsErrorText() : t('empty-news')}</div>`;
   if(feed.length){
     renderNewsAIAnalysis({ loading:true });
     fetchNewsAIAnalysis(symbols, mode, force)
@@ -6490,7 +6491,7 @@ window.addEventListener('resize', () => {
     </button>
     <button class="bottom-nav-btn" type="button" data-apps-trigger="1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
-      <span class="bnav-label" data-i18n="nav-apps">Apps</span>
+      <span class="bnav-label" data-i18n="nav-apps">小程式</span>
     </button>
   </nav>
 
