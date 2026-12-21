@@ -370,47 +370,65 @@ table{border-collapse:collapse;width:100%}
 /* ── VIEWS ───────────────────────────────────────────────────────────────────── */
 .view{display:none}
 .view.active{display:block}
-#view-charts.active{display:flex;flex-direction:column;min-height:100%}
-.mkt-page{display:flex;flex-direction:column;gap:12px;min-height:calc(var(--app-height) - 118px)}
-.mkt-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.mkt-symbols,.mkt-bars{display:flex;align-items:center;gap:6px;min-width:0}
-.mkt-symbols{overflow-x:auto;scrollbar-width:none;flex:1}
-.mkt-symbols::-webkit-scrollbar{display:none}
-.mkt-chip{flex:0 0 auto;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}
-.mkt-chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
-[data-theme="dark"] .mkt-chip.active,[data-theme="trader"] .mkt-chip.active{color:#111}
-.mkt-bars{padding:3px;border-radius:999px;background:var(--surfaceOff)}
-.mkt-bar{height:28px;padding:0 10px;border-radius:999px;color:var(--muted);font-size:12px;font-weight:600}
-.mkt-bar.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
-.mkt-quote{padding:16px 18px}
-.mkt-quote-main{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
-.mkt-symbol-name{font-size:17px;font-weight:700;letter-spacing:-.03em;color:var(--text)}
-.mkt-symbol-id{margin-top:2px;font-size:12px;color:var(--muted);font-family:var(--mono)}
-.mkt-last-wrap{text-align:right}
-.mkt-last{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1;font-family:var(--num-font);font-variant-numeric:tabular-nums;color:var(--text)}
-.mkt-chg{margin-top:6px;font-size:13px;font-weight:600;font-family:var(--num-font);font-variant-numeric:tabular-nums;color:var(--muted)}
-.mkt-chg.up{color:var(--success)}
-.mkt-chg.down{color:var(--error)}
-.mkt-live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
-.mkt-live .dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
-.mkt-live.is-live .dot{background:var(--success)}
-.mkt-live.is-err .dot{background:var(--error)}
-.mkt-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px}
-.mkt-stat-lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.mkt-stat-val{margin-top:3px;font-size:14px;font-weight:600;font-family:var(--num-font);font-variant-numeric:tabular-nums;color:var(--text)}
-.mkt-chart-card{flex:1;display:flex;flex-direction:column;min-height:460px;padding:12px 12px 10px}
-.mkt-chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;padding:0 4px}
-.mkt-ma-toggles{display:flex;gap:6px;flex-wrap:wrap}
-.mkt-ma{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:12px;font-weight:600;font-family:var(--num-font)}
-.mkt-ma.active{border-color:var(--primary);background:var(--primaryHL);color:var(--primary)}
-.mkt-cross{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.mkt-chart{position:relative;flex:1;min-height:360px;width:100%}
-.mkt-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;text-align:center;color:var(--muted);font-size:13px;background:color-mix(in srgb, var(--surface) 82%, transparent);z-index:2}
+#view-charts.active{display:flex;flex-direction:column;height:100%;min-height:0;background:#fff;color:#131722}
+.content:has(#view-charts.active){padding:0;background:#fff}
+.content:has(#view-charts.active.is-chart){overflow:hidden}
+.mkt-shell{display:flex;flex:1;min-height:0;height:100%;background:#fff;color:#131722;font-family:var(--font-ui)}
+.mkt-list{display:none;flex-direction:column;min-height:0;width:100%;background:#fff}
+.mkt-rows,.mkt-watch{min-height:0}
+.mkt-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;border-bottom:1px solid #eceff3;background:#fff;text-align:left;color:#131722}
+.mkt-row.active{background:#f8f9fd}
+.mkt-badge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:11px;font-weight:700;letter-spacing:-.03em}
+.mkt-row-main{display:flex;flex-direction:column;min-width:0;flex:1}
+.mkt-row-name{display:block;font-size:16px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.mkt-row-sub{display:block;margin-top:2px;font-size:12px;color:#787b86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-row-px{display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:0 0 auto;margin-left:8px}
+.mkt-row-last{display:block;font-size:16px;font-weight:700;font-family:var(--num-font);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.mkt-row-chg{display:block;margin-top:2px;font-size:12px;font-weight:600;font-family:var(--num-font);font-variant-numeric:tabular-nums;color:#787b86;white-space:nowrap}
+.mkt-row-chg.up,.mkt-chg.up{color:#089981}
+.mkt-row-chg.down,.mkt-chg.down{color:#f23645}
+.mkt-list-foot{padding:14px 16px 18px}
+.mkt-note,.mkt-attr{margin:0;font-size:12px;line-height:1.5;color:#787b86}
+.mkt-attr{margin-top:6px}
+.mkt-attr a{color:#2962ff;text-decoration:none}
+.mkt-stage{display:none;flex:1;min-width:0;min-height:0;flex-direction:column;background:#fff;position:relative}
+.mkt-topbar{display:flex;align-items:flex-start;gap:8px;padding:8px 12px 4px;background:#fff;flex-shrink:0}
+.mkt-back{width:32px;height:32px;border-radius:50%;border:1px solid #e0e3eb;background:#fff;color:#131722;font-size:22px;line-height:1;display:none;align-items:center;justify-content:center}
+.mkt-top-main{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;flex:1}
+.mkt-top-name{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.mkt-tf-btn,.mkt-bar{border:0;background:transparent;color:#131722;font-size:14px;font-weight:600;padding:2px 0}
+.mkt-tf-btn{display:none}
+.mkt-bar{padding:4px 8px;border-radius:6px;color:#787b86}
+.mkt-bar.active{background:#f0f3fa;color:#131722}
+.mkt-desk-tfs{display:flex;align-items:center;gap:2px;margin-left:auto}
+.mkt-top-px{display:flex;align-items:baseline;gap:8px;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+.mkt-last{font-size:20px;font-weight:700;letter-spacing:-.03em}
+.mkt-chg{font-size:13px;font-weight:600}
+.mkt-live{display:inline-flex;align-items:center;gap:4px}
+.mkt-live .dot{width:7px;height:7px;border-radius:50%;background:#b2b5be}
+.mkt-live.is-live .dot{background:#089981}
+.mkt-live.is-err .dot{background:#f23645}
+.mkt-live-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mkt-workspace{display:flex;flex:1;min-height:0}
+.mkt-tools{display:flex;flex-direction:column;align-items:center;gap:10px;width:44px;padding:8px 0;border-right:1px solid #eceff3;color:#c5c8d0;flex-shrink:0}
+.mkt-tools svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+.mkt-tools-note{margin-top:auto;writing-mode:vertical-rl;font-size:10px;letter-spacing:.08em;color:#b2b5be}
+.mkt-canvas{position:relative;flex:1;min-width:0;min-height:0;display:flex}
+.mkt-chart{position:relative;flex:1;min-height:0;width:100%}
+.mkt-legend{position:absolute;z-index:3;top:6px;left:8px;right:72px;pointer-events:none;font-size:12px;line-height:1.45;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+.mkt-legend b{font-weight:700}
+.mkt-lg-o{color:#787b86}.mkt-lg-h{color:#089981}.mkt-lg-l{color:#f23645}
+.mkt-lg-ma{color:#2962ff}.mkt-lg-ma50{color:#ff9800}
+.mkt-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;text-align:center;color:#787b86;font-size:13px;background:rgba(255,255,255,.82);z-index:4}
 .mkt-overlay.show{display:flex}
-.mkt-foot{display:flex;flex-direction:column;gap:4px;padding:8px 4px 0}
-.mkt-note,.mkt-attr{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
-.mkt-attr a{color:var(--primary);text-decoration:none}
-.mkt-attr a:hover{text-decoration:underline}
+.mkt-menu{position:absolute;z-index:5;top:8px;right:8px;min-width:168px;padding:6px;border:1px solid #e0e3eb;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(19,23,34,.12)}
+.mkt-menu[hidden]{display:none}
+.mkt-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#131722;font-size:13px;font-weight:600}
+.mkt-menu button.active,.mkt-menu button:hover{background:#f0f3fa}
+.mkt-watch{display:flex;flex-direction:column;width:280px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff}
+.mkt-watch-title{padding:12px 16px 8px;font-size:13px;font-weight:700}
+.mkt-float{display:none}
+.mkt-up{color:#089981}.mkt-down{color:#f23645}
 .stockresearch-host{display:block;min-height:640px}
 .stockresearch-host .app{width:100%;max-width:none;margin:0;padding:16px;box-sizing:border-box}
 @media(max-width:720px){.stockresearch-host{min-height:560px}}
@@ -810,17 +828,25 @@ table{border-collapse:collapse;width:100%}
   .pub-auth-card { padding: 24px 20px; }
   :root { --mobile-nav-bottom: max(10px, env(safe-area-inset-bottom,0px)); }
   .bottom-nav { display: flex !important; position: fixed; bottom: var(--mobile-nav-bottom); left: 50%; transform: translateX(-50%); width: auto; max-width: min(460px, calc(100% - 8px)); height: 50px; margin: 0; padding: 4px 4px; gap: 1px; background: rgba(255,255,255,.65); backdrop-filter: saturate(200%) blur(28px); -webkit-backdrop-filter: saturate(200%) blur(28px); border: 1px solid rgba(255,255,255,.55); border-radius: 999px; z-index: 50; align-items: center; justify-content: center; box-shadow: 0 12px 34px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.06), 0 0 0 .5px rgba(255,255,255,.42) inset; }
-  .mkt-page{min-height:0;gap:10px}
-  #view-charts.active{min-height:0}
-  .mkt-toolbar{flex-direction:column;align-items:stretch}
-  .mkt-bars{justify-content:space-between}
-  .mkt-bar{flex:1;padding:0 4px}
-  .mkt-quote{padding:14px}
-  .mkt-quote-main{align-items:flex-start;flex-wrap:wrap}
-  .mkt-last{font-size:26px}
-  .mkt-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
-  .mkt-chart-card{min-height:0;padding:10px 8px 8px}
-  .mkt-chart{flex:0 0 auto;height:min(460px, 54vh);min-height:320px}
+  body:has(#view-charts.active.is-list) .content{padding:0 0 calc(92px + env(safe-area-inset-bottom)) !important;overflow:auto}
+  body:has(#view-charts.active.is-chart) .topbar,
+  body:has(#view-charts.active.is-chart) .bottom-nav{display:none !important}
+  body:has(#view-charts.active.is-chart) .content{padding:0 !important}
+  #view-charts.is-list .mkt-list{display:flex}
+  #view-charts.is-chart .mkt-stage{display:flex}
+  #view-charts.is-chart .mkt-back{display:flex}
+  #view-charts.is-chart .mkt-tf-btn{display:inline-flex;align-items:center;gap:2px}
+  #view-charts.is-chart .mkt-desk-tfs,#view-charts.is-chart .mkt-tools,#view-charts.is-chart .mkt-watch{display:none}
+  #view-charts.is-chart .mkt-topbar{padding-top:calc(10px + env(safe-area-inset-top))}
+  #view-charts.is-chart .mkt-top-px{flex-basis:100%}
+  #view-charts.is-chart .mkt-workspace{padding-bottom:78px}
+  .mkt-float{display:flex;position:absolute;left:12px;right:12px;bottom:max(10px, env(safe-area-inset-bottom));height:52px;padding:6px;align-items:center;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);z-index:6}
+  .mkt-float-symbol{display:flex;align-items:center;gap:8px;min-width:0;padding:0 8px 0 4px;border:0;background:transparent;color:#131722;font-weight:700}
+  .mkt-float-symbol .mkt-badge{width:28px;height:28px;font-size:10px}
+  .mkt-float-tf,.mkt-float-icon{height:36px;border:0;border-radius:12px;background:#f0f3fa;color:#131722;font-weight:700}
+  .mkt-float-tf{padding:0 12px}
+  .mkt-float-icon{width:36px;display:grid;place-items:center}
+  .mkt-float-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
   [data-theme="dark"] .bottom-nav { background: rgba(7,7,8,.94) !important; border: 1px solid rgba(212,181,106,.16) !important; box-shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 .5px rgba(212,181,106,.08) inset !important; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
   [data-theme="trader"] .bottom-nav { background: rgba(10,10,10,.92) !important; border: 1px solid rgba(255,255,255,.08) !important; box-shadow: 0 8px 28px rgba(0,0,0,.55) !important; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
   .bottom-nav-btn { flex: 0 0 auto; width: 42px; height: 40px; min-width: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); border: none; background: transparent; cursor: pointer; transition: color var(--trans), background var(--trans), transform .15s; padding: 0; border-radius: 999px; }
@@ -836,6 +862,10 @@ table{border-collapse:collapse;width:100%}
   .mini-apps-menu.open{transform:translateY(0) scale(1)}
 }
 
+@media (min-width: 769px){
+  #view-charts.active .mkt-stage{display:flex}
+  #view-charts.active .mkt-list{display:none}
+}
 .bottom-nav { display: none; }
 #app-wrapper[style*="display: none"] ~ .bottom-nav,
 #app-wrapper[style*="display:none"] ~ .bottom-nav { display: none !important; }
@@ -2165,45 +2195,47 @@ table{border-collapse:collapse;width:100%}
 
 <!-- CHARTS -->
       <div class="view" id="view-charts">
-        <div class="mkt-page">
-          <div class="mkt-toolbar">
-            <div class="mkt-symbols" id="mkt-symbols" role="tablist" aria-label="Symbols"></div>
-            <div class="mkt-bars" id="mkt-bars" role="tablist" aria-label="Timeframes"></div>
-          </div>
-          <section class="card mkt-quote">
-            <div class="mkt-quote-main">
-              <div>
-                <div class="mkt-symbol-name" id="mkt-name">標普500</div>
-                <div class="mkt-symbol-id" id="mkt-id">US500-USDT-SWAP</div>
-              </div>
-              <div class="mkt-last-wrap">
-                <div class="mkt-last" id="mkt-last">—</div>
-                <div class="mkt-chg" id="mkt-chg">—</div>
-              </div>
-              <div class="mkt-live" id="mkt-live"><span class="dot"></span><span id="mkt-live-text">載入中</span></div>
-            </div>
-            <div class="mkt-stats">
-              <div><div class="mkt-stat-lbl" data-i18n="mkt-open">開</div><div class="mkt-stat-val" id="mkt-open">—</div></div>
-              <div><div class="mkt-stat-lbl" data-i18n="mkt-high">高</div><div class="mkt-stat-val" id="mkt-high">—</div></div>
-              <div><div class="mkt-stat-lbl" data-i18n="mkt-low">低</div><div class="mkt-stat-val" id="mkt-low">—</div></div>
-              <div><div class="mkt-stat-lbl" data-i18n="mkt-close">收</div><div class="mkt-stat-val" id="mkt-close">—</div></div>
-              <div><div class="mkt-stat-lbl" data-i18n="mkt-vol">成交量</div><div class="mkt-stat-val" id="mkt-vol">—</div></div>
-              <div><div class="mkt-stat-lbl">MA20</div><div class="mkt-stat-val" id="mkt-ma20">—</div></div>
-              <div><div class="mkt-stat-lbl">MA50</div><div class="mkt-stat-val" id="mkt-ma50">—</div></div>
-              <div><div class="mkt-stat-lbl" data-i18n="mkt-updated">K 線時間</div><div class="mkt-stat-val" id="mkt-time">—</div></div>
-            </div>
-          </section>
-          <section class="card mkt-chart-card">
-            <div class="mkt-chart-head">
-              <div class="mkt-ma-toggles" id="mkt-ma-toggles"></div>
-              <div class="mkt-cross" id="mkt-cross"></div>
-            </div>
-            <div class="mkt-chart" id="mkt-chart">
-              <div class="mkt-overlay" id="mkt-overlay"></div>
-            </div>
-            <div class="mkt-foot">
+        <div class="mkt-shell">
+          <section class="mkt-list" id="mkt-list">
+            <div class="mkt-rows" id="mkt-rows"></div>
+            <footer class="mkt-list-foot">
               <p class="mkt-note" id="mkt-note">OKX 合約報價，並非官方指數。休市或無成交時，最新 K 線會維持不變，成交量可以是 0。</p>
               <p class="mkt-attr">TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">https://www.tradingview.com/</a></p>
+            </footer>
+          </section>
+          <section class="mkt-stage" id="mkt-stage">
+            <header class="mkt-topbar">
+              <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單">‹</button>
+              <div class="mkt-top-main">
+                <div class="mkt-top-name" id="mkt-name">標普500</div>
+                <button type="button" class="mkt-tf-btn" id="mkt-tf-btn"><span id="mkt-tf-label">1小時</span><span aria-hidden="true">▾</span></button>
+                <div class="mkt-top-px">
+                  <span class="mkt-last" id="mkt-last">—</span>
+                  <span class="mkt-chg" id="mkt-chg">—</span>
+                  <span class="mkt-live" id="mkt-live"><span class="dot"></span><span class="mkt-live-text" id="mkt-live-text">載入中</span></span>
+                </div>
+              </div>
+              <div class="mkt-desk-tfs" id="mkt-bars" role="tablist" aria-label="Timeframes"></div>
+            </header>
+            <div class="mkt-workspace">
+              <div class="mkt-tools" title="繪圖未提供">
+                <svg viewBox="0 0 24 24"><path d="M4 20 16 8l2 2L6 22H4z"></path><path d="m14 6 3-3 4 4-3 3"></path></svg>
+                <svg viewBox="0 0 24 24"><path d="M4 18h16"></path><path d="M6 14l4-8 4 5 4-7"></path></svg>
+                <svg viewBox="0 0 24 24"><path d="M5 19 19 5"></path><path d="M9 5h10v10"></path></svg>
+                <span class="mkt-tools-note">繪圖未提供</span>
+              </div>
+              <div class="mkt-canvas">
+                <div class="mkt-legend" id="mkt-legend"></div>
+                <div class="mkt-chart" id="mkt-chart"><div class="mkt-overlay" id="mkt-overlay"></div></div>
+                <div class="mkt-menu" id="mkt-menu" hidden></div>
+              </div>
+              <aside class="mkt-watch" id="mkt-watch"></aside>
+            </div>
+            <div class="mkt-float" id="mkt-float">
+              <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
+              <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
+              <button type="button" class="mkt-float-icon" id="mkt-float-ind" aria-label="指標"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 4-5 3 3 5-7"></path></svg></button>
+              <button type="button" class="mkt-float-icon" id="mkt-float-more" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="18" cy="12" r="1"></circle></svg></button>
             </div>
           </section>
         </div>
@@ -6672,12 +6704,12 @@ window.addEventListener('resize', () => {
 // Lightweight Charts™ 5.4.0, Apache-2.0. The chart keeps the TradingView attribution logo.
 (function(){
   const SYMBOLS = [
-    { id:'US500-USDT-SWAP', zh:'標普500', en:'S&P 500' },
-    { id:'US100-USDT-SWAP', zh:'納指', en:'Nasdaq' },
-    { id:'SPY-USDT-SWAP', zh:'SPY', en:'SPY' },
-    { id:'QQQ-USDT-SWAP', zh:'QQQ', en:'QQQ' },
-    { id:'AAPL-USDT-SWAP', zh:'AAPL', en:'AAPL' },
-    { id:'BTC-USDT', zh:'BTC', en:'BTC' }
+    { id:'US500-USDT-SWAP', zh:'標普500', en:'S&P 500', sub:'US500-USDT-SWAP', badge:'500', color:'#f23645' },
+    { id:'US100-USDT-SWAP', zh:'納指', en:'Nasdaq', sub:'US100-USDT-SWAP', badge:'100', color:'#2962ff' },
+    { id:'SPY-USDT-SWAP', zh:'SPY', en:'SPY', sub:'SPY-USDT-SWAP', badge:'SPY', color:'#089981' },
+    { id:'QQQ-USDT-SWAP', zh:'QQQ', en:'QQQ', sub:'QQQ-USDT-SWAP', badge:'QQQ', color:'#7b1fa2' },
+    { id:'AAPL-USDT-SWAP', zh:'AAPL', en:'AAPL', sub:'AAPL-USDT-SWAP', badge:'A', color:'#131722' },
+    { id:'BTC-USDT', zh:'BTC', en:'BTC', sub:'BTC-USDT', badge:'₿', color:'#f7931a' }
   ];
   const BARS = [
     { bar:'1m', channel:'candle1m', zh:'1分', en:'1m' },
@@ -6720,33 +6752,36 @@ window.addEventListener('resize', () => {
   let libPromise = null;
   let uiReady = false;
   let resizeObserver = null;
+  let phoneChart = false;
+  let quotes = {};
+  let quoteTimer = null;
+  let menuKind = '';
 
   function currentSymbol(){ return SYMBOLS.find(s => s.id === symbolId) || SYMBOLS[0]; }
   function currentBar(){ return BARS.find(b => b.bar === barId) || BARS[2]; }
-  function cssVar(name, fallback){
-    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    return value || fallback;
-  }
   function colors(){
     return {
-      bg: cssVar('--surface', '#ffffff'),
-      text: cssVar('--muted', '#6e6e73'),
-      grid: cssVar('--divider', '#e5e5ea'),
-      border: cssVar('--border', '#d1d1d6'),
-      up: cssVar('--success', '#32d74f'),
-      down: cssVar('--error', '#ff3b30'),
-      ma20: cssVar('--primary', '#0071e3'),
-      ma50: cssVar('--purple', '#af52de')
+      bg:'#ffffff', text:'#787b86', grid:'#f0f3fa', border:'#e0e3eb',
+      up:'#ffffff', down:'#131722',
+      upBorder:'#131722', downBorder:'#131722', wick:'#131722',
+      volUp:'rgba(8,153,129,.45)', volDown:'rgba(242,54,69,.4)',
+      ma20:'#2962ff', ma50:'#ff9800'
     };
   }
-  function withAlpha(color, alpha){
-    const hex = String(color || '').trim();
-    if(hex[0] !== '#') return color;
-    const raw = hex.slice(1);
-    const full = raw.length === 3 ? raw.split('').map(ch => ch + ch).join('') : raw;
-    const n = parseInt(full, 16);
-    if(!Number.isFinite(n)) return color;
-    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+  function isPhone(){ return window.matchMedia('(max-width: 768px)').matches; }
+  function digitsOf(sample){
+    const text = String(sample ?? '');
+    const dot = text.indexOf('.');
+    return dot >= 0 ? Math.min(4, text.length - dot - 1) : 0;
+  }
+  function fmtDigits(n, digits){
+    if(!Number.isFinite(n)) return '—';
+    return n.toLocaleString('en-US', { minimumFractionDigits:digits, maximumFractionDigits:digits });
+  }
+  function quoteOf(id){ return quotes[id] || null; }
+  function changeOf(last, base){
+    if(!Number.isFinite(last) || !Number.isFinite(base) || base === 0) return null;
+    return { diff:last - base, pct:(last - base) / base * 100 };
   }
   function priceFormat(){
     const digits = Math.max(0, precision);
@@ -6809,97 +6844,198 @@ window.addEventListener('resize', () => {
     }
     setText('mkt-live-text', t(keys[state] || 'mkt-connecting'));
   }
+  function applyScreen(){
+    const view = $('view-charts');
+    if(!view) return;
+    const chartMode = !isPhone() || phoneChart;
+    view.classList.toggle('is-chart', chartMode);
+    view.classList.toggle('is-list', !chartMode);
+    requestAnimationFrame(resizeChart);
+  }
+  function selectSymbol(id, openChart){
+    const changed = symbolId !== id;
+    symbolId = id;
+    try { localStorage.setItem('bs_mkt_symbol', symbolId); } catch(_){}
+    if(openChart) phoneChart = true;
+    if(changed) loadedKey = '';
+    applyScreen();
+    renderChrome();
+    if(!isPhone() || phoneChart) bootChart();
+  }
+  function selectBar(bar){
+    if(barId === bar){ closeMenu(); return; }
+    barId = bar;
+    try { localStorage.setItem('bs_mkt_bar', barId); } catch(_){}
+    loadedKey = '';
+    closeMenu();
+    renderChrome();
+    if(!isPhone() || phoneChart) bootChart();
+  }
+  function toggleMa(period){
+    maOn[period] = !maOn[period];
+    try { localStorage.setItem('bs_mkt_ma', JSON.stringify(maOn)); } catch(_){}
+    if(maSeries[period]) maSeries[period].applyOptions({ visible: !!maOn[period] });
+    renderMenu();
+    if(candles.length) renderQuote(candles[candles.length - 1], hovering);
+  }
+  function closeMenu(){
+    menuKind = '';
+    const menu = $('mkt-menu');
+    if(menu) menu.hidden = true;
+  }
+  function openMenu(kind){
+    menuKind = menuKind === kind ? '' : kind;
+    renderMenu();
+  }
+  function renderMenu(){
+    const menu = $('mkt-menu');
+    if(!menu) return;
+    if(!menuKind){ menu.hidden = true; return; }
+    menu.hidden = false;
+    menu.innerHTML = '';
+    if(menuKind === 'tf'){
+      BARS.forEach(spec => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = spec.bar === barId ? 'active' : '';
+        btn.textContent = curLang === 'zh' ? spec.zh : spec.en;
+        btn.addEventListener('click', () => selectBar(spec.bar));
+        menu.appendChild(btn);
+      });
+      return;
+    }
+    if(menuKind === 'ind'){
+      [20, 50].forEach(period => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = maOn[period] ? 'active' : '';
+        btn.textContent = 'MA' + period + (maOn[period] ? '  ·  開' : '  ·  關');
+        btn.addEventListener('click', () => toggleMa(period));
+        menu.appendChild(btn);
+      });
+      return;
+    }
+    const note = document.createElement('div');
+    note.style.padding = '8px 10px';
+    note.style.fontSize = '12px';
+    note.style.lineHeight = '1.5';
+    note.style.color = '#787b86';
+    note.innerHTML = t('mkt-note') + '<br><br>TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">https://www.tradingview.com/</a>';
+    menu.appendChild(note);
+  }
+  function rowButton(sym){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mkt-row' + (sym.id === symbolId ? ' active' : '');
+    const q = quoteOf(sym.id);
+    const digits = q ? digitsOf(q.lastText) : 2;
+    const chg = q ? changeOf(q.last, q.open24h) : null;
+    const sign = chg && chg.diff > 0 ? '+' : '';
+    const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
+    const name = curLang === 'zh' ? sym.zh : sym.en;
+    btn.innerHTML = '<span class="mkt-badge" style="background:' + sym.color + '">' + sym.badge + '</span>'
+      + '<span class="mkt-row-main"><span class="mkt-row-name">' + name + '</span><span class="mkt-row-sub">' + sym.sub + '</span></span>'
+      + '<span class="mkt-row-px"><span class="mkt-row-last">' + (q ? fmtDigits(q.last, digits) : '—') + '</span>'
+      + '<span class="mkt-row-chg' + chgClass + '">' + (chg ? (sign + fmtDigits(chg.diff, digits) + '  ' + sign + chg.pct.toFixed(2) + '%') : '—') + '</span></span>';
+    btn.addEventListener('click', () => selectSymbol(sym.id, true));
+    return btn;
+  }
+  function renderLists(){
+    ['mkt-rows', 'mkt-watch'].forEach(id => {
+      const root = $(id);
+      if(!root) return;
+      root.innerHTML = '';
+      if(id === 'mkt-watch'){
+        const title = document.createElement('div');
+        title.className = 'mkt-watch-title';
+        title.textContent = curLang === 'zh' ? '報價' : 'Watchlist';
+        root.appendChild(title);
+      }
+      SYMBOLS.forEach(sym => root.appendChild(rowButton(sym)));
+    });
+  }
   function renderHeader(){
     const sym = currentSymbol();
+    const bar = currentBar();
+    const label = curLang === 'zh' ? bar.zh : bar.en;
     setText('mkt-name', curLang === 'zh' ? sym.zh : sym.en);
-    setText('mkt-id', sym.id);
+    setText('mkt-tf-label', label);
+    setText('mkt-float-tf', label);
+    const floatSym = $('mkt-float-symbol');
+    if(floatSym){
+      floatSym.innerHTML = '<span class="mkt-badge" style="background:' + sym.color + '">' + sym.badge + '</span><span>' + (curLang === 'zh' ? sym.zh : sym.en) + '</span>';
+    }
     const note = $('mkt-note');
     if(note) note.textContent = t('mkt-note');
-  }
-  function renderQuote(bar, fromHover){
-    if(!bar) return;
-    const idx = candles.findIndex(c => c.time === bar.time);
-    const prev = idx > 0 ? candles[idx - 1].close : bar.open;
-    const diff = bar.close - prev;
-    const pct = prev ? (diff / prev) * 100 : 0;
-    const sign = diff > 0 ? '+' : '';
-    setText('mkt-last', fmtPx(bar.close));
-    const chg = $('mkt-chg');
-    if(chg){
-      chg.textContent = sign + fmtPx(diff) + '   ' + sign + pct.toFixed(2) + '%';
-      chg.className = 'mkt-chg' + (diff > 0 ? ' up' : diff < 0 ? ' down' : '');
-    }
-    setText('mkt-open', fmtPx(bar.open));
-    setText('mkt-high', fmtPx(bar.high));
-    setText('mkt-low', fmtPx(bar.low));
-    setText('mkt-close', fmtPx(bar.close));
-    setText('mkt-vol', fmtVol(bar.vol));
-    setText('mkt-ma20', idx >= 0 && maValue(idx, 20) != null ? fmtPx(maValue(idx, 20)) : '—');
-    setText('mkt-ma50', idx >= 0 && maValue(idx, 50) != null ? fmtPx(maValue(idx, 50)) : '—');
-    setText('mkt-time', formatTime(bar.time));
-    const cross = $('mkt-cross');
-    if(cross){
-      cross.textContent = fromHover
-        ? (t('mkt-hover') + ' · ' + formatTime(bar.time))
-        : (t('mkt-latest') + ' · ' + t('mkt-bars-count').replace('{n}', String(candles.length)));
-    }
-  }
-  function renderSelectors(){
-    const symRoot = $('mkt-symbols');
     const barRoot = $('mkt-bars');
-    if(!symRoot || !barRoot) return;
-    symRoot.innerHTML = '';
-    SYMBOLS.forEach(sym => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'mkt-chip' + (sym.id === symbolId ? ' active' : '');
-      btn.textContent = curLang === 'zh' ? sym.zh : sym.en;
-      btn.title = sym.id;
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('aria-selected', sym.id === symbolId ? 'true' : 'false');
-      btn.addEventListener('click', () => {
-        if(symbolId === sym.id) return;
-        symbolId = sym.id;
-        try { localStorage.setItem('bs_mkt_symbol', symbolId); } catch(_){}
-        renderSelectors();
-        renderHeader();
-        load();
+    if(barRoot){
+      barRoot.innerHTML = '';
+      BARS.forEach(spec => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mkt-bar' + (spec.bar === barId ? ' active' : '');
+        btn.textContent = curLang === 'zh' ? spec.zh : spec.en;
+        btn.addEventListener('click', () => selectBar(spec.bar));
+        barRoot.appendChild(btn);
       });
-      symRoot.appendChild(btn);
-    });
-    barRoot.innerHTML = '';
-    BARS.forEach(spec => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'mkt-bar' + (spec.bar === barId ? ' active' : '');
-      btn.textContent = curLang === 'zh' ? spec.zh : spec.en;
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('aria-selected', spec.bar === barId ? 'true' : 'false');
-      btn.addEventListener('click', () => {
-        if(barId === spec.bar) return;
-        barId = spec.bar;
-        try { localStorage.setItem('bs_mkt_bar', barId); } catch(_){}
-        renderSelectors();
-        load();
-      });
-      barRoot.appendChild(btn);
-    });
-    const maRoot = $('mkt-ma-toggles');
-    if(!maRoot) return;
-    maRoot.innerHTML = '';
-    [20, 50].forEach(period => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'mkt-ma' + (maOn[period] ? ' active' : '');
-      btn.textContent = 'MA' + period;
-      btn.addEventListener('click', () => {
-        maOn[period] = !maOn[period];
-        try { localStorage.setItem('bs_mkt_ma', JSON.stringify(maOn)); } catch(_){}
-        if(maSeries[period]) maSeries[period].applyOptions({ visible: !!maOn[period] });
-        renderSelectors();
-      });
-      maRoot.appendChild(btn);
-    });
+    }
+  }
+  function renderHeaderPrice(){
+    const bar = candles[candles.length - 1];
+    if(!bar) return;
+    const q = quoteOf(symbolId);
+    const digits = Math.max(precision, q ? digitsOf(q.lastText) : 0);
+    const prev = candles.length > 1 ? candles[candles.length - 2].close : bar.open;
+    const base = q && Number.isFinite(q.open24h) ? q.open24h : prev;
+    const chg = changeOf(bar.close, base);
+    const sign = chg && chg.diff > 0 ? '+' : '';
+    setText('mkt-last', fmtDigits(bar.close, digits));
+    const chgEl = $('mkt-chg');
+    if(chgEl){
+      chgEl.textContent = chg ? (sign + fmtDigits(chg.diff, digits) + '   ' + sign + chg.pct.toFixed(2) + '%') : '—';
+      chgEl.className = 'mkt-chg' + (!chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '');
+    }
+  }
+  function renderQuote(bar){
+    renderHeaderPrice();
+    const shown = bar || candles[candles.length - 1];
+    if(!shown) return;
+    const idx = candles.findIndex(c => c.time === shown.time);
+    const ma20 = idx >= 0 ? maValue(idx, 20) : null;
+    const ma50 = idx >= 0 ? maValue(idx, 50) : null;
+    const legend = $('mkt-legend');
+    if(legend){
+      legend.innerHTML = '<div><b>' + (curLang === 'zh' ? currentSymbol().zh : currentSymbol().en) + '</b>  ' + (curLang === 'zh' ? currentBar().zh : currentBar().en) + '</div>'
+        + '<div><span class="mkt-lg-o">O ' + fmtPx(shown.open) + '</span>  <span class="mkt-lg-h">H ' + fmtPx(shown.high) + '</span>  <span class="mkt-lg-l">L ' + fmtPx(shown.low) + '</span>  <span class="' + (shown.close >= shown.open ? 'mkt-up' : 'mkt-down') + '">C ' + fmtPx(shown.close) + '</span></div>'
+        + '<div>Vol ' + fmtVol(shown.vol) + (ma20 != null ? '   <span class="mkt-lg-ma">MA20 ' + fmtPx(ma20) + '</span>' : '') + (ma50 != null ? '   <span class="mkt-lg-ma50">MA50 ' + fmtPx(ma50) + '</span>' : '') + '</div>';
+    }
+  }
+  function renderChrome(){
+    renderLists();
+    renderHeader();
+    renderMenu();
+  }
+  async function refreshQuotes(){
+    await Promise.all(SYMBOLS.map(async sym => {
+      try {
+        const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + encodeURIComponent(sym.id), { cache:'no-store' });
+        const json = await res.json();
+        const row = (json.data || [])[0];
+        if(!row) return;
+        const prev = quotes[sym.id] || {};
+        quotes[sym.id] = {
+          last: Number(row.last),
+          open24h: Number(row.open24h),
+          lastText: String(row.last),
+          openText: String(row.open24h)
+        };
+        if(sym.id === symbolId && candles.length && Number.isFinite(prev.last)){
+          /* keep the live candle as the displayed last once the chart is loaded */
+        }
+      } catch(_){}
+    }));
+    renderLists();
+    if(candles.length && !hovering) renderQuote(candles[candles.length - 1]);
   }
   function chartOptions(){
     const c = colors();
@@ -6938,9 +7074,9 @@ window.addEventListener('resize', () => {
     chart.applyOptions(chartOptions());
     if(candleSeries){
       candleSeries.applyOptions({
-        upColor:c.up, downColor:c.down,
-        borderUpColor:c.up, borderDownColor:c.down,
-        wickUpColor:c.up, wickDownColor:c.down,
+        upColor:c.up, downColor:c.down, borderVisible:true,
+        borderUpColor:c.upBorder, borderDownColor:c.downBorder,
+        wickUpColor:c.wick, wickDownColor:c.wick,
         priceFormat: priceFormat()
       });
     }
@@ -6948,7 +7084,7 @@ window.addEventListener('resize', () => {
       volumeSeries.setData(candles.map(bar => ({
         time: bar.time,
         value: bar.vol,
-        color: withAlpha(bar.close >= bar.open ? c.up : c.down, 0.5)
+        color: bar.close >= bar.open ? c.volUp : c.volDown
       })));
     }
     [20, 50].forEach(period => {
@@ -6962,7 +7098,7 @@ window.addEventListener('resize', () => {
     volumeSeries.setData(candles.map(bar => ({
       time: bar.time,
       value: bar.vol,
-      color: withAlpha(bar.close >= bar.open ? c.up : c.down, 0.5)
+      color: bar.close >= bar.open ? c.volUp : c.volDown
     })));
     [20, 50].forEach(period => {
       const data = [];
@@ -6971,6 +7107,8 @@ window.addEventListener('resize', () => {
       maSeries[period].setData(data);
     });
     chart.timeScale().applyOptions({ timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false });
+    candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom:0.28 } });
+    chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.75, bottom:0 }, visible:false });
     chart.timeScale().fitContent();
   }
   function onCrosshair(param){
@@ -6991,9 +7129,9 @@ window.addEventListener('resize', () => {
     const c = colors();
     chart = LC.createChart(el, chartOptions());
     candleSeries = chart.addSeries(LC.CandlestickSeries, {
-      upColor:c.up, downColor:c.down,
-      borderUpColor:c.up, borderDownColor:c.down,
-      wickUpColor:c.up, wickDownColor:c.down,
+      upColor:c.up, downColor:c.down, borderVisible:true,
+      borderUpColor:c.upBorder, borderDownColor:c.downBorder,
+      wickUpColor:c.wick, wickDownColor:c.wick,
       priceFormat: priceFormat()
     });
     volumeSeries = chart.addSeries(LC.HistogramSeries, {
@@ -7002,8 +7140,8 @@ window.addEventListener('resize', () => {
       priceLineVisible: false,
       lastValueVisible: false
     });
-    maSeries[20] = chart.addSeries(LC.LineSeries, { color:c.ma20, lineWidth:2, priceLineVisible:false, lastValueVisible:true, crosshairMarkerVisible:false, visible:!!maOn[20], priceFormat:priceFormat() });
-    maSeries[50] = chart.addSeries(LC.LineSeries, { color:c.ma50, lineWidth:2, priceLineVisible:false, lastValueVisible:true, crosshairMarkerVisible:false, visible:!!maOn[50], priceFormat:priceFormat() });
+    maSeries[20] = chart.addSeries(LC.LineSeries, { color:c.ma20, lineWidth:2, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible:!!maOn[20], priceFormat:priceFormat() });
+    maSeries[50] = chart.addSeries(LC.LineSeries, { color:c.ma50, lineWidth:2, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible:!!maOn[50], priceFormat:priceFormat() });
     candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom:0.26 } });
     chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.78, bottom:0 }, visible:false });
     chart.subscribeCrosshairMove(onCrosshair);
@@ -7087,7 +7225,7 @@ window.addEventListener('resize', () => {
     else candles[candles.length - 1] = bar;
     const c = colors();
     candleSeries.update({ time:bar.time, open:bar.open, high:bar.high, low:bar.low, close:bar.close });
-    volumeSeries.update({ time:bar.time, value:bar.vol, color:withAlpha(bar.close >= bar.open ? c.up : c.down, 0.5) });
+    volumeSeries.update({ time:bar.time, value:bar.vol, color:bar.close >= bar.open ? c.volUp : c.volDown });
     [20, 50].forEach(period => {
       const value = maValue(candles.length - 1, period);
       if(value != null && maSeries[period]) maSeries[period].update({ time:bar.time, value });
@@ -7169,13 +7307,19 @@ window.addEventListener('resize', () => {
   function ensureUi(){
     if(uiReady) return;
     uiReady = true;
-    renderSelectors();
-    renderHeader();
+    $('mkt-back')?.addEventListener('click', () => { phoneChart = false; closeMenu(); applyScreen(); });
+    $('mkt-float-symbol')?.addEventListener('click', () => { phoneChart = false; closeMenu(); applyScreen(); });
+    $('mkt-tf-btn')?.addEventListener('click', () => openMenu('tf'));
+    $('mkt-float-tf')?.addEventListener('click', () => openMenu('tf'));
+    $('mkt-float-ind')?.addEventListener('click', () => openMenu('ind'));
+    $('mkt-float-more')?.addEventListener('click', () => openMenu('more'));
+    document.addEventListener('click', (event) => {
+      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-float-more')) closeMenu();
+    });
+    window.addEventListener('resize', () => { if(curView === 'charts'){ applyScreen(); if(!isPhone()) bootChart(); } });
+    renderChrome();
   }
-  window.initMarketChart = async function(){
-    paused = false;
-    ensureUi();
-    renderHeader();
+  async function bootChart(){
     if(!booted){
       setLive('loading');
       showOverlay(t('mkt-loading'));
@@ -7199,19 +7343,28 @@ window.addEventListener('resize', () => {
       return;
     }
     load();
+  }
+  window.initMarketChart = async function(){
+    paused = false;
+    ensureUi();
+    applyScreen();
+    refreshQuotes();
+    if(!quoteTimer) quoteTimer = setInterval(() => { if(curView === 'charts' && !paused) refreshQuotes(); }, 20000);
+    if(isPhone() && !phoneChart) return;
+    bootChart();
   };
   window.pauseMarketChart = function(){
     paused = true;
     loadToken += 1;
     closeWs();
+    if(quoteTimer){ clearInterval(quoteTimer); quoteTimer = null; }
   };
   window.refreshMarketChartTheme = function(){
     applyTheme();
     resizeChart();
   };
   window.refreshMarketChartLang = function(){
-    renderSelectors();
-    renderHeader();
+    renderChrome();
     if(candles.length) renderQuote(candles[candles.length - 1], false);
   };
 })();
