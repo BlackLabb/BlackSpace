@@ -1,6 +1,6 @@
 /**
- * Ensures chart drawing Firestore payloads use a nested chartDrawings map,
- * not dotted top-level field names (setDoc does not expand chartDrawings.key).
+ * Chart drawing cloud write sends one symbol under nested chartDrawings
+ * (no dotted top-level keys, no read-merge of the whole map in the client).
  */
 function chartDrawFieldKey(symbolId) {
   return String(symbolId || '').replace(/[./\[\]*`]/g, '_');
@@ -9,9 +9,7 @@ function chartDrawFieldKey(symbolId) {
 function buildChartDrawingsWrite(symbolId, items, updatedAt) {
   const key = chartDrawFieldKey(symbolId);
   const body = { updatedAt, symbolId, items };
-  const priorDraw = { 'QQQ-USDT-SWAP': { updatedAt: 1, symbolId: 'QQQ-USDT-SWAP', items: [] } };
-  const chartDrawings = Object.assign({}, priorDraw, { [key]: body });
-  return { chartDrawings };
+  return { chartDrawings: { [key]: body } };
 }
 
 const payload = buildChartDrawingsWrite('BTC-USDT', [{ id: 'd1', type: 'trend', points: [] }], 999);
@@ -24,17 +22,18 @@ if (!payload.chartDrawings || typeof payload.chartDrawings !== 'object') {
   console.error('FAIL: chartDrawings nested map missing');
   process.exit(1);
 }
-if (!payload.chartDrawings['BTC-USDT']) {
-  console.error('FAIL: symbol entry missing under chartDrawings');
+const keys = Object.keys(payload.chartDrawings);
+if (keys.length !== 1 || keys[0] !== 'BTC-USDT') {
+  console.error('FAIL: write must include only the changed symbol key, got', keys);
   process.exit(1);
 }
-if (!payload.chartDrawings['QQQ-USDT-SWAP']) {
-  console.error('FAIL: prior symbol entries must be preserved in merged chartDrawings');
+if (!payload.chartDrawings['BTC-USDT'].symbolId || payload.chartDrawings['BTC-USDT'].updatedAt !== 999) {
+  console.error('FAIL: body must carry symbolId and updatedAt');
   process.exit(1);
 }
-if (payload.chartDrawings['BTC-USDT'].symbolId !== 'BTC-USDT') {
-  console.error('FAIL: body must carry symbolId');
+if (!Array.isArray(payload.chartDrawings['BTC-USDT'].items)) {
+  console.error('FAIL: body must carry items array');
   process.exit(1);
 }
 
-console.log('OK nested chartDrawings shape', Object.keys(payload.chartDrawings).sort().join(', '));
+console.log('OK single-symbol nested chartDrawings write', keys[0]);

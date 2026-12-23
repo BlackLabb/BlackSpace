@@ -1785,11 +1785,7 @@ table{border-collapse:collapse;width:100%}
       if(!u) return;
       try {
         const ref = doc(db, 'users', u.uid);
-        const prior = await getDoc(ref);
-        const priorDraw = prior.exists() && prior.data().chartDrawings && typeof prior.data().chartDrawings === 'object'
-          ? prior.data().chartDrawings : {};
-        const chartDrawings = Object.assign({}, priorDraw, { [key]: body });
-        await setDoc(ref, { chartDrawings }, { merge: true });
+        await setDoc(ref, { chartDrawings: { [key]: body } }, { merge: true });
       } catch(e){ console.warn('chartDrawings save error', e); }
     }).catch(e => console.warn('chartDrawings save queue error', e));
     return _chartDrawSaveTask;
