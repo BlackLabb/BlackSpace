@@ -7130,7 +7130,8 @@ window.addEventListener('resize', () => {
     return Math.max(2, Math.min(400, n));
   }
   let symbolId = 'US500-USDT-SWAP';
-  let barId = '1H';
+  const DEFAULT_CHART_BAR = '1D';
+  let barId = DEFAULT_CHART_BAR;
   let maLines = [{ period:20, on:true }, { period:50, on:true }, { period:200, on:true }];
   let rsiOn = true;
   let watchlistIds = DEFAULT_WATCHLIST.slice();
@@ -7187,7 +7188,6 @@ window.addEventListener('resize', () => {
     try { localStorage.setItem('bs_mkt_candle_colors', JSON.stringify(candleColors)); } catch(_){}
   }
   try { symbolId = allowed(watchlistIds, localStorage.getItem('bs_mkt_symbol'), symbolId); } catch(_){}
-  try { barId = allowed(BARS.map(b => b.bar), localStorage.getItem('bs_mkt_bar'), barId); } catch(_){}
   try {
     const saved = JSON.parse(localStorage.getItem('bs_mkt_ma') || 'null');
     if(Array.isArray(saved) && saved.length === 3){
@@ -7227,7 +7227,11 @@ window.addEventListener('resize', () => {
   try { legendCollapsed = localStorage.getItem('bs_mkt_legend_collapsed') === '1'; } catch(_){}
 
   function currentSymbol(){ return catalogSymbol(symbolId) || catalogSymbol(watchlistIds[0]) || SYMBOL_CATALOG[0]; }
-  function currentBar(){ return BARS.find(b => b.bar === barId) || BARS[2]; }
+  function currentBar(){ return BARS.find(b => b.bar === barId) || BARS.find(b => b.bar === DEFAULT_CHART_BAR) || BARS[3]; }
+  function resetChartTimeframeToDaily(){
+    barId = DEFAULT_CHART_BAR;
+    loadedKey = '';
+  }
   function chartUiTheme(){
     const theme = document.documentElement.getAttribute('data-theme') || 'dark';
     return theme === 'light' ? 'light' : 'dark';
@@ -7400,7 +7404,10 @@ window.addEventListener('resize', () => {
     const changed = symbolId !== id;
     symbolId = id;
     try { localStorage.setItem('bs_mkt_symbol', symbolId); } catch(_){}
-    if(openChart) phoneChart = true;
+    if(openChart){
+      phoneChart = true;
+      resetChartTimeframeToDaily();
+    }
     if(changed){ loadedKey = ''; loadStoredDrawings(); }
     applyScreen();
     renderChrome();
@@ -7409,7 +7416,6 @@ window.addEventListener('resize', () => {
   function selectBar(bar){
     if(barId === bar){ closeMenu(); return; }
     barId = bar;
-    try { localStorage.setItem('bs_mkt_bar', barId); } catch(_){}
     loadedKey = '';
     closeMenu();
     renderChrome();
@@ -8933,8 +8939,10 @@ window.addEventListener('resize', () => {
   }
   window.initMarketChart = async function(){
     paused = false;
+    resetChartTimeframeToDaily();
     ensureUi();
     applyScreen();
+    renderChrome();
     refreshQuotes();
     if(!quoteTimer) quoteTimer = setInterval(() => { if(curView === 'charts' && !paused) refreshQuotes(); }, 20000);
     if(isPhone() && !phoneChart) return;
