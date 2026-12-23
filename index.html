@@ -1580,12 +1580,18 @@ table{border-collapse:collapse;width:100%}
     } catch(_){}
     return [...out];
   }
+  function chartDrawSymbolId(fieldKey, entry){
+    if(entry && typeof entry.symbolId === 'string' && entry.symbolId) return entry.symbolId;
+    return fieldKey;
+  }
   function mergeChartDrawingsBidirectional(cloudMap){
     const cloud = cloudMap && typeof cloudMap === 'object' ? cloudMap : {};
-    const symbols = new Set([...Object.keys(cloud), ...localChartDrawSymbols()]);
+    const symbols = new Set(localChartDrawSymbols());
+    Object.keys(cloud).forEach(fieldKey => symbols.add(chartDrawSymbolId(fieldKey, cloud[fieldKey])));
     const uploads = [];
     symbols.forEach(symbolId => {
-      const remoteEntry = cloud[symbolId];
+      const fieldKey = chartDrawFieldKey(symbolId);
+      const remoteEntry = cloud[fieldKey] || cloud[symbolId];
       const remoteItems = remoteEntry && Array.isArray(remoteEntry.items) ? remoteEntry.items : null;
       const remoteTs = remoteEntry && remoteEntry.updatedAt ? remoteEntry.updatedAt : 0;
       const localItems = readLocalDrawings(symbolId);
@@ -1667,13 +1673,18 @@ table{border-collapse:collapse;width:100%}
     if(!user) return _chartDrawSaveTask;
     const key = chartDrawFieldKey(symbolId);
     const ts = updatedAt || Date.now();
-    const body = { updatedAt: ts, items: Array.isArray(items) ? items : [] };
+    const body = { updatedAt: ts, symbolId, items: Array.isArray(items) ? items : [] };
     _lastDrawPush[key] = ts;
     _chartDrawSaveTask = _chartDrawSaveTask.then(async () => {
       const u = auth.currentUser;
       if(!u) return;
       try {
-        await setDoc(doc(db, 'users', u.uid), { ['chartDrawings.' + key]: body }, { merge: true });
+        const ref = doc(db, 'users', u.uid);
+        const prior = await getDoc(ref);
+        const priorDraw = prior.exists() && prior.data().chartDrawings && typeof prior.data().chartDrawings === 'object'
+          ? prior.data().chartDrawings : {};
+        const chartDrawings = Object.assign({}, priorDraw, { [key]: body });
+        await setDoc(ref, { chartDrawings }, { merge: true });
       } catch(e){ console.warn('chartDrawings save error', e); }
     }).catch(e => console.warn('chartDrawings save queue error', e));
     return _chartDrawSaveTask;
@@ -1696,8 +1707,9 @@ table{border-collapse:collapse;width:100%}
         const payload = cd[fieldKey];
         if(!payload || !Array.isArray(payload.items)) return;
         if(_lastDrawPush[fieldKey] && payload.updatedAt === _lastDrawPush[fieldKey]) return;
+        const symbolId = chartDrawSymbolId(fieldKey, payload);
         window.dispatchEvent(new CustomEvent('bs-chart-drawings-remote', {
-          detail: { symbolId: fieldKey, payload }
+          detail: { symbolId, fieldKey, payload }
         }));
       });
     }, e => console.warn('chartDrawings listener error', e));
@@ -7831,18 +7843,19 @@ window.addEventListener('resize', () => {
   }
   function applyRemoteDrawings(symbolKey, payload){
     if(!payload || !Array.isArray(payload.items)) return;
+    const storageId = (payload.symbolId && String(payload.symbolId)) || symbolKey;
     const remoteTs = payload.updatedAt || 0;
-    const localTs = readDrawTs(symbolKey);
+    const localTs = readDrawTs(storageId);
     if(remoteTs < localTs) return;
     const next = JSON.stringify(payload.items);
     let same = false;
-    try { same = localStorage.getItem('bs_draw_' + symbolKey) === next; } catch(_){}
+    try { same = localStorage.getItem('bs_draw_' + storageId) === next; } catch(_){}
     if(same && remoteTs === localTs) return;
     try {
-      localStorage.setItem('bs_draw_' + symbolKey, next);
-      if(remoteTs) localStorage.setItem(CHART_DRAW_TS_PREFIX + symbolKey, String(remoteTs));
+      localStorage.setItem('bs_draw_' + storageId, next);
+      if(remoteTs) localStorage.setItem(CHART_DRAW_TS_PREFIX + storageId, String(remoteTs));
     } catch(_){}
-    if(symbolKey === symbolId){
+    if(storageId === symbolId){
       drawCloudApplyDepth++;
       loadStoredDrawings();
       drawCloudApplyDepth--;
@@ -8559,7 +8572,7 @@ window.addEventListener('resize', () => {
     candleSeries = chart.addSeries(LC.CandlestickSeries, {
       upColor:c.up, downColor:c.down, borderVisible:true,
       borderUpColor:c.upBorder, borderDownColor:c.downBorder,
-      wickUpColor:c.wick, wickDownColor:c.wick,
+      wickUpColor:c.upBorder || c.up, wickDownColor:c.downBorder || c.down,
       priceFormat: priceFormat()
     });
     volumeSeries = chart.addCustomSeries(volCustomPaneView, {
@@ -8827,6 +8840,7 @@ window.addEventListener('resize', () => {
     if(quoteTimer){ clearInterval(quoteTimer); quoteTimer = null; }
   };
   window.refreshMarketChartTheme = function(){
+    if(!candleColorsAreUserCustom()) loadCandleColors();
     applyTheme();
     resizeChart();
   };
