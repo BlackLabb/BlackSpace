@@ -453,7 +453,7 @@ table{border-collapse:collapse;width:100%}
 .mkt-ind-row input{width:68px;height:30px;border:1px solid #e0e3eb;border-radius:6px;padding:0 6px;font:600 13px var(--num-font);color:#131722;background:#fff}
 .mkt-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;text-align:center;color:#787b86;font-size:13px;background:rgba(255,255,255,.82);z-index:4}
 .mkt-overlay.show{display:flex}
-.mkt-menu{position:absolute;z-index:5;top:8px;right:8px;min-width:min(92vw,280px);max-height:min(70vh,520px);overflow:auto;padding:6px;border:1px solid #e0e3eb;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(19,23,34,.12)}
+.mkt-menu{position:absolute;z-index:5;top:8px;right:8px;min-width:min(92vw,280px);max-height:min(70vh,520px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px;border:1px solid #e0e3eb;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(19,23,34,.12)}
 .mkt-menu[hidden]{display:none}
 .mkt-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#131722;font-size:13px;font-weight:600}
 .mkt-menu button.active,.mkt-menu button:hover{background:#f0f3fa}
@@ -463,9 +463,10 @@ table{border-collapse:collapse;width:100%}
 .mkt-list-head{padding-top:14px}
 .mkt-watch-add-btn{width:32px;height:32px;border:0;border-radius:8px;background:#f0f3fa;color:#131722;font-size:22px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
 .mkt-watch-add-btn:hover{background:#e3efff;color:#2962ff}
-.mkt-swipe-wrap{position:relative;overflow:hidden;background:#fff;border-bottom:1px solid #eceff3}
-.mkt-swipe-delete{position:absolute;right:0;top:0;bottom:0;width:72px;background:#f23645;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:700;line-height:1;pointer-events:none}
-.mkt-swipe-front{position:relative;z-index:1;background:#fff;touch-action:pan-y;will-change:transform}
+.mkt-swipe-wrap{position:relative;overflow:hidden;background:#fff;border-bottom:1px solid #eceff3;isolation:isolate}
+.mkt-swipe-delete{position:absolute;right:0;top:0;bottom:0;width:72px;background:#f23645;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:700;line-height:1;pointer-events:none;opacity:0;visibility:hidden}
+.mkt-swipe-wrap.is-swiping .mkt-swipe-delete{opacity:1;visibility:visible}
+.mkt-swipe-front{position:relative;z-index:2;width:100%;box-sizing:border-box;background:#fff;touch-action:pan-y;will-change:transform}
 .mkt-swipe-front.is-dragging{transition:none}
 .mkt-swipe-front:not(.is-dragging){transition:transform .18s ease}
 .mkt-swipe-front .mkt-row{width:100%;border-bottom:0}
@@ -6816,13 +6817,18 @@ window.addEventListener('resize', () => {
     if(!Number.isFinite(n)) return fallback;
     return Math.max(1, Math.min(4, n));
   }
-  function volAlpha(){
-    const t = clampWidth(indStyles.vol.thickness, 2);
-    return [0.42, 0.55, 0.68, 0.82][t - 1];
-  }
   function volBarColor(bar){
     const hex = bar.close >= bar.open ? indStyles.vol.up : indStyles.vol.down;
-    return hexVol(hex, volAlpha());
+    return hexVol(hex, 0.62);
+  }
+  function volBarSpacing(){
+    const t = clampWidth(indStyles.vol.thickness, 2);
+    return 6 + (t - 1) * 3;
+  }
+  function applyVolBarSpacing(){
+    if(!chart) return;
+    const spacing = volBarSpacing();
+    chart.timeScale().applyOptions({ barSpacing: spacing, minBarSpacing: Math.max(2, spacing - 5) });
   }
   function saveIndStyles(){
     try { localStorage.setItem('bs_mkt_ind_styles', JSON.stringify(indStyles)); } catch(_){}
@@ -6947,8 +6953,7 @@ window.addEventListener('resize', () => {
     if(volumeSeries && candles.length){
       volumeSeries.setData(candles.map(bar => ({ time: bar.time, value: bar.vol, color: volBarColor(bar) })));
     }
-    const volBottom = 0.26 + (clampWidth(indStyles.vol.thickness, 2) - 2) * 0.03;
-    if(candleSeries) candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom: volBottom } });
+    applyVolBarSpacing();
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
   }
   function maWidthFrom(w){ return clampWidth(w, 2); }
@@ -7349,20 +7354,25 @@ window.addEventListener('resize', () => {
     menu.style.left = Math.max(8, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + 'px';
     menu.style.right = 'auto';
   }
-  function bindWatchlistSwipe(front, symId){
+  function bindWatchlistSwipe(wrap, front, symId){
     const reveal = 72;
     let startX = 0;
     let offsetX = 0;
     let active = false;
     let ptrId = null;
+    const setSwipeUi = () => {
+      wrap.classList.toggle('is-swiping', offsetX < -2);
+    };
     const setX = (x) => {
       offsetX = Math.max(-reveal - 24, Math.min(0, x));
       front.style.transform = 'translateX(' + offsetX + 'px)';
+      setSwipeUi();
     };
     const reset = () => {
       offsetX = 0;
       front.classList.remove('is-dragging');
       front.style.transform = '';
+      setSwipeUi();
     };
     front.addEventListener('pointerdown', event => {
       if(watchlistIds.length <= 1 || event.pointerType === 'mouse' && event.button !== 0) return;
@@ -7397,7 +7407,7 @@ window.addEventListener('resize', () => {
     const front = document.createElement('div');
     front.className = 'mkt-swipe-front';
     front.appendChild(rowButton(sym));
-    bindWatchlistSwipe(front, sym.id);
+    bindWatchlistSwipe(wrap, front, sym.id);
     wrap.appendChild(del);
     wrap.appendChild(front);
     return wrap;
@@ -8269,8 +8279,8 @@ window.addEventListener('resize', () => {
       rsiSeries.setData(rsiData(14));
     }
     chart.timeScale().applyOptions({ timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false });
-    const volBottom = 0.26 + (clampWidth(indStyles.vol.thickness, 2) - 2) * 0.03;
-    candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom: volBottom } });
+    candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom:0.26 } });
+    applyVolBarSpacing();
     chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.75, bottom:0 }, visible:false });
     chart.timeScale().fitContent();
     const logical = chart.timeScale().getVisibleLogicalRange();
