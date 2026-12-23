@@ -388,8 +388,7 @@ table{border-collapse:collapse;width:100%}
 .mkt-row-chg.up,.mkt-chg.up{color:#089981}
 .mkt-row-chg.down,.mkt-chg.down{color:#f23645}
 .mkt-list-foot{padding:14px 16px 18px}
-.mkt-note,.mkt-attr{margin:0;font-size:12px;line-height:1.5;color:#787b86}
-.mkt-attr{margin-top:6px}
+.mkt-attr{margin:0;font-size:12px;line-height:1.5;color:#787b86}
 .mkt-attr a{color:#2962ff;text-decoration:none}
 .mkt-stage{display:none;flex:1;min-width:0;min-height:0;flex-direction:column;background:#fff;position:relative}
 .mkt-topbar{display:flex;align-items:flex-start;gap:6px;padding:8px 12px 2px;background:#fff;flex-shrink:0;border-bottom:1px solid #f0f3fa}
@@ -459,14 +458,17 @@ table{border-collapse:collapse;width:100%}
 .mkt-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#131722;font-size:13px;font-weight:600}
 .mkt-menu button.active,.mkt-menu button:hover{background:#f0f3fa}
 .mkt-watch{display:flex;flex-direction:column;width:280px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff}
-.mkt-watch-title{padding:12px 16px 8px;font-size:13px;font-weight:700}
-.mkt-list-title{padding:14px 16px 6px;font-size:13px;font-weight:700;color:#131722}
-.mkt-row-wrap{display:flex;align-items:stretch;gap:0;border-bottom:1px solid #eceff3}
-.mkt-row-wrap .mkt-row{border-bottom:0;flex:1;min-width:0}
-.mkt-row-remove{width:44px;flex:0 0 auto;border:0;border-left:1px solid #eceff3;background:#fff;color:#787b86;font-size:18px;line-height:1;cursor:pointer}
-.mkt-row-remove:hover{color:#f23645;background:#fff6f6}
-.mkt-watch-add{margin:8px 12px 12px;padding:8px 10px;border:1px dashed #d0d4dc;border-radius:10px;background:#fafbfc;color:#131722;font-size:13px;font-weight:600;cursor:pointer;width:calc(100% - 24px)}
-.mkt-watch-add:hover{background:#f0f3fa;border-color:#2962ff;color:#2962ff}
+.mkt-watch-head,.mkt-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px 8px}
+.mkt-watch-title,.mkt-list-title{margin:0;font-size:13px;font-weight:700;color:#131722}
+.mkt-list-head{padding-top:14px}
+.mkt-watch-add-btn{width:32px;height:32px;border:0;border-radius:8px;background:#f0f3fa;color:#131722;font-size:22px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
+.mkt-watch-add-btn:hover{background:#e3efff;color:#2962ff}
+.mkt-swipe-wrap{position:relative;overflow:hidden;background:#f23645}
+.mkt-swipe-delete{position:absolute;right:0;top:0;bottom:0;width:72px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:700;line-height:1;pointer-events:none}
+.mkt-swipe-front{position:relative;z-index:1;background:#fff;touch-action:pan-y;will-change:transform}
+.mkt-swipe-front.is-dragging{transition:none}
+.mkt-swipe-front:not(.is-dragging){transition:transform .18s ease}
+.mkt-swipe-front .mkt-row{width:100%;border-bottom:0}
 .mkt-color-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;font-size:12px;font-weight:600;color:#131722}
 .mkt-color-row input{width:40px;height:30px;border:1px solid #e0e3eb;border-radius:8px;padding:2px;background:#fff;cursor:pointer}
 .mkt-float{display:none}
@@ -2243,7 +2245,6 @@ table{border-collapse:collapse;width:100%}
           <section class="mkt-list" id="mkt-list">
             <div class="mkt-rows" id="mkt-rows"></div>
             <footer class="mkt-list-foot">
-              <p class="mkt-note" id="mkt-note">OKX 合約報價，並非官方指數。休市或無成交時，最新 K 線會維持不變，成交量可以是 0。</p>
               <p class="mkt-attr">TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">https://www.tradingview.com/</a></p>
             </footer>
           </section>
@@ -6770,7 +6771,12 @@ window.addEventListener('resize', () => {
     { id:'SOL-USDT-SWAP', zh:'SOL', en:'SOL', sub:'SOL-USDT-SWAP', badge:'S', color:'#14b8a6' }
   ];
   const DEFAULT_WATCHLIST = ['US500-USDT-SWAP','US100-USDT-SWAP','SPY-USDT-SWAP','QQQ-USDT-SWAP','AAPL-USDT-SWAP','BTC-USDT'];
-  const WATCHLIST_TITLE = 'Watchlist（觀察名單）';
+  function watchlistTitle(){ return curLang === 'zh' ? '觀察名單' : 'Watchlist'; }
+  const VOL_BAR_UP = 'rgba(8,153,129,0.58)';
+  const VOL_BAR_DOWN = 'rgba(242,54,69,0.52)';
+  function volBarColor(bar){
+    return bar.close >= bar.open ? VOL_BAR_UP : VOL_BAR_DOWN;
+  }
   const BARS = [
     { bar:'1m', channel:'candle1m', zh:'1分', en:'1m' },
     { bar:'5m', channel:'candle5m', zh:'5分', en:'5m' },
@@ -6866,8 +6872,8 @@ window.addEventListener('resize', () => {
       bg:'#ffffff', text:'#787b86', grid:'#f0f3fa', border:'#e0e3eb',
       up:candleColors.up, down:candleColors.down,
       upBorder:candleColors.upBorder, downBorder:candleColors.downBorder, wick:candleColors.wick,
-      volUp:hexVol(candleColors.up, .42),
-      volDown:hexVol(candleColors.down, .4),
+      volUp:VOL_BAR_UP,
+      volDown:VOL_BAR_DOWN,
       ma20:'#2962ff', ma50:'#ff9800', ma2:'#e91e63', rsi:'#7b1fa2'
     };
   }
@@ -7187,7 +7193,7 @@ window.addEventListener('resize', () => {
     note.style.fontSize = '12px';
     note.style.lineHeight = '1.5';
     note.style.color = '#787b86';
-    note.innerHTML = t('mkt-note') + '<br><br>TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">https://www.tradingview.com/</a>';
+    note.innerHTML = 'TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">https://www.tradingview.com/</a>';
     menu.appendChild(note);
   }
   function rowButton(sym){
@@ -7207,38 +7213,84 @@ window.addEventListener('resize', () => {
     btn.addEventListener('click', () => selectSymbol(sym.id, true));
     return btn;
   }
+  function openAddSymMenu(anchor){
+    menuKind = 'addsym';
+    renderMenu();
+    const menu = $('mkt-menu');
+    if(!menu || !anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    menu.style.top = (rect.bottom + 6) + 'px';
+    menu.style.left = Math.max(8, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.right = 'auto';
+  }
+  function bindWatchlistSwipe(front, symId){
+    const reveal = 72;
+    let startX = 0;
+    let offsetX = 0;
+    let active = false;
+    let ptrId = null;
+    const setX = (x) => {
+      offsetX = Math.max(-reveal - 24, Math.min(0, x));
+      front.style.transform = 'translateX(' + offsetX + 'px)';
+    };
+    const reset = () => {
+      offsetX = 0;
+      front.classList.remove('is-dragging');
+      front.style.transform = '';
+    };
+    front.addEventListener('pointerdown', event => {
+      if(watchlistIds.length <= 1 || event.pointerType === 'mouse' && event.button !== 0) return;
+      if(event.target.closest('button.mkt-row')){ /* still allow swipe from row */ }
+      active = true;
+      ptrId = event.pointerId;
+      startX = event.clientX - offsetX;
+      front.classList.add('is-dragging');
+      try { front.setPointerCapture(event.pointerId); } catch(_){}
+    });
+    front.addEventListener('pointermove', event => {
+      if(!active || event.pointerId !== ptrId) return;
+      setX(event.clientX - startX);
+    });
+    const end = (event) => {
+      if(!active || event.pointerId !== ptrId) return;
+      active = false;
+      try { front.releasePointerCapture(event.pointerId); } catch(_){}
+      if(offsetX <= -reveal * 0.42) removeFromWatchlist(symId);
+      else reset();
+    };
+    front.addEventListener('pointerup', end);
+    front.addEventListener('pointercancel', end);
+  }
   function watchlistRow(sym){
     const wrap = document.createElement('div');
-    wrap.className = 'mkt-row-wrap';
-    wrap.appendChild(rowButton(sym));
-    if(watchlistIds.length > 1){
-      const rm = document.createElement('button');
-      rm.type = 'button';
-      rm.className = 'mkt-row-remove';
-      rm.setAttribute('aria-label', curLang === 'zh' ? '移除' : 'Remove');
-      rm.textContent = '×';
-      rm.addEventListener('click', event => { event.stopPropagation(); removeFromWatchlist(sym.id); });
-      wrap.appendChild(rm);
-    }
+    wrap.className = 'mkt-swipe-wrap';
+    const del = document.createElement('div');
+    del.className = 'mkt-swipe-delete';
+    del.setAttribute('aria-hidden', 'true');
+    del.textContent = '×';
+    const front = document.createElement('div');
+    front.className = 'mkt-swipe-front';
+    front.appendChild(rowButton(sym));
+    bindWatchlistSwipe(front, sym.id);
+    wrap.appendChild(del);
+    wrap.appendChild(front);
     return wrap;
   }
-  function appendWatchlistAdd(root){
+  function watchlistHead(){
+    const head = document.createElement('div');
+    head.className = 'mkt-list-head';
+    const title = document.createElement('h3');
+    title.className = 'mkt-list-title';
+    title.textContent = watchlistTitle();
     const add = document.createElement('button');
     add.type = 'button';
-    add.className = 'mkt-watch-add';
-    add.textContent = curLang === 'zh' ? '+ 加入商品' : '+ Add symbol';
-    add.addEventListener('click', () => {
-      const rect = add.getBoundingClientRect();
-      menuKind = 'addsym';
-      renderMenu();
-      const menu = $('mkt-menu');
-      if(menu){
-        menu.style.top = Math.max(8, rect.top - menu.offsetHeight - 6) + 'px';
-        menu.style.left = Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8) + 'px';
-        menu.style.right = 'auto';
-      }
-    });
-    root.appendChild(add);
+    add.className = 'mkt-watch-add-btn';
+    add.textContent = '+';
+    add.setAttribute('aria-label', curLang === 'zh' ? '加入商品' : 'Add symbol');
+    add.addEventListener('click', () => openAddSymMenu(add));
+    head.appendChild(title);
+    head.appendChild(add);
+    return head;
   }
   function renderLists(){
     const symbols = listedSymbols();
@@ -7246,12 +7298,10 @@ window.addEventListener('resize', () => {
       const root = $(id);
       if(!root) return;
       root.innerHTML = '';
-      const title = document.createElement('div');
-      title.className = id === 'mkt-watch' ? 'mkt-watch-title' : 'mkt-list-title';
-      title.textContent = WATCHLIST_TITLE;
-      root.appendChild(title);
+      const head = watchlistHead();
+      if(id === 'mkt-watch') head.className = 'mkt-watch-head';
+      root.appendChild(head);
       symbols.forEach(sym => root.appendChild(watchlistRow(sym)));
-      appendWatchlistAdd(root);
     });
   }
   function renderHeader(){
@@ -7274,8 +7324,6 @@ window.addEventListener('resize', () => {
     if(floatSym){
       floatSym.innerHTML = '<span class="mkt-badge" style="background:' + sym.color + '">' + sym.badge + '</span><span>' + (curLang === 'zh' ? sym.zh : sym.en) + '</span>';
     }
-    const note = $('mkt-note');
-    if(note) note.textContent = t('mkt-note');
     const barRoot = $('mkt-bars');
     if(barRoot){
       barRoot.innerHTML = '';
@@ -8069,7 +8117,7 @@ window.addEventListener('resize', () => {
       volumeSeries.setData(candles.map(bar => ({
         time: bar.time,
         value: bar.vol,
-        color: bar.close >= bar.open ? c.volUp : c.volDown
+        color: volBarColor(bar)
       })));
     }
     maLines.forEach((line, index) => {
@@ -8085,7 +8133,7 @@ window.addEventListener('resize', () => {
     volumeSeries.setData(candles.map(bar => ({
       time: bar.time,
       value: bar.vol,
-      color: bar.close >= bar.open ? c.volUp : c.volDown
+      color: volBarColor(bar)
     })));
     maLines.forEach((line, index) => {
       maSeries[index].applyOptions({ visible: !!line.on, priceFormat: priceFormat(), color: maColor(index) });
@@ -8240,7 +8288,7 @@ window.addEventListener('resize', () => {
     else candles[candles.length - 1] = bar;
     const c = colors();
     candleSeries.update({ time:bar.time, open:bar.open, high:bar.high, low:bar.low, close:bar.close });
-    volumeSeries.update({ time:bar.time, value:bar.vol, color:bar.close >= bar.open ? c.volUp : c.volDown });
+    volumeSeries.update({ time:bar.time, value:bar.vol, color: volBarColor(bar) });
     maLines.forEach((line, index) => {
       const value = maValue(candles.length - 1, line.period);
       if(value != null && maSeries[index]) maSeries[index].update({ time:bar.time, value });
@@ -8339,7 +8387,7 @@ window.addEventListener('resize', () => {
     $('mkt-float-more')?.addEventListener('click', () => openMenu('more'));
     $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
     document.addEventListener('click', (event) => {
-      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add')) closeMenu();
+      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn')) closeMenu();
       if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
     });
     document.addEventListener('keydown', (event) => {
