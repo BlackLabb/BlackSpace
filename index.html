@@ -392,18 +392,36 @@ table{border-collapse:collapse;width:100%}
 .mkt-attr{margin-top:6px}
 .mkt-attr a{color:#2962ff;text-decoration:none}
 .mkt-stage{display:none;flex:1;min-width:0;min-height:0;flex-direction:column;background:#fff;position:relative}
-.mkt-topbar{display:flex;align-items:flex-start;gap:8px;padding:8px 12px 4px;background:#fff;flex-shrink:0}
-.mkt-back{width:32px;height:32px;border-radius:50%;border:1px solid #e0e3eb;background:#fff;color:#131722;font-size:22px;line-height:1;display:none;align-items:center;justify-content:center}
-.mkt-top-main{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;flex:1}
-.mkt-top-name{font-size:16px;font-weight:700;letter-spacing:-.02em}
-.mkt-tf-btn,.mkt-bar{border:0;background:transparent;color:#131722;font-size:14px;font-weight:600;padding:2px 0}
-.mkt-tf-btn{display:none}
+.mkt-topbar{display:flex;align-items:flex-start;gap:6px;padding:8px 12px 2px;background:#fff;flex-shrink:0;border-bottom:1px solid #f0f3fa}
+.mkt-back{width:32px;height:32px;border-radius:50%;border:1px solid #e0e3eb;background:#fff;color:#131722;font-size:22px;line-height:1;display:none;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.mkt-head-main{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1}
+.mkt-head-line{width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.mkt-head-symrow{gap:6px}
+.mkt-sym-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#131722;padding:0;max-width:100%;font:inherit;cursor:pointer}
+.mkt-sym-badge{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:9px;font-weight:700;letter-spacing:-.03em}
+.mkt-top-name{font-size:16px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.mkt-chev{font-size:11px;color:#787b86;line-height:1;margin-left:1px}
+.mkt-tf-btn,.mkt-bar{border:0;background:transparent;color:#131722;font-size:14px;font-weight:600;padding:2px 4px}
+.mkt-tf-btn{display:none;align-items:center;gap:2px}
 .mkt-bar{padding:4px 8px;border-radius:6px;color:#787b86}
 .mkt-bar.active{background:#f0f3fa;color:#131722}
-.mkt-desk-tfs{display:flex;align-items:center;gap:2px;margin-left:auto}
-.mkt-top-px{display:flex;align-items:baseline;gap:8px;font-family:var(--num-font);font-variant-numeric:tabular-nums}
-.mkt-last{font-size:20px;font-weight:700;letter-spacing:-.03em}
+.mkt-desk-tfs{display:flex;align-items:center;gap:2px;margin-left:auto;flex-shrink:0}
+.mkt-head-price{align-items:baseline;gap:6px;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+.mkt-last{font-size:22px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
 .mkt-chg{font-size:13px;font-weight:600}
+.mkt-head-ohlc{display:none;width:100%;font-size:11px;color:#787b86;gap:10px;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+.mkt-head-ohlc.is-show{display:flex;flex-wrap:wrap}
+.mkt-head-ind{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:2px 0 0;font-size:11px;line-height:1.45;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+.mkt-head-ind[hidden]{display:none !important}
+.mkt-ind-line{display:flex;align-items:baseline;width:100%;text-align:left;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-ind-line .mkt-ind-name{font-weight:600;color:#131722;flex-shrink:0}
+.mkt-ind-line span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mkt-legend-fold{display:flex;align-items:center;justify-content:center;width:100%;border:0;background:transparent;color:#787b86;font-size:12px;line-height:1;padding:0 0 4px;cursor:pointer}
+.mkt-legend-fold::before{content:"";display:block;width:28px;height:3px;border-radius:2px;background:#e0e3eb;margin-bottom:4px}
+.mkt-head-main.is-collapsed .mkt-head-ind{display:none}
+.mkt-head-main.is-collapsed .mkt-legend-fold .mkt-fold-glyph{transform:rotate(180deg)}
+.mkt-fold-glyph{display:inline-block;transition:transform .15s}
+.mkt-pane-tag{position:absolute;left:8px;z-index:2;pointer-events:none;font-size:11px;font-weight:600;color:#787b86;line-height:1;padding:2px 0;font-family:var(--font-ui)}
 .mkt-live{display:inline-flex;align-items:center;gap:4px}
 .mkt-live .dot{width:7px;height:7px;border-radius:50%;background:#b2b5be}
 .mkt-live.is-live .dot{background:#089981}
@@ -420,7 +438,6 @@ table{border-collapse:collapse;width:100%}
 .mkt-tool-sep{width:20px;height:1px;background:#eceff3;margin:3px 0;flex:0 0 auto}
 .mkt-canvas{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .mkt-chart{position:relative;flex:1;min-height:0;width:100%;overflow:hidden}
-.mkt-legend{position:relative;z-index:2;flex-shrink:0;padding:0 12px 6px;background:#fff;pointer-events:none;font-size:12px;line-height:1.35;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums}
 .mkt-draw-sheet{position:absolute;left:10px;right:10px;bottom:78px;z-index:7;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px;background:#fff;border:1px solid #e0e3eb;border-radius:16px;box-shadow:0 12px 32px rgba(19,23,34,.16);max-height:52vh;overflow:auto}
 .mkt-draw-sheet[hidden]{display:none !important}
 .mkt-draw-sheet .mkt-tool{width:100%;height:42px}
@@ -852,8 +869,10 @@ table{border-collapse:collapse;width:100%}
   #view-charts.is-chart .mkt-back{display:flex}
   #view-charts.is-chart .mkt-tf-btn{display:inline-flex;align-items:center;gap:2px}
   #view-charts.is-chart .mkt-desk-tfs,#view-charts.is-chart .mkt-tools,#view-charts.is-chart .mkt-watch{display:none}
-  #view-charts.is-chart .mkt-topbar{padding-top:calc(10px + env(safe-area-inset-top))}
-  #view-charts.is-chart .mkt-top-px{flex-basis:100%}
+  #view-charts.is-chart .mkt-topbar{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:0}
+  #view-charts.is-chart .mkt-head-price{flex-wrap:wrap}
+  #view-charts.is-chart .mkt-last{font-size:20px}
+  #view-charts.is-chart .mkt-ind-btn{display:none}
   #view-charts.is-chart .mkt-workspace{padding-bottom:78px}
   .mkt-float{display:flex;position:absolute;left:12px;right:12px;bottom:max(10px, env(safe-area-inset-bottom));height:52px;padding:6px;align-items:center;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);z-index:6}
   .mkt-float-symbol{display:flex;align-items:center;gap:8px;min-width:0;padding:0 8px 0 4px;border:0;background:transparent;color:#131722;font-weight:700}
@@ -2221,23 +2240,34 @@ table{border-collapse:collapse;width:100%}
           <section class="mkt-stage" id="mkt-stage">
             <header class="mkt-topbar">
               <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單">‹</button>
-              <div class="mkt-top-main">
-                <div class="mkt-top-name" id="mkt-name">標普500</div>
-                <button type="button" class="mkt-tf-btn" id="mkt-tf-btn"><span id="mkt-tf-label">1小時</span><span aria-hidden="true">▾</span></button>
-                <div class="mkt-top-px">
+              <div class="mkt-head-main" id="mkt-head-main">
+                <div class="mkt-head-line mkt-head-symrow">
+                  <button type="button" class="mkt-sym-btn" id="mkt-sym-btn">
+                    <span class="mkt-sym-badge" id="mkt-head-badge">500</span>
+                    <span class="mkt-top-name" id="mkt-name">標普500</span>
+                    <span class="mkt-chev" aria-hidden="true">▾</span>
+                  </button>
+                  <button type="button" class="mkt-tf-btn" id="mkt-tf-btn"><span id="mkt-tf-label">1小時</span><span class="mkt-chev" aria-hidden="true">▾</span></button>
+                </div>
+                <div class="mkt-head-line mkt-head-price" id="mkt-top-px">
                   <span class="mkt-last" id="mkt-last">—</span>
                   <span class="mkt-chg" id="mkt-chg">—</span>
                   <span class="mkt-live" id="mkt-live"><span class="dot"></span><span class="mkt-live-text" id="mkt-live-text">載入中</span></span>
                 </div>
+                <div class="mkt-head-ohlc" id="mkt-head-ohlc"></div>
+                <div class="mkt-head-ind" id="mkt-legend"></div>
+                <button type="button" class="mkt-legend-fold" id="mkt-legend-fold" aria-expanded="true" aria-label="收起指標列"><span class="mkt-fold-glyph" aria-hidden="true">⌃</span></button>
               </div>
               <div class="mkt-desk-tfs" id="mkt-bars" role="tablist" aria-label="Timeframes"></div>
               <button type="button" class="mkt-ind-btn" id="mkt-ind-btn">指標</button>
             </header>
-            <div class="mkt-legend" id="mkt-legend"></div>
             <div class="mkt-workspace">
               <div class="mkt-tools" id="mkt-tools" aria-label="繪圖工具"></div>
               <div class="mkt-canvas">
-                <div class="mkt-chart" id="mkt-chart"><div class="mkt-overlay" id="mkt-overlay"></div></div>
+                <div class="mkt-chart" id="mkt-chart">
+                  <span class="mkt-pane-tag mkt-pane-tag-rsi" id="mkt-rsi-tag" hidden>RSI</span>
+                  <div class="mkt-overlay" id="mkt-overlay"></div>
+                </div>
                 <div class="mkt-menu" id="mkt-menu" hidden></div>
               </div>
               <aside class="mkt-watch" id="mkt-watch"></aside>
@@ -6782,6 +6812,8 @@ window.addEventListener('resize', () => {
   let quotes = {};
   let quoteTimer = null;
   let menuKind = '';
+  let legendCollapsed = false;
+  try { legendCollapsed = localStorage.getItem('bs_mkt_legend_collapsed') === '1'; } catch(_){}
 
   function currentSymbol(){ return SYMBOLS.find(s => s.id === symbolId) || SYMBOLS[0]; }
   function currentBar(){ return BARS.find(b => b.bar === barId) || BARS[2]; }
@@ -6950,11 +6982,21 @@ window.addEventListener('resize', () => {
     if(maSeries[index] && candles.length) maSeries[index].setData(maData(period));
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
   }
+  function toggleLegendCollapsed(){
+    legendCollapsed = !legendCollapsed;
+    try { localStorage.setItem('bs_mkt_legend_collapsed', legendCollapsed ? '1' : '0'); } catch(_){}
+    const headMain = $('mkt-head-main');
+    if(headMain) headMain.classList.toggle('is-collapsed', legendCollapsed);
+    const foldBtn = $('mkt-legend-fold');
+    if(foldBtn) foldBtn.setAttribute('aria-expanded', legendCollapsed ? 'false' : 'true');
+  }
   function toggleRsi(){
     rsiOn = !rsiOn;
     saveIndicators();
     if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn });
     renderMenu();
+    positionPaneTags();
+    if(candles.length) renderQuote(candles[candles.length - 1], hovering);
   }
   function closeMenu(){
     menuKind = '';
@@ -7058,6 +7100,15 @@ window.addEventListener('resize', () => {
     const bar = currentBar();
     const label = curLang === 'zh' ? bar.zh : bar.en;
     setText('mkt-name', curLang === 'zh' ? sym.zh : sym.en);
+    const headBadge = $('mkt-head-badge');
+    if(headBadge){
+      headBadge.textContent = sym.badge;
+      headBadge.style.background = sym.color;
+    }
+    const headMain = $('mkt-head-main');
+    if(headMain) headMain.classList.toggle('is-collapsed', legendCollapsed);
+    const foldBtn = $('mkt-legend-fold');
+    if(foldBtn) foldBtn.setAttribute('aria-expanded', legendCollapsed ? 'false' : 'true');
     setText('mkt-tf-label', label);
     setText('mkt-float-tf', label);
     const floatSym = $('mkt-float-symbol');
@@ -7091,34 +7142,72 @@ window.addEventListener('resize', () => {
     setText('mkt-last', fmtDigits(bar.close, digits));
     const chgEl = $('mkt-chg');
     if(chgEl){
-      chgEl.textContent = chg ? (sign + fmtDigits(chg.diff, digits) + '   ' + sign + chg.pct.toFixed(2) + '%') : '—';
+      chgEl.textContent = chg ? (sign + fmtDigits(chg.diff, digits) + ' (' + sign + chg.pct.toFixed(2) + '%)') : '—';
       chgEl.className = 'mkt-chg' + (!chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '');
     }
   }
-  function renderQuote(bar){
+  function renderQuote(bar, hover){
     renderHeaderPrice();
     const shown = bar || candles[candles.length - 1];
     if(!shown) return;
     const idx = candles.findIndex(c => c.time === shown.time);
+    const ohlc = $('mkt-head-ohlc');
+    if(ohlc){
+      if(hover){
+        ohlc.classList.add('is-show');
+        ohlc.innerHTML = '<span class="mkt-lg-o">O ' + fmtPx(shown.open) + '</span>'
+          + '<span class="mkt-lg-h">H ' + fmtPx(shown.high) + '</span>'
+          + '<span class="mkt-lg-l">L ' + fmtPx(shown.low) + '</span>'
+          + '<span class="' + (shown.close >= shown.open ? 'mkt-up' : 'mkt-down') + '">C ' + fmtPx(shown.close) + '</span>';
+      } else {
+        ohlc.classList.remove('is-show');
+        ohlc.innerHTML = '';
+      }
+    }
     const legend = $('mkt-legend');
     if(legend){
-      const maBits = maLines.map((line, index) => {
-        if(!line.on || idx < 0) return '';
-        const value = maValue(idx, line.period);
-        if(value == null) return '';
+      const rows = [];
+      maLines.forEach((line, index) => {
+        if(!line.on) return;
+        const value = idx >= 0 ? maValue(idx, line.period) : null;
         const cls = index === 0 ? 'mkt-lg-ma' : index === 1 ? 'mkt-lg-ma50' : 'mkt-lg-ma2';
-        return '   <span class="' + cls + '">MA' + line.period + ' ' + fmtPx(value) + '</span>';
-      }).join('');
-      let rsiBit = '';
-      if(rsiOn && idx >= 0){
-        const rsiPoints = rsiData(14);
-        const hit = rsiPoints.find(point => point.time === shown.time);
-        if(hit) rsiBit = '   <span class="mkt-lg-rsi">RSI 14 ' + hit.value.toFixed(2) + '</span>';
+        const valBit = value != null ? fmtPx(value) : '—';
+        rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name ' + cls + '">MA ' + line.period + '</span><span>' + valBit + '</span></div>');
+      });
+      rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name">Vol</span><span>' + fmtVol(shown.vol) + '</span></div>');
+      if(rsiOn){
+        let rsiVal = '—';
+        if(idx >= 0){
+          const hit = rsiData(14).find(point => point.time === shown.time);
+          if(hit) rsiVal = hit.value.toFixed(2);
+        }
+        rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name mkt-lg-rsi">RSI 14</span><span>' + rsiVal + '</span></div>');
       }
-      legend.innerHTML = '<div><b>' + (curLang === 'zh' ? currentSymbol().zh : currentSymbol().en) + '</b>  ' + (curLang === 'zh' ? currentBar().zh : currentBar().en) + '</div>'
-        + '<div><span class="mkt-lg-o">O ' + fmtPx(shown.open) + '</span>  <span class="mkt-lg-h">H ' + fmtPx(shown.high) + '</span>  <span class="mkt-lg-l">L ' + fmtPx(shown.low) + '</span>  <span class="' + (shown.close >= shown.open ? 'mkt-up' : 'mkt-down') + '">C ' + fmtPx(shown.close) + '</span></div>'
-        + '<div>Vol ' + fmtVol(shown.vol) + maBits + rsiBit + '</div>';
+      legend.innerHTML = rows.join('');
     }
+    positionPaneTags();
+  }
+  function positionPaneTags(){
+    const tag = $('mkt-rsi-tag');
+    if(!tag) return;
+    if(!chart || !rsiOn){
+      tag.hidden = true;
+      return;
+    }
+    const panes = chart.panes();
+    if(panes.length < 2){
+      tag.hidden = true;
+      return;
+    }
+    const host = $('mkt-chart');
+    if(!host) return;
+    const total = host.clientHeight;
+    let topPx = Math.round(total * 0.74);
+    if(panes[0] && typeof panes[0].getHeight === 'function'){
+      topPx = panes[0].getHeight() + 6;
+    }
+    tag.style.top = topPx + 'px';
+    tag.hidden = false;
   }
   function renderChrome(){
     renderLists();
@@ -7771,6 +7860,7 @@ window.addEventListener('resize', () => {
     if(width < 20 || height < 20) return;
     chart.applyOptions({ width, height });
     resizeDrawLayer();
+    positionPaneTags();
   }
   function applyTheme(){
     if(!chart) return;
@@ -7795,6 +7885,7 @@ window.addEventListener('resize', () => {
       if(maSeries[index]) maSeries[index].applyOptions({ color: maColor(index), visible: !!line.on, priceFormat: priceFormat() });
     });
     if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn, color: c.rsi });
+    positionPaneTags();
   }
   function paint(){
     const c = colors();
@@ -7820,6 +7911,7 @@ window.addEventListener('resize', () => {
     const logical = chart.timeScale().getVisibleLogicalRange();
     if(logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 2, to: logical.to + 4 });
     redrawDrawings();
+    requestAnimationFrame(positionPaneTags);
   }
   function onCrosshair(param){
     const point = param && param.seriesData && param.seriesData.get ? param.seriesData.get(candleSeries) : null;
@@ -8043,7 +8135,9 @@ window.addEventListener('resize', () => {
     if(uiReady) return;
     uiReady = true;
     $('mkt-back')?.addEventListener('click', () => { phoneChart = false; closeMenu(); applyScreen(); });
+    $('mkt-sym-btn')?.addEventListener('click', () => { if(isPhone()){ phoneChart = false; closeMenu(); applyScreen(); } });
     $('mkt-float-symbol')?.addEventListener('click', () => { phoneChart = false; closeMenu(); applyScreen(); });
+    $('mkt-legend-fold')?.addEventListener('click', toggleLegendCollapsed);
     $('mkt-tf-btn')?.addEventListener('click', () => openMenu('tf'));
     $('mkt-float-tf')?.addEventListener('click', () => openMenu('tf'));
     $('mkt-float-ind')?.addEventListener('click', () => openMenu('ind'));
@@ -8051,7 +8145,7 @@ window.addEventListener('resize', () => {
     $('mkt-float-more')?.addEventListener('click', () => openMenu('more'));
     $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
     document.addEventListener('click', (event) => {
-      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-float-more')) closeMenu();
+      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn')) closeMenu();
       if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
     });
     document.addEventListener('keydown', (event) => {
