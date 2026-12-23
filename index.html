@@ -410,15 +410,30 @@ table{border-collapse:collapse;width:100%}
 .mkt-live.is-err .dot{background:#f23645}
 .mkt-live-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .mkt-workspace{display:flex;flex:1;min-height:0}
-.mkt-tools{display:flex;flex-direction:column;align-items:center;gap:10px;width:44px;padding:8px 0;border-right:1px solid #eceff3;color:#c5c8d0;flex-shrink:0}
-.mkt-tools svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
-.mkt-tools-note{margin-top:auto;writing-mode:vertical-rl;font-size:10px;letter-spacing:.08em;color:#b2b5be}
-.mkt-canvas{position:relative;flex:1;min-width:0;min-height:0;display:flex}
-.mkt-chart{position:relative;flex:1;min-height:0;width:100%}
-.mkt-legend{position:absolute;z-index:3;top:6px;left:8px;right:72px;pointer-events:none;font-size:12px;line-height:1.45;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+.mkt-tools{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;padding:6px 0;border-right:1px solid #eceff3;background:#fff;flex-shrink:0;overflow-y:auto;scrollbar-width:none}
+.mkt-tools::-webkit-scrollbar{display:none}
+.mkt-tool{width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#131722;display:grid;place-items:center;flex:0 0 auto}
+.mkt-tool svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mkt-tool.active{background:#e3efff;color:#2962ff}
+.mkt-tool.on{color:#089981}
+.mkt-tool:disabled{opacity:.35}
+.mkt-tool-sep{width:20px;height:1px;background:#eceff3;margin:3px 0;flex:0 0 auto}
+.mkt-canvas{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.mkt-chart{position:relative;flex:1;min-height:0;width:100%;overflow:hidden}
+.mkt-legend{position:relative;z-index:2;flex-shrink:0;padding:0 12px 6px;background:#fff;pointer-events:none;font-size:12px;line-height:1.35;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+.mkt-draw-sheet{position:absolute;left:10px;right:10px;bottom:78px;z-index:7;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px;background:#fff;border:1px solid #e0e3eb;border-radius:16px;box-shadow:0 12px 32px rgba(19,23,34,.16);max-height:52vh;overflow:auto}
+.mkt-draw-sheet[hidden]{display:none !important}
+.mkt-draw-sheet .mkt-tool{width:100%;height:42px}
+.mkt-draw-sheet .mkt-tool-sep{display:none}
+.mkt-text-input{position:absolute;z-index:8;min-width:140px;height:32px;padding:0 8px;border:1px solid #2962ff;border-radius:6px;background:#fff;color:#131722;font:13px var(--font-ui)}
+#mkt-draw-layer{position:absolute;left:0;top:0;z-index:3;touch-action:none}
 .mkt-legend b{font-weight:700}
 .mkt-lg-o{color:#787b86}.mkt-lg-h{color:#089981}.mkt-lg-l{color:#f23645}
-.mkt-lg-ma{color:#2962ff}.mkt-lg-ma50{color:#ff9800}
+.mkt-lg-ma{color:#2962ff}.mkt-lg-ma50{color:#ff9800}.mkt-lg-ma2{color:#e91e63}.mkt-lg-rsi{color:#7b1fa2}
+.mkt-ind-btn{border:0;background:#f0f3fa;color:#131722;font-size:13px;font-weight:700;border-radius:8px;padding:4px 10px;margin-left:6px}
+.mkt-ind-row{display:flex;align-items:center;gap:6px;padding:4px 6px}
+.mkt-ind-row button{flex:1}
+.mkt-ind-row input{width:68px;height:30px;border:1px solid #e0e3eb;border-radius:6px;padding:0 6px;font:600 13px var(--num-font);color:#131722;background:#fff}
 .mkt-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;text-align:center;color:#787b86;font-size:13px;background:rgba(255,255,255,.82);z-index:4}
 .mkt-overlay.show{display:flex}
 .mkt-menu{position:absolute;z-index:5;top:8px;right:8px;min-width:168px;padding:6px;border:1px solid #e0e3eb;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(19,23,34,.12)}
@@ -2216,24 +2231,22 @@ table{border-collapse:collapse;width:100%}
                 </div>
               </div>
               <div class="mkt-desk-tfs" id="mkt-bars" role="tablist" aria-label="Timeframes"></div>
+              <button type="button" class="mkt-ind-btn" id="mkt-ind-btn">指標</button>
             </header>
+            <div class="mkt-legend" id="mkt-legend"></div>
             <div class="mkt-workspace">
-              <div class="mkt-tools" title="繪圖未提供">
-                <svg viewBox="0 0 24 24"><path d="M4 20 16 8l2 2L6 22H4z"></path><path d="m14 6 3-3 4 4-3 3"></path></svg>
-                <svg viewBox="0 0 24 24"><path d="M4 18h16"></path><path d="M6 14l4-8 4 5 4-7"></path></svg>
-                <svg viewBox="0 0 24 24"><path d="M5 19 19 5"></path><path d="M9 5h10v10"></path></svg>
-                <span class="mkt-tools-note">繪圖未提供</span>
-              </div>
+              <div class="mkt-tools" id="mkt-tools" aria-label="繪圖工具"></div>
               <div class="mkt-canvas">
-                <div class="mkt-legend" id="mkt-legend"></div>
                 <div class="mkt-chart" id="mkt-chart"><div class="mkt-overlay" id="mkt-overlay"></div></div>
                 <div class="mkt-menu" id="mkt-menu" hidden></div>
               </div>
               <aside class="mkt-watch" id="mkt-watch"></aside>
             </div>
+            <div class="mkt-draw-sheet" id="mkt-draw-sheet" hidden></div>
             <div class="mkt-float" id="mkt-float">
               <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
               <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
+              <button type="button" class="mkt-float-icon" id="mkt-float-draw" aria-label="繪圖"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"></path><path d="m13 7 4 4"></path></svg></button>
               <button type="button" class="mkt-float-icon" id="mkt-float-ind" aria-label="指標"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 4-5 3 3 5-7"></path></svg></button>
               <button type="button" class="mkt-float-icon" id="mkt-float-more" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="18" cy="12" r="1"></circle></svg></button>
             </div>
@@ -6723,21 +6736,34 @@ window.addEventListener('resize', () => {
   function allowed(list, value, fallback){
     return list.indexOf(value) >= 0 ? value : fallback;
   }
+  function clampPeriod(value, fallback){
+    const n = parseInt(value, 10);
+    if(!Number.isFinite(n)) return fallback;
+    return Math.max(2, Math.min(400, n));
+  }
   let symbolId = 'US500-USDT-SWAP';
   let barId = '1H';
-  let maOn = { 20:true, 50:true };
+  let maLines = [{ period:20, on:true }, { period:50, on:true }, { period:200, on:true }];
+  let rsiOn = true;
   try { symbolId = allowed(SYMBOLS.map(s => s.id), localStorage.getItem('bs_mkt_symbol'), symbolId); } catch(_){}
   try { barId = allowed(BARS.map(b => b.bar), localStorage.getItem('bs_mkt_bar'), barId); } catch(_){}
   try {
-    const saved = JSON.parse(localStorage.getItem('bs_mkt_ma') || '{}');
-    if(typeof saved[20] === 'boolean') maOn[20] = saved[20];
-    if(typeof saved[50] === 'boolean') maOn[50] = saved[50];
+    const saved = JSON.parse(localStorage.getItem('bs_mkt_ma') || 'null');
+    if(Array.isArray(saved) && saved.length === 3){
+      maLines = saved.map((line, index) => ({
+        period: clampPeriod(line && line.period, [20, 50, 200][index]),
+        on: line && line.on !== false
+      }));
+    }
+    const savedRsi = localStorage.getItem('bs_mkt_rsi');
+    if(savedRsi === '0') rsiOn = false;
   } catch(_){}
 
   let chart = null;
   let candleSeries = null;
   let volumeSeries = null;
-  const maSeries = { 20:null, 50:null };
+  const maSeries = [null, null, null];
+  let rsiSeries = null;
   let candles = [];
   let precision = 2;
   let hovering = false;
@@ -6765,7 +6791,7 @@ window.addEventListener('resize', () => {
       up:'#ffffff', down:'#131722',
       upBorder:'#131722', downBorder:'#131722', wick:'#131722',
       volUp:'rgba(8,153,129,.45)', volDown:'rgba(242,54,69,.4)',
-      ma20:'#2962ff', ma50:'#ff9800'
+      ma20:'#2962ff', ma50:'#ff9800', ma2:'#e91e63', rsi:'#7b1fa2'
     };
   }
   function isPhone(){ return window.matchMedia('(max-width: 768px)').matches; }
@@ -6819,10 +6845,49 @@ window.addEventListener('resize', () => {
     return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
   }
   function maValue(index, period){
-    if(index + 1 < period) return null;
+    if(index + 1 < period || period < 2) return null;
     let sum = 0;
     for(let i = index - period + 1; i <= index; i++) sum += candles[i].close;
     return sum / period;
+  }
+  function maData(period){
+    const data = [];
+    for(let i = period - 1; i < candles.length; i++) data.push({ time:candles[i].time, value:maValue(i, period) });
+    return data;
+  }
+  function rsiData(period){
+    const p = period || 14;
+    if(candles.length <= p) return [];
+    let gain = 0, loss = 0;
+    for(let i = 1; i <= p; i++){
+      const delta = candles[i].close - candles[i - 1].close;
+      if(delta >= 0) gain += delta; else loss -= delta;
+    }
+    gain /= p; loss /= p;
+    const out = [];
+    const push = (index) => {
+      let value = 50;
+      if(!(gain === 0 && loss === 0)) value = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+      out.push({ time: candles[index].time, value });
+    };
+    push(p);
+    for(let i = p + 1; i < candles.length; i++){
+      const delta = candles[i].close - candles[i - 1].close;
+      gain = (gain * (p - 1) + Math.max(delta, 0)) / p;
+      loss = (loss * (p - 1) + Math.max(-delta, 0)) / p;
+      push(i);
+    }
+    return out;
+  }
+  function saveIndicators(){
+    try {
+      localStorage.setItem('bs_mkt_ma', JSON.stringify(maLines));
+      localStorage.setItem('bs_mkt_rsi', rsiOn ? '1' : '0');
+    } catch(_){}
+  }
+  function maColor(index){
+    const c = colors();
+    return [c.ma20, c.ma50, c.ma2][index] || c.ma20;
   }
   function setText(id, value){ const el = $(id); if(el) el.textContent = value; }
   function showOverlay(message){
@@ -6857,7 +6922,7 @@ window.addEventListener('resize', () => {
     symbolId = id;
     try { localStorage.setItem('bs_mkt_symbol', symbolId); } catch(_){}
     if(openChart) phoneChart = true;
-    if(changed) loadedKey = '';
+    if(changed){ loadedKey = ''; loadStoredDrawings(); }
     applyScreen();
     renderChrome();
     if(!isPhone() || phoneChart) bootChart();
@@ -6871,12 +6936,25 @@ window.addEventListener('resize', () => {
     renderChrome();
     if(!isPhone() || phoneChart) bootChart();
   }
-  function toggleMa(period){
-    maOn[period] = !maOn[period];
-    try { localStorage.setItem('bs_mkt_ma', JSON.stringify(maOn)); } catch(_){}
-    if(maSeries[period]) maSeries[period].applyOptions({ visible: !!maOn[period] });
+  function toggleMa(index){
+    maLines[index].on = !maLines[index].on;
+    saveIndicators();
+    if(maSeries[index]) maSeries[index].applyOptions({ visible: !!maLines[index].on });
     renderMenu();
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
+  }
+  function setMaPeriod(index, raw){
+    const period = clampPeriod(raw, maLines[index].period);
+    maLines[index].period = period;
+    saveIndicators();
+    if(maSeries[index] && candles.length) maSeries[index].setData(maData(period));
+    if(candles.length) renderQuote(candles[candles.length - 1], hovering);
+  }
+  function toggleRsi(){
+    rsiOn = !rsiOn;
+    saveIndicators();
+    if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn });
+    renderMenu();
   }
   function closeMenu(){
     menuKind = '';
@@ -6905,14 +6983,35 @@ window.addEventListener('resize', () => {
       return;
     }
     if(menuKind === 'ind'){
-      [20, 50].forEach(period => {
+      maLines.forEach((line, index) => {
+        const row = document.createElement('div');
+        row.className = 'mkt-ind-row';
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = maOn[period] ? 'active' : '';
-        btn.textContent = 'MA' + period + (maOn[period] ? '  ·  開' : '  ·  關');
-        btn.addEventListener('click', () => toggleMa(period));
-        menu.appendChild(btn);
+        btn.className = line.on ? 'active' : '';
+        btn.textContent = 'MA' + line.period + (line.on ? '  ·  開' : '  ·  關');
+        btn.addEventListener('click', () => toggleMa(index));
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '2';
+        input.max = '400';
+        input.value = String(line.period);
+        input.setAttribute('aria-label', 'MA' + (index + 1) + ' 週期');
+        input.addEventListener('change', () => {
+          setMaPeriod(index, input.value);
+          input.value = String(maLines[index].period);
+          btn.textContent = 'MA' + maLines[index].period + (maLines[index].on ? '  ·  開' : '  ·  關');
+        });
+        row.appendChild(btn);
+        row.appendChild(input);
+        menu.appendChild(row);
       });
+      const rsiBtn = document.createElement('button');
+      rsiBtn.type = 'button';
+      rsiBtn.className = rsiOn ? 'active' : '';
+      rsiBtn.textContent = 'RSI 14' + (rsiOn ? '  ·  開' : '  ·  關');
+      rsiBtn.addEventListener('click', toggleRsi);
+      menu.appendChild(rsiBtn);
       return;
     }
     const note = document.createElement('div');
@@ -7001,13 +7100,24 @@ window.addEventListener('resize', () => {
     const shown = bar || candles[candles.length - 1];
     if(!shown) return;
     const idx = candles.findIndex(c => c.time === shown.time);
-    const ma20 = idx >= 0 ? maValue(idx, 20) : null;
-    const ma50 = idx >= 0 ? maValue(idx, 50) : null;
     const legend = $('mkt-legend');
     if(legend){
+      const maBits = maLines.map((line, index) => {
+        if(!line.on || idx < 0) return '';
+        const value = maValue(idx, line.period);
+        if(value == null) return '';
+        const cls = index === 0 ? 'mkt-lg-ma' : index === 1 ? 'mkt-lg-ma50' : 'mkt-lg-ma2';
+        return '   <span class="' + cls + '">MA' + line.period + ' ' + fmtPx(value) + '</span>';
+      }).join('');
+      let rsiBit = '';
+      if(rsiOn && idx >= 0){
+        const rsiPoints = rsiData(14);
+        const hit = rsiPoints.find(point => point.time === shown.time);
+        if(hit) rsiBit = '   <span class="mkt-lg-rsi">RSI 14 ' + hit.value.toFixed(2) + '</span>';
+      }
       legend.innerHTML = '<div><b>' + (curLang === 'zh' ? currentSymbol().zh : currentSymbol().en) + '</b>  ' + (curLang === 'zh' ? currentBar().zh : currentBar().en) + '</div>'
         + '<div><span class="mkt-lg-o">O ' + fmtPx(shown.open) + '</span>  <span class="mkt-lg-h">H ' + fmtPx(shown.high) + '</span>  <span class="mkt-lg-l">L ' + fmtPx(shown.low) + '</span>  <span class="' + (shown.close >= shown.open ? 'mkt-up' : 'mkt-down') + '">C ' + fmtPx(shown.close) + '</span></div>'
-        + '<div>Vol ' + fmtVol(shown.vol) + (ma20 != null ? '   <span class="mkt-lg-ma">MA20 ' + fmtPx(ma20) + '</span>' : '') + (ma50 != null ? '   <span class="mkt-lg-ma50">MA50 ' + fmtPx(ma50) + '</span>' : '') + '</div>';
+        + '<div>Vol ' + fmtVol(shown.vol) + maBits + rsiBit + '</div>';
     }
   }
   function renderChrome(){
@@ -7037,6 +7147,599 @@ window.addEventListener('resize', () => {
     renderLists();
     if(candles.length && !hovering) renderQuote(candles[candles.length - 1]);
   }
+  let drawings = [];
+  let selectedDrawId = null;
+  let drawTool = 'cursor';
+  let magnetOn = false;
+  let stayDraw = false;
+  let drawingsHidden = false;
+  let drawingsLocked = false;
+  let drawPending = null;
+  let drawDrag = null;
+  let drawCanvas = null;
+  let drawDown = null;
+  let drawMoved = false;
+  const DRAW_NEED = { trend:2, ray:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
+  const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+
+  function drawIcon(path){ return '<svg viewBox="0 0 24 24"><path d="' + path + '"></path></svg>'; }
+  function drawSpecs(){
+    return [
+      { id:'cursor', label:'游標', icon:drawIcon('M5 3l7 18 2-7 7-2z') },
+      { id:'cross', label:'十字線', icon:drawIcon('M12 3v18M3 12h18') },
+      { sep:true },
+      { id:'trend', label:'趨勢線', icon:drawIcon('M4 18 18 6') },
+      { id:'ray', label:'射線', icon:drawIcon('M5 17 17 7M17 7h-5M17 7v5') },
+      { id:'hline', label:'水平線', icon:drawIcon('M4 12h16') },
+      { id:'vline', label:'垂直線', icon:drawIcon('M12 4v16') },
+      { sep:true },
+      { id:'fib', label:'斐波那契', icon:drawIcon('M4 7h16M4 12h16M4 17h16') },
+      { id:'pattern', label:'形態折線', icon:drawIcon('M4 16l4-8 4 5 4-7 4 6') },
+      { id:'pos', label:'倉位', icon:drawIcon('M5 8h14v8H5zM5 12h14') },
+      { sep:true },
+      { id:'brush', label:'筆刷', icon:drawIcon('M4 16c3-1 4-6 8-6s4 5 8 4') },
+      { id:'text', label:'文字', icon:drawIcon('M6 6h12M12 6v12') },
+      { id:'rect', label:'矩形', icon:drawIcon('M5 6h14v12H5z') },
+      { id:'ellipse', label:'橢圓', icon:drawIcon('M12 6c4 0 7 2.7 7 6s-3 6-7 6-7-2.7-7-6 3-6 7-6z') },
+      { id:'triangle', label:'三角形', icon:drawIcon('M12 5 20 19H4z') },
+      { id:'icon', label:'標記', icon:drawIcon('M12 4l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z') },
+      { sep:true },
+      { id:'measure', label:'測量', icon:drawIcon('M5 19 19 5M8 16h.1M12 12h.1M16 8h.1') },
+      { id:'zoom', label:'縮放', icon:drawIcon('M11 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM15 15l4 4') },
+      { sep:true },
+      { id:'magnet', toggle:true, label:'磁吸高低開收', icon:drawIcon('M7 4v8a5 5 0 0 0 10 0V4M7 8h3M14 8h3') },
+      { id:'stay', toggle:true, label:'連續繪圖', icon:drawIcon('M7 7h10v10H7zM9 4h6M9 20h6') },
+      { id:'lock', toggle:true, label:'鎖定繪圖', icon:drawIcon('M8 11V8a4 4 0 0 1 8 0v3M7 11h10v8H7z') },
+      { id:'hide', toggle:true, label:'隱藏繪圖', icon:drawIcon('M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6zM12 9v6') },
+      { sep:true },
+      { id:'del', action:true, label:'刪除選取', icon:drawIcon('M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12') },
+      { id:'delall', action:true, label:'刪除全部繪圖', icon:drawIcon('M5 7h14M8 7l1 13h6l1-13M10 11v6M14 11v6') }
+    ];
+  }
+  function uidDraw(){ return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function loadStoredDrawings(){
+    try { drawings = JSON.parse(localStorage.getItem('bs_draw_' + symbolId) || '[]'); }
+    catch(_){ drawings = []; }
+    if(!Array.isArray(drawings)) drawings = [];
+    selectedDrawId = null;
+    drawPending = null;
+    drawDrag = null;
+    redrawDrawings();
+  }
+  function saveDrawings(){
+    try { localStorage.setItem('bs_draw_' + symbolId, JSON.stringify(drawings)); } catch(_){}
+  }
+  function paneBox(){
+    const el = $('mkt-chart');
+    let width = el ? el.clientWidth : 0;
+    let height = el ? el.clientHeight : 0;
+    try {
+      if(chart && typeof chart.paneSize === 'function'){
+        const size = chart.paneSize(0);
+        if(size && size.width) width = size.width;
+        if(size && size.height) height = size.height;
+      } else if(chart && chart.timeScale){
+        width = chart.timeScale().width() || width;
+      }
+    } catch(_){}
+    return { w: width || 0, h: height || 0 };
+  }
+  function resizeDrawLayer(){
+    if(!drawCanvas || !chart) return;
+    const box = paneBox();
+    const dpr = window.devicePixelRatio || 1;
+    drawCanvas.style.width = box.w + 'px';
+    drawCanvas.style.height = box.h + 'px';
+    drawCanvas.width = Math.max(1, Math.floor(box.w * dpr));
+    drawCanvas.height = Math.max(1, Math.floor(box.h * dpr));
+    drawCanvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    redrawDrawings();
+  }
+  function asTime(value){
+    if(typeof value === 'number' && Number.isFinite(value)) return value;
+    if(value && typeof value === 'object' && value.year) return Date.UTC(value.year, value.month - 1, value.day) / 1000;
+    return null;
+  }
+  function timeToX(time){
+    if(!chart) return null;
+    const direct = chart.timeScale().timeToCoordinate(time);
+    if(direct != null) return direct;
+    const range = chart.timeScale().getVisibleRange();
+    if(!range) return null;
+    const x1 = chart.timeScale().timeToCoordinate(range.from);
+    const x2 = chart.timeScale().timeToCoordinate(range.to);
+    const t1 = asTime(range.from), t2 = asTime(range.to);
+    if(x1 == null || x2 == null || t1 == null || t2 == null || t1 === t2) return null;
+    return x1 + (x2 - x1) * (time - t1) / (t2 - t1);
+  }
+  function xToTime(x){
+    if(!chart) return null;
+    const direct = asTime(chart.timeScale().coordinateToTime(x));
+    if(direct != null) return direct;
+    const range = chart.timeScale().getVisibleRange();
+    if(!range) return null;
+    const x1 = chart.timeScale().timeToCoordinate(range.from);
+    const x2 = chart.timeScale().timeToCoordinate(range.to);
+    const t1 = asTime(range.from), t2 = asTime(range.to);
+    if(x1 == null || x2 == null || t1 == null || t2 == null || x1 === x2) return null;
+    return t1 + (t2 - t1) * (x - x1) / (x2 - x1);
+  }
+  function priceToY(price){
+    if(!candleSeries) return null;
+    const y = candleSeries.priceToCoordinate(price);
+    return y == null ? null : y;
+  }
+  function yToPrice(y){
+    if(!candleSeries) return null;
+    const price = candleSeries.coordinateToPrice(y);
+    return price == null ? null : price;
+  }
+  function toXY(pt){
+    const x = timeToX(pt.time);
+    const y = priceToY(pt.price);
+    if(x == null || y == null) return null;
+    return { x, y };
+  }
+  function nearestCandle(time){
+    let best = null, dist = Infinity;
+    candles.forEach(bar => {
+      const d = Math.abs(bar.time - time);
+      if(d < dist){ dist = d; best = bar; }
+    });
+    return best;
+  }
+  function snapPoint(pt){
+    if(!magnetOn || !pt) return pt;
+    const bar = nearestCandle(pt.time);
+    if(!bar) return pt;
+    let price = bar.close, best = Math.abs(price - pt.price);
+    [bar.open, bar.high, bar.low, bar.close].forEach(value => {
+      const d = Math.abs(value - pt.price);
+      if(d < best){ best = d; price = value; }
+    });
+    return { time: bar.time, price };
+  }
+  function dataFrom(loc){
+    const time = xToTime(loc.x);
+    const price = yToPrice(loc.y);
+    if(time == null || price == null) return null;
+    return snapPoint({ time, price });
+  }
+  function localDrawPoint(event){
+    const rect = drawCanvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+  function clonePoints(list){ return list.map(pt => ({ time: pt.time, price: pt.price })); }
+  function updateDrawPointer(){
+    if(!drawCanvas) return;
+    if(drawTool === 'cross'){
+      drawCanvas.style.pointerEvents = 'none';
+      drawCanvas.style.cursor = 'crosshair';
+      return;
+    }
+    drawCanvas.style.pointerEvents = 'auto';
+    drawCanvas.style.cursor = drawTool === 'cursor' ? 'default' : 'crosshair';
+  }
+  function noteDrawHover(){}
+  function distSeg(px, py, ax, ay, bx, by, ray){
+    const dx = bx - ax, dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+    const maxT = ray ? Infinity : 1;
+    t = Math.max(0, Math.min(maxT, t));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+  function drawPointsXY(item){
+    return item.points.map(toXY);
+  }
+  function hitDraw(x, y){
+    if(drawingsHidden) return null;
+    for(let i = drawings.length - 1; i >= 0; i--){
+      const item = drawings[i];
+      const pts = drawPointsXY(item);
+      if(pts.some(pt => !pt)) continue;
+      if(selectedDrawId === item.id && !drawingsLocked){
+        for(let p = 0; p < pts.length; p++){
+          if(Math.hypot(x - pts[p].x, y - pts[p].y) <= 8) return { id: item.id, handle: p };
+        }
+      }
+      let near = false;
+      if(item.type === 'hline' && pts[0]) near = Math.abs(y - pts[0].y) <= 6;
+      else if(item.type === 'vline' && pts[0]) near = Math.abs(x - pts[0].x) <= 6;
+      else if((item.type === 'rect' || item.type === 'measure' || item.type === 'pos') && pts.length > 1){
+        const left = Math.min(pts[0].x, pts[1].x), right = Math.max(pts[0].x, pts[1].x);
+        const top = Math.min(pts[0].y, pts[1].y), bottom = Math.max(pts[0].y, pts[1].y);
+        near = x >= left - 6 && x <= right + 6 && y >= top - 6 && y <= bottom + 6 && (x <= left + 6 || x >= right - 6 || y <= top + 6 || y >= bottom - 6 || (right - left) * (bottom - top) < 1600);
+      } else if(item.type === 'ellipse' && pts.length > 1){
+        const rx = Math.max(4, Math.abs(pts[1].x - pts[0].x) / 2), ry = Math.max(4, Math.abs(pts[1].y - pts[0].y) / 2);
+        const cx = (pts[0].x + pts[1].x) / 2, cy = (pts[0].y + pts[1].y) / 2;
+        near = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.15;
+      } else if(item.type === 'text' || item.type === 'icon') near = Math.hypot(x - pts[0].x, y - pts[0].y) <= 16;
+      else if(item.type === 'fib' && pts.length > 1 && item.points.length > 1){
+        const box = paneBox();
+        FIB_LEVELS.forEach(level => {
+          const price = item.points[0].price + (item.points[1].price - item.points[0].price) * level;
+          const yy = priceToY(price);
+          if(yy != null && Math.abs(y - yy) <= 6 && x >= Math.min(pts[0].x, pts[1].x) - 4 && x <= box.w) near = true;
+        });
+      } else if(item.type === 'ray' && pts.length > 1) near = distSeg(x, y, pts[0].x, pts[0].y, pts[1].x, pts[1].y, true) <= 6;
+      else {
+        for(let p = 1; p < pts.length; p++) if(distSeg(x, y, pts[p - 1].x, pts[p - 1].y, pts[p].x, pts[p].y, false) <= 6) near = true;
+      }
+      if(near) return { id: item.id, handle: null };
+    }
+    return null;
+  }
+  function rayEnd(a, b, w, h){
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if(Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return b;
+    const ts = [];
+    if(dx){ ts.push(-a.x / dx, (w - a.x) / dx); }
+    if(dy){ ts.push(-a.y / dy, (h - a.y) / dy); }
+    let best = null, bestT = Infinity;
+    ts.forEach(t => {
+      if(t < 1) return;
+      const x = a.x + dx * t, y = a.y + dy * t;
+      if(x >= -2 && x <= w + 2 && y >= -2 && y <= h + 2 && t < bestT){ bestT = t; best = { x, y }; }
+    });
+    return best || b;
+  }
+  function strokeHandle(ctx, pt){
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#2962ff';
+    ctx.stroke();
+  }
+  function drawOne(ctx, item, preview){
+    const box = paneBox();
+    const raw = item.points.map(pt => ({ time: pt.time, price: pt.price }));
+    if(item.preview) raw.push(item.preview);
+    const pts = raw.map(toXY);
+    if(pts.some(pt => !pt)) return;
+    if(['ray','rect','measure','ellipse','fib','pos'].indexOf(item.type) >= 0 && pts.length < 2) return;
+    ctx.save();
+    ctx.lineWidth = item.id && item.id === selectedDrawId ? 2.4 : 1.6;
+    ctx.strokeStyle = item.color || '#2962ff';
+    ctx.fillStyle = item.color || '#2962ff';
+    ctx.font = '11px Inter, sans-serif';
+    if(item.type === 'hline'){
+      ctx.beginPath(); ctx.moveTo(0, pts[0].y); ctx.lineTo(box.w, pts[0].y); ctx.stroke();
+    } else if(item.type === 'vline'){
+      ctx.beginPath(); ctx.moveTo(pts[0].x, 0); ctx.lineTo(pts[0].x, box.h); ctx.stroke();
+    } else if(item.type === 'ray' && pts.length > 1){
+      const end = rayEnd(pts[0], pts[1], box.w, box.h);
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(end.x, end.y); ctx.stroke();
+    } else if(item.type === 'rect' || item.type === 'measure'){
+      const x = Math.min(pts[0].x, pts[1].x), y = Math.min(pts[0].y, pts[1].y);
+      const w = Math.abs(pts[1].x - pts[0].x), h = Math.abs(pts[1].y - pts[0].y);
+      ctx.globalAlpha = item.type === 'measure' ? 0.12 : 0.08;
+      ctx.fillRect(x, y, w, h);
+      ctx.globalAlpha = 1;
+      ctx.strokeRect(x, y, w, h);
+      if(item.type === 'measure'){
+        const a = raw[0], b = raw[1];
+        const diff = b.price - a.price;
+        const pct = a.price ? diff / a.price * 100 : 0;
+        const bars = candles.filter(bar => bar.time >= Math.min(a.time, b.time) && bar.time <= Math.max(a.time, b.time)).length;
+        const label = (diff >= 0 ? '+' : '') + diff.toFixed(2) + '  ' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%  ' + bars + '根';
+        ctx.fillStyle = '#131722';
+        ctx.fillText(label, x + 6, y + 14);
+      }
+    } else if(item.type === 'ellipse'){
+      const rx = Math.abs(pts[1].x - pts[0].x) / 2, ry = Math.abs(pts[1].y - pts[0].y) / 2;
+      ctx.beginPath();
+      ctx.ellipse((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2, Math.max(rx, 1), Math.max(ry, 1), 0, 0, Math.PI * 2);
+      ctx.globalAlpha = 0.08; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
+    } else if(item.type === 'fib' && raw.length > 1){
+      const x0 = Math.min(pts[0].x, pts[1].x);
+      FIB_LEVELS.forEach(level => {
+        const price = raw[0].price + (raw[1].price - raw[0].price) * level;
+        const y = priceToY(price);
+        if(y == null) return;
+        ctx.strokeStyle = level === 0.5 ? '#089981' : level === 0.618 ? '#f23645' : '#2962ff';
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(box.w, y); ctx.stroke();
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fillText(level.toFixed(3) + '  ' + price.toFixed(2), x0 + 4, y - 3);
+      });
+    } else if(item.type === 'pos' && raw.length > 1){
+      const entry = raw[0].price, stop = raw[1].price;
+      const target = entry + (entry - stop);
+      [stop, entry, target].forEach((price, index) => {
+        const y = priceToY(price);
+        if(y == null) return;
+        ctx.strokeStyle = index === 1 ? '#131722' : index === 0 ? '#f23645' : '#089981';
+        ctx.beginPath(); ctx.moveTo(Math.min(pts[0].x, pts[1].x), y); ctx.lineTo(box.w, y); ctx.stroke();
+      });
+      ctx.fillStyle = '#131722';
+      ctx.fillText('目標 ' + target.toFixed(2), Math.min(pts[0].x, pts[1].x) + 4, (priceToY(target) || 0) - 3);
+    } else if(item.type === 'text'){
+      ctx.font = '14px Noto Sans TC, sans-serif';
+      ctx.fillStyle = '#131722';
+      ctx.fillText(item.text || '文字', pts[0].x, pts[0].y);
+    } else if(item.type === 'icon'){
+      ctx.font = '18px sans-serif';
+      ctx.fillText(item.mark || '▲', pts[0].x - 8, pts[0].y + 6);
+    } else {
+      ctx.beginPath();
+      pts.forEach((pt, index) => index ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
+      ctx.stroke();
+    }
+    if(!preview && item.id === selectedDrawId && !drawingsLocked) pts.forEach(pt => strokeHandle(ctx, pt));
+    ctx.restore();
+  }
+  function redrawDrawings(){
+    if(!drawCanvas || !chart) return;
+    const ctx = drawCanvas.getContext('2d');
+    const box = paneBox();
+    ctx.clearRect(0, 0, box.w, box.h);
+    drawCanvas.dataset.count = String(drawings.length);
+    drawCanvas.dataset.tool = drawTool;
+    if(drawingsHidden) return;
+    drawings.forEach(item => drawOne(ctx, item, false));
+    if(drawPending && drawPending.points.length){
+      const preview = { type: drawPending.type, points: drawPending.points.slice(), preview: drawPending.preview, color:'#2962ff' };
+      if(preview.preview && preview.points.length && preview.preview === preview.points[preview.points.length - 1]) preview.preview = null;
+      drawOne(ctx, preview, true);
+    }
+  }
+  function syncDrawUi(){
+    document.querySelectorAll('[data-draw]').forEach(btn => {
+      const id = btn.dataset.draw;
+      const toggleOn = (id === 'magnet' && magnetOn) || (id === 'stay' && stayDraw) || (id === 'lock' && drawingsLocked) || (id === 'hide' && drawingsHidden);
+      btn.classList.toggle('active', id === drawTool);
+      btn.classList.toggle('on', toggleOn);
+      if(id === 'del') btn.disabled = !selectedDrawId;
+    });
+    const pen = $('mkt-float-draw');
+    if(pen) pen.classList.toggle('active', drawTool !== 'cursor' && drawTool !== 'cross');
+    updateDrawPointer(false);
+  }
+  function setDrawTool(id){
+    if(id === 'magnet'){ magnetOn = !magnetOn; syncDrawUi(); return; }
+    if(id === 'stay'){ stayDraw = !stayDraw; syncDrawUi(); return; }
+    if(id === 'lock'){ drawingsLocked = !drawingsLocked; syncDrawUi(); redrawDrawings(); return; }
+    if(id === 'hide'){ drawingsHidden = !drawingsHidden; syncDrawUi(); redrawDrawings(); return; }
+    if(id === 'del'){ deleteSelectedDrawing(); return; }
+    if(id === 'delall'){ drawings = []; selectedDrawId = null; saveDrawings(); redrawDrawings(); syncDrawUi(); return; }
+    drawTool = id;
+    drawPending = null;
+    syncDrawUi();
+  }
+  function deleteSelectedDrawing(){
+    if(!selectedDrawId) return;
+    drawings = drawings.filter(item => item.id !== selectedDrawId);
+    selectedDrawId = null;
+    saveDrawings();
+    syncDrawUi();
+    redrawDrawings();
+  }
+  function cancelDrawing(){
+    drawPending = null;
+    drawDrag = null;
+    selectedDrawId = null;
+    drawTool = 'cursor';
+    syncDrawUi();
+    redrawDrawings();
+  }
+  function closeDrawSheet(){ const sheet = $('mkt-draw-sheet'); if(sheet) sheet.hidden = true; }
+  function toggleDrawSheet(){ const sheet = $('mkt-draw-sheet'); if(sheet) sheet.hidden = !sheet.hidden; }
+  function commitDrawing(){
+    const item = drawPending;
+    drawPending = null;
+    if(!item || !item.points.length){ redrawDrawings(); return; }
+    if(item.type === 'zoom'){
+      const a = item.points[0], b = item.points[1] || item.preview;
+      if(a && b && chart) chart.timeScale().setVisibleRange({ from: Math.min(a.time, b.time), to: Math.max(a.time, b.time) });
+    } else if(item.type === 'text'){
+      openTextEditor(item.points[0], '', text => {
+        if(!text) return;
+        drawings.push({ id: uidDraw(), type:'text', points: item.points.slice(), text });
+        saveDrawings();
+        if(!stayDraw) drawTool = 'cursor';
+        syncDrawUi();
+        redrawDrawings();
+      });
+      return;
+    } else if((DRAW_NEED[item.type] || 1) <= item.points.length){
+      const drawing = { id: uidDraw(), type: item.type, points: item.points.slice() };
+      if(item.type === 'icon'){
+        const marks = ['▲','▼','●','★'];
+        drawing.mark = marks[drawings.filter(entry => entry.type === 'icon').length % marks.length];
+      }
+      drawings.push(drawing);
+      selectedDrawId = drawing.id;
+      saveDrawings();
+    }
+    if(!stayDraw) drawTool = 'cursor';
+    syncDrawUi();
+    redrawDrawings();
+  }
+  function openTextEditor(pt, initial, onDone){
+    const host = $('mkt-canvas');
+    const input = document.createElement('input');
+    input.className = 'mkt-text-input';
+    input.value = initial || '';
+    const xy = toXY(pt) || { x: 12, y: 12 };
+    input.style.left = xy.x + 'px';
+    input.style.top = Math.max(0, xy.y - 16) + 'px';
+    host.appendChild(input);
+    input.focus();
+    let finished = false;
+    const finish = () => {
+      if(finished) return;
+      finished = true;
+      const text = input.value.trim();
+      input.remove();
+      onDone(text);
+    };
+    input.addEventListener('keydown', event => {
+      event.stopPropagation();
+      if(event.key === 'Enter') finish();
+      if(event.key === 'Escape'){ input.value = ''; finish(); }
+    });
+    input.addEventListener('blur', finish);
+  }
+  function applyDrawDrag(loc){
+    const item = drawings.find(entry => entry.id === drawDrag.id);
+    const now = dataFrom(loc);
+    if(!item || !now) return;
+    if(drawDrag.mode === 'handle'){
+      item.points = drawDrag.orig.map((pt, index) => index === drawDrag.handle ? now : { time: pt.time, price: pt.price });
+      return;
+    }
+    const dt = now.time - drawDrag.start.time;
+    const dp = now.price - drawDrag.start.price;
+    item.points = drawDrag.orig.map(pt => ({
+      time: item.type === 'hline' ? pt.time : pt.time + dt,
+      price: item.type === 'vline' ? pt.price : pt.price + dp
+    }));
+  }
+  function onDrawDown(event){
+    if(!drawCanvas) return;
+    event.preventDefault();
+    const loc = localDrawPoint(event);
+    drawDown = loc;
+    drawMoved = false;
+    if(drawTool === 'cursor'){
+      const hit = hitDraw(loc.x, loc.y);
+      if(!hit){
+        selectedDrawId = null;
+        const range = chart && chart.timeScale().getVisibleLogicalRange();
+        if(range) drawDrag = { mode:'pan', startX: loc.x, range };
+        try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+        syncDrawUi();
+        redrawDrawings();
+        return;
+      }
+      const item = drawings.find(entry => entry.id === hit.id);
+      if(hit.handle == null && selectedDrawId === hit.id && item && item.type === 'text'){
+        openTextEditor(item.points[0], item.text || '', text => { if(text){ item.text = text; saveDrawings(); redrawDrawings(); } });
+        return;
+      }
+      selectedDrawId = hit.id;
+      if(!drawingsLocked && item){
+        const start = dataFrom(loc) || item.points[0];
+        drawDrag = { id: item.id, mode: hit.handle == null ? 'move' : 'handle', handle: hit.handle, start, orig: clonePoints(item.points) };
+        try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+      }
+      syncDrawUi();
+      redrawDrawings();
+      return;
+    }
+    if(drawTool === 'cross') return;
+    const pt = dataFrom(loc);
+    if(!pt) return;
+    if(drawTool === 'brush') drawPending = { type:'brush', points:[pt] };
+    else if(drawPending && drawPending.type === drawTool && (DRAW_NEED[drawTool] || 1) > 2){
+      drawPending.points.push(pt);
+      if(drawPending.points.length >= DRAW_NEED[drawTool]) commitDrawing();
+    } else if(drawPending && drawPending.type === drawTool && DRAW_NEED[drawTool] === 2 && drawPending.points.length === 1){
+      drawPending.points.push(pt);
+      commitDrawing();
+    } else drawPending = { type: drawTool, points:[pt], preview: pt };
+    try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+    redrawDrawings();
+  }
+  function onDrawMove(event){
+    if(!drawDown && !drawDrag && !drawPending) return;
+    const loc = localDrawPoint(event);
+    if(drawDown && Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > 5) drawMoved = true;
+    if(drawDrag && drawDrag.mode === 'pan' && drawDrag.range && chart){
+      let spacing = 8;
+      try { spacing = chart.timeScale().options().barSpacing || 8; } catch(_){}
+      const bars = (loc.x - drawDrag.startX) / spacing;
+      chart.timeScale().setVisibleLogicalRange({ from: drawDrag.range.from - bars, to: drawDrag.range.to - bars });
+      return;
+    }
+    if(drawDrag && !drawingsLocked){ applyDrawDrag(loc); redrawDrawings(); return; }
+    if(!drawPending) return;
+    const pt = dataFrom(loc);
+    if(!pt) return;
+    if(drawPending.type === 'brush'){
+      const last = drawPending.points[drawPending.points.length - 1];
+      const a = toXY(last), b = toXY(pt);
+      if(a && b && Math.hypot(a.x - b.x, a.y - b.y) >= 3 && drawPending.points.length < 500) drawPending.points.push(pt);
+    } else if((DRAW_NEED[drawPending.type] || 1) >= 2 && drawPending.points.length === 1) drawPending.preview = pt;
+    redrawDrawings();
+  }
+  function onDrawUp(event){
+    const loc = localDrawPoint(event);
+    if(drawDrag){
+      const panning = drawDrag.mode === 'pan';
+      drawDrag = null;
+      if(!panning) saveDrawings();
+      redrawDrawings();
+      drawDown = null;
+      return;
+    }
+    if(drawPending && drawPending.type === 'brush'){
+      if(drawPending.points.length > 1){
+        const item = { id: uidDraw(), type:'brush', points: drawPending.points.slice() };
+        drawings.push(item);
+        selectedDrawId = item.id;
+        saveDrawings();
+        if(!stayDraw) drawTool = 'cursor';
+        syncDrawUi();
+      }
+      drawPending = null;
+    } else if(drawPending && DRAW_NEED[drawPending.type] === 2 && drawPending.points.length === 1 && drawMoved){
+      const pt = dataFrom(loc);
+      if(pt) drawPending.points.push(pt);
+      commitDrawing();
+    } else if(drawPending && DRAW_NEED[drawPending.type] === 1 && drawPending.type !== 'text'){
+      commitDrawing();
+    } else if(drawPending && drawPending.type === 'text') commitDrawing();
+    drawDown = null;
+    redrawDrawings();
+  }
+  function renderDrawTools(){
+    const specs = drawSpecs();
+    ['mkt-tools', 'mkt-draw-sheet'].forEach(id => {
+      const root = $(id);
+      if(!root || root.dataset.ready) return;
+      root.dataset.ready = '1';
+      specs.forEach(spec => {
+        if(spec.sep){ const sep = document.createElement('div'); sep.className = 'mkt-tool-sep'; root.appendChild(sep); return; }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mkt-tool';
+        btn.dataset.draw = spec.id;
+        btn.title = spec.label;
+        btn.setAttribute('aria-label', spec.label);
+        btn.innerHTML = spec.icon;
+        btn.addEventListener('click', () => { setDrawTool(spec.id); if(!spec.toggle && !spec.action) closeDrawSheet(); });
+        root.appendChild(btn);
+      });
+    });
+    syncDrawUi();
+  }
+  function initDrawLayer(){
+    const host = $('mkt-chart');
+    if(!host || drawCanvas) return;
+    drawCanvas = document.createElement('canvas');
+    drawCanvas.id = 'mkt-draw-layer';
+    host.appendChild(drawCanvas);
+    drawCanvas.addEventListener('pointerdown', onDrawDown);
+    drawCanvas.addEventListener('pointermove', onDrawMove);
+    drawCanvas.addEventListener('pointerup', onDrawUp);
+    drawCanvas.addEventListener('pointercancel', onDrawUp);
+    drawCanvas.addEventListener('wheel', event => {
+      if(!chart) return;
+      event.preventDefault();
+      const range = chart.timeScale().getVisibleLogicalRange();
+      if(!range) return;
+      const scale = event.deltaY > 0 ? 1.15 : 0.87;
+      const center = (range.from + range.to) / 2;
+      const half = (range.to - range.from) / 2 * scale;
+      chart.timeScale().setVisibleLogicalRange({ from: center - half, to: center + half });
+    }, { passive:false });
+    resizeDrawLayer();
+    updateDrawPointer(false);
+  }
+
   function chartOptions(){
     const c = colors();
     const LC = window.LightweightCharts;
@@ -7052,7 +7755,7 @@ window.addEventListener('resize', () => {
         horzLines: { color:c.grid }
       },
       rightPriceScale: { borderColor:c.border },
-      timeScale: { borderColor:c.border, timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false },
+      timeScale: { borderColor:c.border, timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false, rightOffset:8 },
       crosshair: { mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0 },
       localization: { timeFormatter: formatTime },
       handleScroll: true,
@@ -7067,6 +7770,7 @@ window.addEventListener('resize', () => {
     const height = Math.floor(el.clientHeight);
     if(width < 20 || height < 20) return;
     chart.applyOptions({ width, height });
+    resizeDrawLayer();
   }
   function applyTheme(){
     if(!chart) return;
@@ -7087,9 +7791,10 @@ window.addEventListener('resize', () => {
         color: bar.close >= bar.open ? c.volUp : c.volDown
       })));
     }
-    [20, 50].forEach(period => {
-      if(maSeries[period]) maSeries[period].applyOptions({ color: period === 20 ? c.ma20 : c.ma50, visible: !!maOn[period], priceFormat: priceFormat() });
+    maLines.forEach((line, index) => {
+      if(maSeries[index]) maSeries[index].applyOptions({ color: maColor(index), visible: !!line.on, priceFormat: priceFormat() });
     });
+    if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn, color: c.rsi });
   }
   function paint(){
     const c = colors();
@@ -7100,27 +7805,34 @@ window.addEventListener('resize', () => {
       value: bar.vol,
       color: bar.close >= bar.open ? c.volUp : c.volDown
     })));
-    [20, 50].forEach(period => {
-      const data = [];
-      for(let i = period - 1; i < candles.length; i++) data.push({ time:candles[i].time, value:maValue(i, period) });
-      maSeries[period].applyOptions({ visible: !!maOn[period], priceFormat: priceFormat(), color: period === 20 ? c.ma20 : c.ma50 });
-      maSeries[period].setData(data);
+    maLines.forEach((line, index) => {
+      maSeries[index].applyOptions({ visible: !!line.on, priceFormat: priceFormat(), color: maColor(index) });
+      maSeries[index].setData(maData(line.period));
     });
+    if(rsiSeries){
+      rsiSeries.applyOptions({ visible: rsiOn });
+      rsiSeries.setData(rsiData(14));
+    }
     chart.timeScale().applyOptions({ timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false });
     candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom:0.28 } });
     chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.75, bottom:0 }, visible:false });
     chart.timeScale().fitContent();
+    const logical = chart.timeScale().getVisibleLogicalRange();
+    if(logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 2, to: logical.to + 4 });
+    redrawDrawings();
   }
   function onCrosshair(param){
     const point = param && param.seriesData && param.seriesData.get ? param.seriesData.get(candleSeries) : null;
     if(!param || param.time == null || !point || point.open == null){
       hovering = false;
+      noteDrawHover(null);
       if(candles.length) renderQuote(candles[candles.length - 1], false);
       return;
     }
     hovering = true;
     const found = candles.find(bar => bar.time === param.time);
     renderQuote(found || { time:param.time, open:point.open, high:point.high, low:point.low, close:point.close, vol:0 }, true);
+    noteDrawHover(param.point);
   }
   function ensureChart(){
     if(chart) return;
@@ -7140,11 +7852,29 @@ window.addEventListener('resize', () => {
       priceLineVisible: false,
       lastValueVisible: false
     });
-    maSeries[20] = chart.addSeries(LC.LineSeries, { color:c.ma20, lineWidth:2, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible:!!maOn[20], priceFormat:priceFormat() });
-    maSeries[50] = chart.addSeries(LC.LineSeries, { color:c.ma50, lineWidth:2, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible:!!maOn[50], priceFormat:priceFormat() });
+    maLines.forEach((line, index) => {
+      maSeries[index] = chart.addSeries(LC.LineSeries, { color:maColor(index), lineWidth:2, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible:!!line.on, priceFormat:priceFormat() });
+    });
+    if(chart.panes().length < 2) chart.addPane();
+    rsiSeries = chart.addSeries(LC.LineSeries, {
+      color: c.rsi,
+      lineWidth: 2,
+      priceLineVisible: false,
+      lastValueVisible: true,
+      priceFormat: { type:'price', precision:2, minMove:0.01 },
+      autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
+      visible: rsiOn
+    }, 1);
+    rsiSeries.createPriceLine({ price: 70, color: '#b2b5be', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
+    rsiSeries.createPriceLine({ price: 30, color: '#b2b5be', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
+    const panes = chart.panes();
+    if(panes[0] && panes[0].setStretchFactor) panes[0].setStretchFactor(3);
+    if(panes[1] && panes[1].setStretchFactor) panes[1].setStretchFactor(1);
     candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom:0.26 } });
     chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.78, bottom:0 }, visible:false });
     chart.subscribeCrosshairMove(onCrosshair);
+    chart.timeScale().subscribeVisibleLogicalRangeChange(() => redrawDrawings());
+    initDrawLayer();
     if(window.ResizeObserver){
       resizeObserver = new ResizeObserver(() => resizeChart());
       resizeObserver.observe(el);
@@ -7226,11 +7956,16 @@ window.addEventListener('resize', () => {
     const c = colors();
     candleSeries.update({ time:bar.time, open:bar.open, high:bar.high, low:bar.low, close:bar.close });
     volumeSeries.update({ time:bar.time, value:bar.vol, color:bar.close >= bar.open ? c.volUp : c.volDown });
-    [20, 50].forEach(period => {
-      const value = maValue(candles.length - 1, period);
-      if(value != null && maSeries[period]) maSeries[period].update({ time:bar.time, value });
+    maLines.forEach((line, index) => {
+      const value = maValue(candles.length - 1, line.period);
+      if(value != null && maSeries[index]) maSeries[index].update({ time:bar.time, value });
     });
+    if(rsiSeries){
+      const points = rsiData(14);
+      if(points.length) rsiSeries.update(points[points.length - 1]);
+    }
     if(!hovering) renderQuote(candles[candles.length - 1], false);
+    redrawDrawings();
   }
   async function fetchCandles(instId, bar){
     const pages = bar === '1W' ? 1 : 2;
@@ -7312,10 +8047,22 @@ window.addEventListener('resize', () => {
     $('mkt-tf-btn')?.addEventListener('click', () => openMenu('tf'));
     $('mkt-float-tf')?.addEventListener('click', () => openMenu('tf'));
     $('mkt-float-ind')?.addEventListener('click', () => openMenu('ind'));
+    $('mkt-ind-btn')?.addEventListener('click', () => openMenu('ind'));
     $('mkt-float-more')?.addEventListener('click', () => openMenu('more'));
+    $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
     document.addEventListener('click', (event) => {
-      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-float-more')) closeMenu();
+      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-float-more')) closeMenu();
+      if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
     });
+    document.addEventListener('keydown', (event) => {
+      if(curView !== 'charts') return;
+      const tag = event.target && event.target.tagName;
+      if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if((event.key === 'Delete' || event.key === 'Backspace') && selectedDrawId){ deleteSelectedDrawing(); event.preventDefault(); }
+      if(event.key === 'Escape'){ cancelDrawing(); }
+    });
+    renderDrawTools();
+    loadStoredDrawings();
     window.addEventListener('resize', () => { if(curView === 'charts'){ applyScreen(); if(!isPhone()) bootChart(); } });
     renderChrome();
   }
