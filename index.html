@@ -1583,7 +1583,7 @@ table{border-collapse:collapse;width:100%}
   function mergeChartDrawingsBidirectional(cloudMap){
     const cloud = cloudMap && typeof cloudMap === 'object' ? cloudMap : {};
     const symbols = new Set([...Object.keys(cloud), ...localChartDrawSymbols()]);
-  const uploads = [];
+    const uploads = [];
     symbols.forEach(symbolId => {
       const remoteEntry = cloud[symbolId];
       const remoteItems = remoteEntry && Array.isArray(remoteEntry.items) ? remoteEntry.items : null;
@@ -1850,7 +1850,7 @@ table{border-collapse:collapse;width:100%}
   // ── logout ─────────────────────────────────────────────────────
   window._fbLogout = async function(){
     await window._fbSaveUserData();
-  await _chartDrawSaveTask;
+    await _chartDrawSaveTask;
     stopChartDrawingsListener();
     window._pubUserAuthFlow = false;
     _pubSplashDone = false;
@@ -7023,16 +7023,42 @@ window.addEventListener('resize', () => {
       if(!watchlistIds.length) watchlistIds = DEFAULT_WATCHLIST.slice();
     }
   } catch(_){}
-  const DEFAULT_CANDLE_COLORS = { up:'#ffffff', down:'#131722', upBorder:'#131722', downBorder:'#131722', wick:'#131722' };
-  let candleColors = Object.assign({}, DEFAULT_CANDLE_COLORS);
-  try {
-    const savedColors = JSON.parse(localStorage.getItem('bs_mkt_candle_colors') || 'null');
-    if(savedColors && typeof savedColors === 'object'){
-      Object.keys(DEFAULT_CANDLE_COLORS).forEach(key => {
-        if(typeof savedColors[key] === 'string' && /^#[0-9a-fA-F]{6}$/.test(savedColors[key])) candleColors[key] = savedColors[key];
-      });
+  const THEME_CANDLE_COLORS = { up:'#089981', down:'#f23645', upBorder:'#089981', downBorder:'#f23645', wick:'#089981' };
+  const LEGACY_CANDLE_COLORS = { up:'#ffffff', down:'#131722', upBorder:'#131722', downBorder:'#131722', wick:'#131722' };
+  const CANDLE_CUSTOM_KEY = 'bs_mkt_candle_colors_custom';
+  let candleColors = Object.assign({}, THEME_CANDLE_COLORS);
+  function candlePaletteEqual(a, b){
+    if(!a || !b) return false;
+    return ['up','down','upBorder','downBorder','wick'].every(key => String(a[key] || '').toLowerCase() === String(b[key] || '').toLowerCase());
+  }
+  function candleColorsAreUserCustom(){
+    try {
+      if(localStorage.getItem(CANDLE_CUSTOM_KEY) === '1') return true;
+      const saved = JSON.parse(localStorage.getItem('bs_mkt_candle_colors') || 'null');
+      if(!saved || typeof saved !== 'object') return false;
+      if(candlePaletteEqual(saved, LEGACY_CANDLE_COLORS)) return false;
+      if(candlePaletteEqual(saved, THEME_CANDLE_COLORS)) return false;
+      return true;
+    } catch(_){ return false; }
+  }
+  function loadCandleColors(){
+    if(candleColorsAreUserCustom()){
+      try {
+        const savedColors = JSON.parse(localStorage.getItem('bs_mkt_candle_colors') || 'null');
+        if(savedColors && typeof savedColors === 'object'){
+          Object.keys(THEME_CANDLE_COLORS).forEach(key => {
+            if(typeof savedColors[key] === 'string' && /^#[0-9a-fA-F]{6}$/.test(savedColors[key])) candleColors[key] = savedColors[key];
+          });
+        }
+      } catch(_){}
+      return;
     }
-  } catch(_){}
+    Object.assign(candleColors, THEME_CANDLE_COLORS);
+  }
+  function markCandleColorsCustom(){
+    try { localStorage.setItem(CANDLE_CUSTOM_KEY, '1'); } catch(_){}
+  }
+  loadCandleColors();
   function catalogSymbol(id){ return SYMBOL_CATALOG.find(s => s.id === id); }
   function listedSymbols(){ return watchlistIds.map(id => catalogSymbol(id)).filter(Boolean); }
   function saveWatchlist(){
@@ -7083,9 +7109,18 @@ window.addEventListener('resize', () => {
 
   function currentSymbol(){ return catalogSymbol(symbolId) || catalogSymbol(watchlistIds[0]) || SYMBOL_CATALOG[0]; }
   function currentBar(){ return BARS.find(b => b.bar === barId) || BARS[2]; }
+  function chartUiTheme(){
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    return theme === 'light' ? 'light' : 'dark';
+  }
   function colors(){
+    const ui = chartUiTheme();
+    const darkChart = ui !== 'light';
     return {
-      bg:'#ffffff', text:'#787b86', grid:'#f0f3fa', border:'#e0e3eb',
+      bg: darkChart ? '#000000' : '#ffffff',
+      text:'#787b86',
+      grid: darkChart ? '#1e222d' : '#f0f3fa',
+      border: darkChart ? '#2a2e39' : '#e0e3eb',
       up:candleColors.up, down:candleColors.down,
       upBorder:candleColors.upBorder, downBorder:candleColors.downBorder, wick:candleColors.wick,
       ma20:indStyles.ma[0].color, ma50:indStyles.ma[1].color, ma2:indStyles.ma[2].color, rsi:indStyles.rsi.color
@@ -7383,7 +7418,7 @@ window.addEventListener('resize', () => {
         const input = document.createElement('input');
         input.type = 'color';
         input.value = candleColors[pair.key];
-        input.addEventListener('input', () => { candleColors[pair.key] = input.value; applyCandleColors(); });
+        input.addEventListener('input', () => { markCandleColorsCustom(); candleColors[pair.key] = input.value; applyCandleColors(); });
         row.appendChild(label);
         row.appendChild(input);
         menu.appendChild(row);
@@ -8445,6 +8480,7 @@ window.addEventListener('resize', () => {
     positionPaneTags();
   }
   function applyTheme(){
+    if(!candleColorsAreUserCustom()) loadCandleColors();
     if(!chart) return;
     const c = colors();
     chart.applyOptions(chartOptions());
@@ -8452,7 +8488,7 @@ window.addEventListener('resize', () => {
       candleSeries.applyOptions({
         upColor:c.up, downColor:c.down, borderVisible:true,
         borderUpColor:c.upBorder, borderDownColor:c.downBorder,
-        wickUpColor:c.wick, wickDownColor:c.wick,
+        wickUpColor:c.upBorder || c.up, wickDownColor:c.downBorder || c.down,
         priceFormat: priceFormat()
       });
     }
