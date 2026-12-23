@@ -411,15 +411,16 @@ table{border-collapse:collapse;width:100%}
 .mkt-chg{font-size:13px;font-weight:600}
 .mkt-head-ohlc{display:none;width:100%;font-size:11px;color:#787b86;gap:10px;font-family:var(--num-font);font-variant-numeric:tabular-nums}
 .mkt-head-ohlc.is-show{display:flex;flex-wrap:wrap}
-.mkt-head-ind{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:2px 0 0;font-size:11px;line-height:1.45;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+.mkt-plot-legend{position:absolute;left:8px;top:6px;z-index:4;max-width:min(52%,220px);pointer-events:none}
+.mkt-plot-legend.is-collapsed .mkt-head-ind,.mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:none}
+.mkt-head-ind{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:4px 7px;font-size:11px;line-height:1.45;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.88);border-radius:6px;backdrop-filter:blur(4px)}
 .mkt-head-ind[hidden]{display:none !important}
 .mkt-ind-line{display:flex;align-items:baseline;width:100%;text-align:left;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkt-ind-line .mkt-ind-name{font-weight:600;color:#131722;flex-shrink:0}
 .mkt-ind-line span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.mkt-legend-fold{display:flex;align-items:center;justify-content:center;width:100%;border:0;background:transparent;color:#787b86;font-size:12px;line-height:1;padding:0 0 4px;cursor:pointer}
-.mkt-legend-fold::before{content:"";display:block;width:28px;height:3px;border-radius:2px;background:#e0e3eb;margin-bottom:4px}
-.mkt-head-main.is-collapsed .mkt-head-ind{display:none}
-.mkt-head-main.is-collapsed .mkt-legend-fold .mkt-fold-glyph{transform:rotate(180deg)}
+.mkt-legend-fold{display:flex;align-items:center;justify-content:center;width:100%;border:0;background:transparent;color:#787b86;font-size:12px;line-height:1;padding:2px 0 0;cursor:pointer;pointer-events:auto}
+.mkt-legend-fold::before{content:"";display:block;width:28px;height:3px;border-radius:2px;background:#e0e3eb;margin-bottom:2px}
+.mkt-plot-legend.is-collapsed .mkt-fold-glyph{transform:rotate(180deg)}
 .mkt-fold-glyph{display:inline-block;transition:transform .15s}
 .mkt-pane-tag{position:absolute;left:8px;z-index:2;pointer-events:none;font-size:11px;font-weight:600;color:#787b86;line-height:1;padding:2px 0;font-family:var(--font-ui)}
 .mkt-live{display:inline-flex;align-items:center;gap:4px}
@@ -459,6 +460,15 @@ table{border-collapse:collapse;width:100%}
 .mkt-menu button.active,.mkt-menu button:hover{background:#f0f3fa}
 .mkt-watch{display:flex;flex-direction:column;width:280px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff}
 .mkt-watch-title{padding:12px 16px 8px;font-size:13px;font-weight:700}
+.mkt-list-title{padding:14px 16px 6px;font-size:13px;font-weight:700;color:#131722}
+.mkt-row-wrap{display:flex;align-items:stretch;gap:0;border-bottom:1px solid #eceff3}
+.mkt-row-wrap .mkt-row{border-bottom:0;flex:1;min-width:0}
+.mkt-row-remove{width:44px;flex:0 0 auto;border:0;border-left:1px solid #eceff3;background:#fff;color:#787b86;font-size:18px;line-height:1;cursor:pointer}
+.mkt-row-remove:hover{color:#f23645;background:#fff6f6}
+.mkt-watch-add{margin:8px 12px 12px;padding:8px 10px;border:1px dashed #d0d4dc;border-radius:10px;background:#fafbfc;color:#131722;font-size:13px;font-weight:600;cursor:pointer;width:calc(100% - 24px)}
+.mkt-watch-add:hover{background:#f0f3fa;border-color:#2962ff;color:#2962ff}
+.mkt-color-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;font-size:12px;font-weight:600;color:#131722}
+.mkt-color-row input{width:40px;height:30px;border:1px solid #e0e3eb;border-radius:8px;padding:2px;background:#fff;cursor:pointer}
 .mkt-float{display:none}
 .mkt-up{color:#089981}.mkt-down{color:#f23645}
 .stockresearch-host{display:block;min-height:640px}
@@ -872,7 +882,7 @@ table{border-collapse:collapse;width:100%}
   #view-charts.is-chart .mkt-topbar{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:0}
   #view-charts.is-chart .mkt-head-price{flex-wrap:wrap}
   #view-charts.is-chart .mkt-last{font-size:20px}
-  #view-charts.is-chart .mkt-ind-btn{display:none}
+  #view-charts.is-chart .mkt-ind-btn,#view-charts.is-chart #mkt-style-btn{display:none}
   #view-charts.is-chart .mkt-workspace{padding-bottom:78px}
   .mkt-float{display:flex;position:absolute;left:12px;right:12px;bottom:max(10px, env(safe-area-inset-bottom));height:52px;padding:6px;align-items:center;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);z-index:6}
   .mkt-float-symbol{display:flex;align-items:center;gap:8px;min-width:0;padding:0 8px 0 4px;border:0;background:transparent;color:#131722;font-weight:700}
@@ -899,6 +909,7 @@ table{border-collapse:collapse;width:100%}
 @media (min-width: 769px){
   #view-charts.active .mkt-stage{display:flex}
   #view-charts.active .mkt-list{display:none}
+  .mkt-plot-legend{left:52px}
 }
 .bottom-nav { display: none; }
 #app-wrapper[style*="display: none"] ~ .bottom-nav,
@@ -2255,16 +2266,19 @@ table{border-collapse:collapse;width:100%}
                   <span class="mkt-live" id="mkt-live"><span class="dot"></span><span class="mkt-live-text" id="mkt-live-text">載入中</span></span>
                 </div>
                 <div class="mkt-head-ohlc" id="mkt-head-ohlc"></div>
-                <div class="mkt-head-ind" id="mkt-legend"></div>
-                <button type="button" class="mkt-legend-fold" id="mkt-legend-fold" aria-expanded="true" aria-label="收起指標列"><span class="mkt-fold-glyph" aria-hidden="true">⌃</span></button>
               </div>
               <div class="mkt-desk-tfs" id="mkt-bars" role="tablist" aria-label="Timeframes"></div>
               <button type="button" class="mkt-ind-btn" id="mkt-ind-btn">指標</button>
+              <button type="button" class="mkt-ind-btn" id="mkt-style-btn" title="K 線顏色">樣式</button>
             </header>
             <div class="mkt-workspace">
               <div class="mkt-tools" id="mkt-tools" aria-label="繪圖工具"></div>
               <div class="mkt-canvas">
                 <div class="mkt-chart" id="mkt-chart">
+                  <div class="mkt-plot-legend" id="mkt-plot-legend">
+                    <div class="mkt-head-ind" id="mkt-legend"></div>
+                    <button type="button" class="mkt-legend-fold" id="mkt-legend-fold" aria-expanded="true" aria-label="收起指標列"><span class="mkt-fold-glyph" aria-hidden="true">⌃</span></button>
+                  </div>
                   <span class="mkt-pane-tag mkt-pane-tag-rsi" id="mkt-rsi-tag" hidden>RSI</span>
                   <div class="mkt-overlay" id="mkt-overlay"></div>
                 </div>
@@ -6746,14 +6760,18 @@ window.addEventListener('resize', () => {
 // ── MARKET CHART (OKX public candles + TradingView Lightweight Charts) ──
 // Lightweight Charts™ 5.4.0, Apache-2.0. The chart keeps the TradingView attribution logo.
 (function(){
-  const SYMBOLS = [
+  const SYMBOL_CATALOG = [
     { id:'US500-USDT-SWAP', zh:'標普500', en:'S&P 500', sub:'US500-USDT-SWAP', badge:'500', color:'#f23645' },
     { id:'US100-USDT-SWAP', zh:'納指', en:'Nasdaq', sub:'US100-USDT-SWAP', badge:'100', color:'#2962ff' },
     { id:'SPY-USDT-SWAP', zh:'SPY', en:'SPY', sub:'SPY-USDT-SWAP', badge:'SPY', color:'#089981' },
     { id:'QQQ-USDT-SWAP', zh:'QQQ', en:'QQQ', sub:'QQQ-USDT-SWAP', badge:'QQQ', color:'#7b1fa2' },
     { id:'AAPL-USDT-SWAP', zh:'AAPL', en:'AAPL', sub:'AAPL-USDT-SWAP', badge:'A', color:'#131722' },
-    { id:'BTC-USDT', zh:'BTC', en:'BTC', sub:'BTC-USDT', badge:'₿', color:'#f7931a' }
+    { id:'BTC-USDT', zh:'BTC', en:'BTC', sub:'BTC-USDT', badge:'₿', color:'#f7931a' },
+    { id:'ETH-USDT', zh:'ETH', en:'ETH', sub:'ETH-USDT', badge:'Ξ', color:'#627eea' },
+    { id:'SOL-USDT-SWAP', zh:'SOL', en:'SOL', sub:'SOL-USDT-SWAP', badge:'S', color:'#14b8a6' }
   ];
+  const DEFAULT_WATCHLIST = ['US500-USDT-SWAP','US100-USDT-SWAP','SPY-USDT-SWAP','QQQ-USDT-SWAP','AAPL-USDT-SWAP','BTC-USDT'];
+  const WATCHLIST_TITLE = 'Watchlist（觀察名單）';
   const BARS = [
     { bar:'1m', channel:'candle1m', zh:'1分', en:'1m' },
     { bar:'5m', channel:'candle5m', zh:'5分', en:'5m' },
@@ -6775,7 +6793,34 @@ window.addEventListener('resize', () => {
   let barId = '1H';
   let maLines = [{ period:20, on:true }, { period:50, on:true }, { period:200, on:true }];
   let rsiOn = true;
-  try { symbolId = allowed(SYMBOLS.map(s => s.id), localStorage.getItem('bs_mkt_symbol'), symbolId); } catch(_){}
+  let watchlistIds = DEFAULT_WATCHLIST.slice();
+  try {
+    const savedList = JSON.parse(localStorage.getItem('bs_mkt_watchlist') || 'null');
+    const catalogIds = SYMBOL_CATALOG.map(s => s.id);
+    if(Array.isArray(savedList) && savedList.length){
+      watchlistIds = savedList.filter(id => catalogIds.indexOf(id) >= 0);
+      if(!watchlistIds.length) watchlistIds = DEFAULT_WATCHLIST.slice();
+    }
+  } catch(_){}
+  const DEFAULT_CANDLE_COLORS = { up:'#ffffff', down:'#131722', upBorder:'#131722', downBorder:'#131722', wick:'#131722' };
+  let candleColors = Object.assign({}, DEFAULT_CANDLE_COLORS);
+  try {
+    const savedColors = JSON.parse(localStorage.getItem('bs_mkt_candle_colors') || 'null');
+    if(savedColors && typeof savedColors === 'object'){
+      Object.keys(DEFAULT_CANDLE_COLORS).forEach(key => {
+        if(typeof savedColors[key] === 'string' && /^#[0-9a-fA-F]{6}$/.test(savedColors[key])) candleColors[key] = savedColors[key];
+      });
+    }
+  } catch(_){}
+  function catalogSymbol(id){ return SYMBOL_CATALOG.find(s => s.id === id); }
+  function listedSymbols(){ return watchlistIds.map(id => catalogSymbol(id)).filter(Boolean); }
+  function saveWatchlist(){
+    try { localStorage.setItem('bs_mkt_watchlist', JSON.stringify(watchlistIds)); } catch(_){}
+  }
+  function saveCandleColors(){
+    try { localStorage.setItem('bs_mkt_candle_colors', JSON.stringify(candleColors)); } catch(_){}
+  }
+  try { symbolId = allowed(watchlistIds, localStorage.getItem('bs_mkt_symbol'), symbolId); } catch(_){}
   try { barId = allowed(BARS.map(b => b.bar), localStorage.getItem('bs_mkt_bar'), barId); } catch(_){}
   try {
     const saved = JSON.parse(localStorage.getItem('bs_mkt_ma') || 'null');
@@ -6815,16 +6860,29 @@ window.addEventListener('resize', () => {
   let legendCollapsed = false;
   try { legendCollapsed = localStorage.getItem('bs_mkt_legend_collapsed') === '1'; } catch(_){}
 
-  function currentSymbol(){ return SYMBOLS.find(s => s.id === symbolId) || SYMBOLS[0]; }
+  function currentSymbol(){ return catalogSymbol(symbolId) || catalogSymbol(watchlistIds[0]) || SYMBOL_CATALOG[0]; }
   function currentBar(){ return BARS.find(b => b.bar === barId) || BARS[2]; }
   function colors(){
     return {
       bg:'#ffffff', text:'#787b86', grid:'#f0f3fa', border:'#e0e3eb',
-      up:'#ffffff', down:'#131722',
-      upBorder:'#131722', downBorder:'#131722', wick:'#131722',
-      volUp:'rgba(8,153,129,.45)', volDown:'rgba(242,54,69,.4)',
+      up:candleColors.up, down:candleColors.down,
+      upBorder:candleColors.upBorder, downBorder:candleColors.downBorder, wick:candleColors.wick,
+      volUp:hexVol(candleColors.up, .42),
+      volDown:hexVol(candleColors.down, .4),
       ma20:'#2962ff', ma50:'#ff9800', ma2:'#e91e63', rsi:'#7b1fa2'
     };
+  }
+  function hexVol(hex, alpha){
+    const m = /^#([0-9a-fA-F]{6})$/.exec(hex || '');
+    if(!m) return alpha > .35 ? 'rgba(242,54,69,.4)' : 'rgba(8,153,129,.45)';
+    const n = parseInt(m[1], 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+  function applyCandleColors(){
+    saveCandleColors();
+    applyTheme();
+    if(candles.length) paint();
   }
   function isPhone(){ return window.matchMedia('(max-width: 768px)').matches; }
   function digitsOf(sample){
@@ -6985,10 +7043,29 @@ window.addEventListener('resize', () => {
   function toggleLegendCollapsed(){
     legendCollapsed = !legendCollapsed;
     try { localStorage.setItem('bs_mkt_legend_collapsed', legendCollapsed ? '1' : '0'); } catch(_){}
-    const headMain = $('mkt-head-main');
-    if(headMain) headMain.classList.toggle('is-collapsed', legendCollapsed);
+    const plotLegend = $('mkt-plot-legend');
+    if(plotLegend) plotLegend.classList.toggle('is-collapsed', legendCollapsed);
     const foldBtn = $('mkt-legend-fold');
     if(foldBtn) foldBtn.setAttribute('aria-expanded', legendCollapsed ? 'false' : 'true');
+  }
+  function addToWatchlist(id){
+    if(watchlistIds.indexOf(id) >= 0) return;
+    watchlistIds.push(id);
+    saveWatchlist();
+    closeMenu();
+    renderChrome();
+    refreshQuotes();
+  }
+  function removeFromWatchlist(id){
+    if(watchlistIds.length <= 1) return;
+    watchlistIds = watchlistIds.filter(entry => entry !== id);
+    if(symbolId === id) symbolId = watchlistIds[0];
+    try { localStorage.setItem('bs_mkt_symbol', symbolId); } catch(_){}
+    saveWatchlist();
+    loadStoredDrawings();
+    renderChrome();
+    refreshQuotes();
+    if(!isPhone() || phoneChart) bootChart();
   }
   function toggleRsi(){
     rsiOn = !rsiOn;
@@ -7020,6 +7097,49 @@ window.addEventListener('resize', () => {
         btn.className = spec.bar === barId ? 'active' : '';
         btn.textContent = curLang === 'zh' ? spec.zh : spec.en;
         btn.addEventListener('click', () => selectBar(spec.bar));
+        menu.appendChild(btn);
+      });
+      return;
+    }
+    if(menuKind === 'colors'){
+      const pairs = [
+        { key:'up', label: curLang === 'zh' ? '陽線填充' : 'Up body' },
+        { key:'down', label: curLang === 'zh' ? '陰線填充' : 'Down body' },
+        { key:'upBorder', label: curLang === 'zh' ? '陽線邊框' : 'Up border' },
+        { key:'downBorder', label: curLang === 'zh' ? '陰線邊框' : 'Down border' },
+        { key:'wick', label: curLang === 'zh' ? '影線' : 'Wicks' }
+      ];
+      pairs.forEach(pair => {
+        const row = document.createElement('div');
+        row.className = 'mkt-color-row';
+        const label = document.createElement('span');
+        label.textContent = pair.label;
+        const input = document.createElement('input');
+        input.type = 'color';
+        input.value = candleColors[pair.key];
+        input.addEventListener('input', () => { candleColors[pair.key] = input.value; applyCandleColors(); });
+        row.appendChild(label);
+        row.appendChild(input);
+        menu.appendChild(row);
+      });
+      return;
+    }
+    if(menuKind === 'addsym'){
+      const available = SYMBOL_CATALOG.filter(sym => watchlistIds.indexOf(sym.id) < 0);
+      if(!available.length){
+        const empty = document.createElement('div');
+        empty.style.padding = '8px 10px';
+        empty.style.fontSize = '12px';
+        empty.style.color = '#787b86';
+        empty.textContent = curLang === 'zh' ? '已加入全部可用商品' : 'All symbols added';
+        menu.appendChild(empty);
+        return;
+      }
+      available.forEach(sym => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = (curLang === 'zh' ? sym.zh : sym.en) + ' · ' + sym.sub;
+        btn.addEventListener('click', () => addToWatchlist(sym.id));
         menu.appendChild(btn);
       });
       return;
@@ -7056,6 +7176,13 @@ window.addEventListener('resize', () => {
       menu.appendChild(rsiBtn);
       return;
     }
+    if(menuKind === 'more'){
+      const colorBtn = document.createElement('button');
+      colorBtn.type = 'button';
+      colorBtn.textContent = curLang === 'zh' ? 'K 線顏色' : 'Candle colors';
+      colorBtn.addEventListener('click', () => openMenu('colors'));
+      menu.appendChild(colorBtn);
+    }
     const note = document.createElement('div');
     note.style.padding = '8px 10px';
     note.style.fontSize = '12px';
@@ -7081,18 +7208,51 @@ window.addEventListener('resize', () => {
     btn.addEventListener('click', () => selectSymbol(sym.id, true));
     return btn;
   }
+  function watchlistRow(sym){
+    const wrap = document.createElement('div');
+    wrap.className = 'mkt-row-wrap';
+    wrap.appendChild(rowButton(sym));
+    if(watchlistIds.length > 1){
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'mkt-row-remove';
+      rm.setAttribute('aria-label', curLang === 'zh' ? '移除' : 'Remove');
+      rm.textContent = '×';
+      rm.addEventListener('click', event => { event.stopPropagation(); removeFromWatchlist(sym.id); });
+      wrap.appendChild(rm);
+    }
+    return wrap;
+  }
+  function appendWatchlistAdd(root){
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'mkt-watch-add';
+    add.textContent = curLang === 'zh' ? '+ 加入商品' : '+ Add symbol';
+    add.addEventListener('click', () => {
+      const rect = add.getBoundingClientRect();
+      menuKind = 'addsym';
+      renderMenu();
+      const menu = $('mkt-menu');
+      if(menu){
+        menu.style.top = Math.max(8, rect.top - menu.offsetHeight - 6) + 'px';
+        menu.style.left = Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8) + 'px';
+        menu.style.right = 'auto';
+      }
+    });
+    root.appendChild(add);
+  }
   function renderLists(){
+    const symbols = listedSymbols();
     ['mkt-rows', 'mkt-watch'].forEach(id => {
       const root = $(id);
       if(!root) return;
       root.innerHTML = '';
-      if(id === 'mkt-watch'){
-        const title = document.createElement('div');
-        title.className = 'mkt-watch-title';
-        title.textContent = curLang === 'zh' ? '報價' : 'Watchlist';
-        root.appendChild(title);
-      }
-      SYMBOLS.forEach(sym => root.appendChild(rowButton(sym)));
+      const title = document.createElement('div');
+      title.className = id === 'mkt-watch' ? 'mkt-watch-title' : 'mkt-list-title';
+      title.textContent = WATCHLIST_TITLE;
+      root.appendChild(title);
+      symbols.forEach(sym => root.appendChild(watchlistRow(sym)));
+      appendWatchlistAdd(root);
     });
   }
   function renderHeader(){
@@ -7105,8 +7265,8 @@ window.addEventListener('resize', () => {
       headBadge.textContent = sym.badge;
       headBadge.style.background = sym.color;
     }
-    const headMain = $('mkt-head-main');
-    if(headMain) headMain.classList.toggle('is-collapsed', legendCollapsed);
+    const plotLegend = $('mkt-plot-legend');
+    if(plotLegend) plotLegend.classList.toggle('is-collapsed', legendCollapsed);
     const foldBtn = $('mkt-legend-fold');
     if(foldBtn) foldBtn.setAttribute('aria-expanded', legendCollapsed ? 'false' : 'true');
     setText('mkt-tf-label', label);
@@ -7215,7 +7375,7 @@ window.addEventListener('resize', () => {
     renderMenu();
   }
   async function refreshQuotes(){
-    await Promise.all(SYMBOLS.map(async sym => {
+    await Promise.all(listedSymbols().map(async sym => {
       try {
         const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + encodeURIComponent(sym.id), { cache:'no-store' });
         const json = await res.json();
@@ -7287,9 +7447,15 @@ window.addEventListener('resize', () => {
   }
   function uidDraw(){ return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function loadStoredDrawings(){
-    try { drawings = JSON.parse(localStorage.getItem('bs_draw_' + symbolId) || '[]'); }
-    catch(_){ drawings = []; }
-    if(!Array.isArray(drawings)) drawings = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem('bs_draw_' + symbolId) || '[]');
+      drawings = Array.isArray(raw) ? raw.map(item => {
+        if(!item || typeof item !== 'object') return null;
+        const type = item.type || item.kind;
+        if(!type || !Array.isArray(item.points)) return null;
+        return Object.assign({}, item, { type, points: item.points.slice() });
+      }).filter(Boolean) : [];
+    } catch(_){ drawings = []; }
     selectedDrawId = null;
     drawPending = null;
     drawDrag = null;
@@ -7697,7 +7863,13 @@ window.addEventListener('resize', () => {
       if(!hit){
         selectedDrawId = null;
         const range = chart && chart.timeScale().getVisibleLogicalRange();
-        if(range) drawDrag = { mode:'pan', startX: loc.x, range };
+        let priceRange = null;
+        try {
+          const ps = candleSeries && candleSeries.priceScale();
+          if(ps && ps.getVisibleRange) priceRange = ps.getVisibleRange();
+          if(priceRange && priceRange.from != null && candleSeries) candleSeries.priceScale().applyOptions({ autoScale:false });
+        } catch(_){}
+        if(range) drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range, priceRange, chartH: drawCanvas.clientHeight || 1 };
         try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
         syncDrawUi();
         redrawDrawings();
@@ -7741,6 +7913,17 @@ window.addEventListener('resize', () => {
       try { spacing = chart.timeScale().options().barSpacing || 8; } catch(_){}
       const bars = (loc.x - drawDrag.startX) / spacing;
       chart.timeScale().setVisibleLogicalRange({ from: drawDrag.range.from - bars, to: drawDrag.range.to - bars });
+      if(drawDrag.priceRange && drawDrag.priceRange.from != null && candleSeries){
+        const dy = loc.y - drawDrag.startY;
+        const span = drawDrag.priceRange.to - drawDrag.priceRange.from;
+        const shift = (dy / (drawDrag.chartH || 1)) * span;
+        try {
+          candleSeries.priceScale().setVisibleRange({
+            from: drawDrag.priceRange.from + shift,
+            to: drawDrag.priceRange.to + shift
+          });
+        } catch(_){}
+      }
       return;
     }
     if(drawDrag && !drawingsLocked){ applyDrawDrag(loc); redrawDrawings(); return; }
@@ -7847,8 +8030,17 @@ window.addEventListener('resize', () => {
       timeScale: { borderColor:c.border, timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false, rightOffset:10, minBarSpacing:4 },
       crosshair: { mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0 },
       localization: { timeFormatter: formatTime },
-      handleScroll: true,
-      handleScale: true
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: true
+      },
+      handleScale: {
+        mouseWheel: true,
+        pinch: true,
+        axisPressedMouseMove: { time: true, price: true }
+      }
     };
   }
   function resizeChart(){
@@ -7909,7 +8101,9 @@ window.addEventListener('resize', () => {
     chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.75, bottom:0 }, visible:false });
     chart.timeScale().fitContent();
     const logical = chart.timeScale().getVisibleLogicalRange();
-    if(logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 6, to: logical.to + 8 });
+    const padL = isPhone() ? 10 : 6;
+    if(logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - padL, to: logical.to + 8 });
+    loadStoredDrawings();
     redrawDrawings();
     requestAnimationFrame(positionPaneTags);
   }
@@ -8142,10 +8336,11 @@ window.addEventListener('resize', () => {
     $('mkt-float-tf')?.addEventListener('click', () => openMenu('tf'));
     $('mkt-float-ind')?.addEventListener('click', () => openMenu('ind'));
     $('mkt-ind-btn')?.addEventListener('click', () => openMenu('ind'));
+    $('mkt-style-btn')?.addEventListener('click', () => openMenu('colors'));
     $('mkt-float-more')?.addEventListener('click', () => openMenu('more'));
     $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
     document.addEventListener('click', (event) => {
-      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn')) closeMenu();
+      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add')) closeMenu();
       if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
     });
     document.addEventListener('keydown', (event) => {
