@@ -478,6 +478,111 @@ table{border-collapse:collapse;width:100%}
 .mkt-style-sep{height:1px;background:#eceff3;margin:4px 8px}
 .mkt-float{display:none}
 .mkt-up{color:#089981}.mkt-down{color:#f23645}
+
+/* Chart page — full black chrome in dark / trader themes (light UI unchanged) */
+[data-theme="dark"] #view-charts.active,
+[data-theme="trader"] #view-charts.active{background:#000;color:#d1d4dc}
+[data-theme="dark"] .content:has(#view-charts.active),
+[data-theme="trader"] .content:has(#view-charts.active){background:#000}
+[data-theme="dark"] #view-charts .mkt-shell,
+[data-theme="trader"] #view-charts .mkt-shell,
+[data-theme="dark"] #view-charts .mkt-stage,
+[data-theme="trader"] #view-charts .mkt-stage,
+[data-theme="dark"] #view-charts .mkt-list,
+[data-theme="trader"] #view-charts .mkt-list{background:#000;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-topbar,
+[data-theme="trader"] #view-charts .mkt-topbar{background:#000;border-bottom-color:#2a2e39}
+[data-theme="dark"] #view-charts .mkt-back,
+[data-theme="trader"] #view-charts .mkt-back{background:#0a0a0a;border-color:#2a2e39;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-sym-btn,
+[data-theme="trader"] #view-charts .mkt-sym-btn,
+[data-theme="dark"] #view-charts .mkt-top-name,
+[data-theme="trader"] #view-charts .mkt-top-name,
+[data-theme="dark"] #view-charts .mkt-last,
+[data-theme="trader"] #view-charts .mkt-last{color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-tf-btn,
+[data-theme="trader"] #view-charts .mkt-tf-btn,
+[data-theme="dark"] #view-charts .mkt-bar,
+[data-theme="trader"] #view-charts .mkt-bar{color:#787b86}
+[data-theme="dark"] #view-charts .mkt-bar.active,
+[data-theme="trader"] #view-charts .mkt-bar.active{background:#1e222d;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-head-ohlc,
+[data-theme="trader"] #view-charts .mkt-head-ohlc{color:#787b86}
+[data-theme="dark"] #view-charts .mkt-ind-btn,
+[data-theme="trader"] #view-charts .mkt-ind-btn{background:#1e222d;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-ind-btn:hover,
+[data-theme="trader"] #view-charts .mkt-ind-btn:hover{background:#2a2e39}
+[data-theme="dark"] #view-charts .mkt-tools,
+[data-theme="trader"] #view-charts .mkt-tools{background:#000;border-right-color:#2a2e39}
+[data-theme="dark"] #view-charts .mkt-tool,
+[data-theme="trader"] #view-charts .mkt-tool{color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-tool.active,
+[data-theme="trader"] #view-charts .mkt-tool.active{background:#1e222d;color:#2962ff}
+[data-theme="dark"] #view-charts .mkt-tool-sep,
+[data-theme="trader"] #view-charts .mkt-tool-sep{background:#2a2e39}
+[data-theme="dark"] #view-charts .mkt-watch,
+[data-theme="trader"] #view-charts .mkt-watch{background:#000;border-left-color:#2a2e39}
+[data-theme="dark"] #view-charts .mkt-watch-title,
+[data-theme="trader"] #view-charts .mkt-watch-title,
+[data-theme="dark"] #view-charts .mkt-list-title,
+[data-theme="trader"] #view-charts .mkt-list-title{color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-watch-add-btn,
+[data-theme="trader"] #view-charts .mkt-watch-add-btn{background:#1e222d;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-watch-add-btn:hover,
+[data-theme="trader"] #view-charts .mkt-watch-add-btn:hover{background:#2a2e39;color:#2962ff}
+[data-theme="dark"] #view-charts .mkt-row,
+[data-theme="trader"] #view-charts .mkt-row,
+[data-theme="dark"] #view-charts .mkt-swipe-wrap,
+[data-theme="trader"] #view-charts .mkt-swipe-wrap,
+[data-theme="dark"] #view-charts .mkt-swipe-front,
+[data-theme="trader"] #view-charts .mkt-swipe-front{background:#000;color:#d1d4dc;border-bottom-color:#1e222d}
+[data-theme="dark"] #view-charts .mkt-row.active,
+[data-theme="trader"] #view-charts .mkt-row.active{background:#131722}
+[data-theme="dark"] #view-charts .mkt-row-sub,
+[data-theme="trader"] #view-charts .mkt-row-sub{color:#787b86}
+[data-theme="dark"] #view-charts .mkt-row-chg,
+[data-theme="trader"] #view-charts .mkt-row-chg{color:#787b86}
+[data-theme="dark"] #view-charts .mkt-menu,
+[data-theme="trader"] #view-charts .mkt-menu{background:#131722;border-color:#2a2e39;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+[data-theme="dark"] #view-charts .mkt-menu button,
+[data-theme="trader"] #view-charts .mkt-menu button{color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-menu button.active,
+[data-theme="trader"] #view-charts .mkt-menu button.active,
+[data-theme="dark"] #view-charts .mkt-menu button:hover,
+[data-theme="trader"] #view-charts .mkt-menu button:hover{background:#1e222d}
+[data-theme="dark"] #view-charts .mkt-color-row,
+[data-theme="trader"] #view-charts .mkt-color-row{color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-color-row input[type=color],
+[data-theme="trader"] #view-charts .mkt-color-row input[type=color]{background:#0a0a0a;border-color:#2a2e39}
+[data-theme="dark"] #view-charts .mkt-ind-row input,
+[data-theme="trader"] #view-charts .mkt-ind-row input{background:#0a0a0a;border-color:#2a2e39;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-style-sep,
+[data-theme="trader"] #view-charts .mkt-style-sep{background:#2a2e39}
+[data-theme="dark"] #view-charts .mkt-draw-sheet,
+[data-theme="trader"] #view-charts .mkt-draw-sheet{background:#131722;border-color:#2a2e39;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+[data-theme="dark"] #view-charts .mkt-text-input,
+[data-theme="trader"] #view-charts .mkt-text-input{background:#0a0a0a;border-color:#2962ff;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-overlay,
+[data-theme="trader"] #view-charts .mkt-overlay{background:rgba(0,0,0,.84);color:#787b86}
+[data-theme="dark"] #view-charts .mkt-head-ind,
+[data-theme="trader"] #view-charts .mkt-head-ind{color:#d1d4dc;text-shadow:0 0 4px #000,0 1px 2px #000}
+[data-theme="dark"] #view-charts .mkt-ind-line .mkt-ind-name,
+[data-theme="trader"] #view-charts .mkt-ind-line .mkt-ind-name{color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-legend-fold,
+[data-theme="trader"] #view-charts .mkt-legend-fold{color:#787b86}
+[data-theme="dark"] #view-charts .mkt-legend-fold::before,
+[data-theme="trader"] #view-charts .mkt-legend-fold::before{background:#2a2e39}
+[data-theme="dark"] #view-charts .mkt-pane-tag,
+[data-theme="trader"] #view-charts .mkt-pane-tag{color:#787b86}
+[data-theme="dark"] #view-charts .mkt-float,
+[data-theme="trader"] #view-charts .mkt-float{background:rgba(10,10,10,.94);border-color:#2a2e39;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+[data-theme="dark"] #view-charts .mkt-float-symbol,
+[data-theme="trader"] #view-charts .mkt-float-symbol{color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-float-tf,
+[data-theme="trader"] #view-charts .mkt-float-tf,
+[data-theme="dark"] #view-charts .mkt-float-icon,
+[data-theme="trader"] #view-charts .mkt-float-icon{background:#1e222d;color:#d1d4dc}
+
 .stockresearch-host{display:block;min-height:640px}
 .stockresearch-host .app{width:100%;max-width:none;margin:0;padding:16px;box-sizing:border-box}
 @media(max-width:720px){.stockresearch-host{min-height:560px}}
