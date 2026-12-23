@@ -412,7 +412,7 @@ table{border-collapse:collapse;width:100%}
 .mkt-head-ohlc.is-show{display:flex;flex-wrap:wrap}
 .mkt-plot-legend{position:absolute;left:0;top:0;z-index:4;max-width:min(44%,200px);pointer-events:none}
 .mkt-plot-legend.is-collapsed .mkt-head-ind,.mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:none}
-.mkt-head-ind{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:2px 5px 3px;font-size:11px;line-height:1.4;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.86);border-radius:0 0 6px 0;backdrop-filter:blur(4px)}
+.mkt-head-ind{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:2px 4px 3px;font-size:11px;line-height:1.4;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums;background:transparent;text-shadow:0 0 3px #fff,0 0 6px #fff,0 1px 0 #fff}
 .mkt-head-ind[hidden]{display:none !important}
 .mkt-ind-line{display:flex;align-items:baseline;width:100%;text-align:left;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkt-ind-line .mkt-ind-name{font-weight:600;color:#131722;flex-shrink:0}
@@ -453,7 +453,7 @@ table{border-collapse:collapse;width:100%}
 .mkt-ind-row input{width:68px;height:30px;border:1px solid #e0e3eb;border-radius:6px;padding:0 6px;font:600 13px var(--num-font);color:#131722;background:#fff}
 .mkt-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;text-align:center;color:#787b86;font-size:13px;background:rgba(255,255,255,.82);z-index:4}
 .mkt-overlay.show{display:flex}
-.mkt-menu{position:absolute;z-index:5;top:8px;right:8px;min-width:168px;padding:6px;border:1px solid #e0e3eb;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(19,23,34,.12)}
+.mkt-menu{position:absolute;z-index:5;top:8px;right:8px;min-width:min(92vw,280px);max-height:min(70vh,520px);overflow:auto;padding:6px;border:1px solid #e0e3eb;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(19,23,34,.12)}
 .mkt-menu[hidden]{display:none}
 .mkt-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#131722;font-size:13px;font-weight:600}
 .mkt-menu button.active,.mkt-menu button:hover{background:#f0f3fa}
@@ -463,14 +463,18 @@ table{border-collapse:collapse;width:100%}
 .mkt-list-head{padding-top:14px}
 .mkt-watch-add-btn{width:32px;height:32px;border:0;border-radius:8px;background:#f0f3fa;color:#131722;font-size:22px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
 .mkt-watch-add-btn:hover{background:#e3efff;color:#2962ff}
-.mkt-swipe-wrap{position:relative;overflow:hidden;background:#f23645}
-.mkt-swipe-delete{position:absolute;right:0;top:0;bottom:0;width:72px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:700;line-height:1;pointer-events:none}
+.mkt-swipe-wrap{position:relative;overflow:hidden;background:#fff;border-bottom:1px solid #eceff3}
+.mkt-swipe-delete{position:absolute;right:0;top:0;bottom:0;width:72px;background:#f23645;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:700;line-height:1;pointer-events:none}
 .mkt-swipe-front{position:relative;z-index:1;background:#fff;touch-action:pan-y;will-change:transform}
 .mkt-swipe-front.is-dragging{transition:none}
 .mkt-swipe-front:not(.is-dragging){transition:transform .18s ease}
 .mkt-swipe-front .mkt-row{width:100%;border-bottom:0}
-.mkt-color-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;font-size:12px;font-weight:600;color:#131722}
-.mkt-color-row input{width:40px;height:30px;border:1px solid #e0e3eb;border-radius:8px;padding:2px;background:#fff;cursor:pointer}
+.mkt-color-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;font-size:12px;font-weight:600;color:#131722}
+.mkt-color-row span{flex:1;min-width:0}
+.mkt-color-row input[type=color]{width:36px;height:28px;border:1px solid #e0e3eb;border-radius:8px;padding:2px;background:#fff;cursor:pointer;flex-shrink:0}
+.mkt-color-row input[type=range]{width:72px;flex-shrink:0}
+.mkt-style-hd{padding:8px 8px 2px;font-size:11px;font-weight:700;color:#787b86;text-transform:none}
+.mkt-style-sep{height:1px;background:#eceff3;margin:4px 8px}
 .mkt-float{display:none}
 .mkt-up{color:#089981}.mkt-down{color:#f23645}
 .stockresearch-host{display:block;min-height:640px}
@@ -2244,9 +2248,7 @@ table{border-collapse:collapse;width:100%}
         <div class="mkt-shell">
           <section class="mkt-list" id="mkt-list">
             <div class="mkt-rows" id="mkt-rows"></div>
-            <footer class="mkt-list-foot">
-              <p class="mkt-attr">TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">https://www.tradingview.com/</a></p>
-            </footer>
+            <footer class="mkt-list-foot" aria-hidden="true"></footer>
           </section>
           <section class="mkt-stage" id="mkt-stage">
             <header class="mkt-topbar">
@@ -6772,10 +6774,58 @@ window.addEventListener('resize', () => {
   ];
   const DEFAULT_WATCHLIST = ['US500-USDT-SWAP','US100-USDT-SWAP','SPY-USDT-SWAP','QQQ-USDT-SWAP','AAPL-USDT-SWAP','BTC-USDT'];
   function watchlistTitle(){ return curLang === 'zh' ? '觀察名單' : 'Watchlist'; }
-  const VOL_BAR_UP = 'rgba(8,153,129,0.58)';
-  const VOL_BAR_DOWN = 'rgba(242,54,69,0.52)';
+  const DEFAULT_IND_STYLES = {
+    ma:[
+      { color:'#2962ff', width:2 },
+      { color:'#ff9800', width:2 },
+      { color:'#e91e63', width:2 }
+    ],
+    vol:{ up:'#089981', down:'#f23645', thickness:2 },
+    rsi:{ color:'#7b1fa2', width:2 }
+  };
+  let indStyles = JSON.parse(JSON.stringify(DEFAULT_IND_STYLES));
+  try {
+    const savedInd = JSON.parse(localStorage.getItem('bs_mkt_ind_styles') || 'null');
+    if(savedInd && typeof savedInd === 'object'){
+      if(Array.isArray(savedInd.ma) && savedInd.ma.length === 3){
+        indStyles.ma = savedInd.ma.map((row, i) => ({
+          color: validHex(row && row.color, DEFAULT_IND_STYLES.ma[i].color),
+          width: clampWidth(row && row.width, DEFAULT_IND_STYLES.ma[i].width)
+        }));
+      }
+      if(savedInd.vol){
+        indStyles.vol = {
+          up: validHex(savedInd.vol.up, DEFAULT_IND_STYLES.vol.up),
+          down: validHex(savedInd.vol.down, DEFAULT_IND_STYLES.vol.down),
+          thickness: clampWidth(savedInd.vol.thickness, DEFAULT_IND_STYLES.vol.thickness)
+        };
+      }
+      if(savedInd.rsi){
+        indStyles.rsi = {
+          color: validHex(savedInd.rsi.color, DEFAULT_IND_STYLES.rsi.color),
+          width: clampWidth(savedInd.rsi.width, DEFAULT_IND_STYLES.rsi.width)
+        };
+      }
+    }
+  } catch(_){}
+  function validHex(value, fallback){
+    return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+  }
+  function clampWidth(value, fallback){
+    const n = parseInt(value, 10);
+    if(!Number.isFinite(n)) return fallback;
+    return Math.max(1, Math.min(4, n));
+  }
+  function volAlpha(){
+    const t = clampWidth(indStyles.vol.thickness, 2);
+    return [0.42, 0.55, 0.68, 0.82][t - 1];
+  }
   function volBarColor(bar){
-    return bar.close >= bar.open ? VOL_BAR_UP : VOL_BAR_DOWN;
+    const hex = bar.close >= bar.open ? indStyles.vol.up : indStyles.vol.down;
+    return hexVol(hex, volAlpha());
+  }
+  function saveIndStyles(){
+    try { localStorage.setItem('bs_mkt_ind_styles', JSON.stringify(indStyles)); } catch(_){}
   }
   const BARS = [
     { bar:'1m', channel:'candle1m', zh:'1分', en:'1m' },
@@ -6872,9 +6922,7 @@ window.addEventListener('resize', () => {
       bg:'#ffffff', text:'#787b86', grid:'#f0f3fa', border:'#e0e3eb',
       up:candleColors.up, down:candleColors.down,
       upBorder:candleColors.upBorder, downBorder:candleColors.downBorder, wick:candleColors.wick,
-      volUp:VOL_BAR_UP,
-      volDown:VOL_BAR_DOWN,
-      ma20:'#2962ff', ma50:'#ff9800', ma2:'#e91e63', rsi:'#7b1fa2'
+      ma20:indStyles.ma[0].color, ma50:indStyles.ma[1].color, ma2:indStyles.ma[2].color, rsi:indStyles.rsi.color
     };
   }
   function hexVol(hex, alpha){
@@ -6889,6 +6937,21 @@ window.addEventListener('resize', () => {
     applyTheme();
     if(candles.length) paint();
   }
+  function applyIndicatorStyles(){
+    saveIndStyles();
+    if(!chart) return;
+    maLines.forEach((line, index) => {
+      if(maSeries[index]) maSeries[index].applyOptions({ color: maColor(index), lineWidth: maWidth(index), visible: !!line.on, priceFormat: priceFormat() });
+    });
+    if(rsiSeries) rsiSeries.applyOptions({ color: indStyles.rsi.color, lineWidth: maWidthFrom(indStyles.rsi.width), visible: rsiOn });
+    if(volumeSeries && candles.length){
+      volumeSeries.setData(candles.map(bar => ({ time: bar.time, value: bar.vol, color: volBarColor(bar) })));
+    }
+    const volBottom = 0.26 + (clampWidth(indStyles.vol.thickness, 2) - 2) * 0.03;
+    if(candleSeries) candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom: volBottom } });
+    if(candles.length) renderQuote(candles[candles.length - 1], hovering);
+  }
+  function maWidthFrom(w){ return clampWidth(w, 2); }
   function isPhone(){ return window.matchMedia('(max-width: 768px)').matches; }
   function digitsOf(sample){
     const text = String(sample ?? '');
@@ -6981,8 +7044,10 @@ window.addEventListener('resize', () => {
     } catch(_){}
   }
   function maColor(index){
-    const c = colors();
-    return [c.ma20, c.ma50, c.ma2][index] || c.ma20;
+    return (indStyles.ma[index] && indStyles.ma[index].color) || DEFAULT_IND_STYLES.ma[index].color;
+  }
+  function maWidth(index){
+    return maWidthFrom(indStyles.ma[index] && indStyles.ma[index].width);
   }
   function setText(id, value){ const el = $(id); if(el) el.textContent = value; }
   function showOverlay(message){
@@ -7107,14 +7172,45 @@ window.addEventListener('resize', () => {
       return;
     }
     if(menuKind === 'colors'){
-      const pairs = [
+      const addHd = (text) => {
+        const hd = document.createElement('div');
+        hd.className = 'mkt-style-hd';
+        hd.textContent = text;
+        menu.appendChild(hd);
+      };
+      const addSep = () => { const s = document.createElement('div'); s.className = 'mkt-style-sep'; menu.appendChild(s); };
+      const addColorWidthRow = (label, colorVal, onColor, widthVal, onWidth) => {
+        const row = document.createElement('div');
+        row.className = 'mkt-color-row';
+        const lbl = document.createElement('span');
+        lbl.textContent = label;
+        const colorInp = document.createElement('input');
+        colorInp.type = 'color';
+        colorInp.value = colorVal;
+        colorInp.addEventListener('input', () => onColor(colorInp.value));
+        row.appendChild(lbl);
+        row.appendChild(colorInp);
+        if(onWidth){
+          const range = document.createElement('input');
+          range.type = 'range';
+          range.min = '1';
+          range.max = '4';
+          range.step = '1';
+          range.value = String(widthVal);
+          range.setAttribute('aria-label', label + (curLang === 'zh' ? ' 粗幼' : ' width'));
+          range.addEventListener('input', () => onWidth(parseInt(range.value, 10)));
+          row.appendChild(range);
+        }
+        menu.appendChild(row);
+      };
+      addHd(curLang === 'zh' ? 'K 線' : 'Candles');
+      [
         { key:'up', label: curLang === 'zh' ? '陽線填充' : 'Up body' },
         { key:'down', label: curLang === 'zh' ? '陰線填充' : 'Down body' },
         { key:'upBorder', label: curLang === 'zh' ? '陽線邊框' : 'Up border' },
         { key:'downBorder', label: curLang === 'zh' ? '陰線邊框' : 'Down border' },
         { key:'wick', label: curLang === 'zh' ? '影線' : 'Wicks' }
-      ];
-      pairs.forEach(pair => {
+      ].forEach(pair => {
         const row = document.createElement('div');
         row.className = 'mkt-color-row';
         const label = document.createElement('span');
@@ -7127,6 +7223,42 @@ window.addEventListener('resize', () => {
         row.appendChild(input);
         menu.appendChild(row);
       });
+      addSep();
+      addHd('MA');
+      indStyles.ma.forEach((style, index) => {
+        addColorWidthRow(
+          'MA' + maLines[index].period,
+          style.color,
+          v => { indStyles.ma[index].color = v; applyIndicatorStyles(); },
+          style.width,
+          v => { indStyles.ma[index].width = clampWidth(v, style.width); applyIndicatorStyles(); }
+        );
+      });
+      addSep();
+      addHd(curLang === 'zh' ? '成交量 Vol' : 'Volume');
+      addColorWidthRow(
+        curLang === 'zh' ? '陽量' : 'Up vol',
+        indStyles.vol.up,
+        v => { indStyles.vol.up = v; applyIndicatorStyles(); },
+        indStyles.vol.thickness,
+        v => { indStyles.vol.thickness = clampWidth(v, indStyles.vol.thickness); applyIndicatorStyles(); }
+      );
+      addColorWidthRow(
+        curLang === 'zh' ? '陰量' : 'Down vol',
+        indStyles.vol.down,
+        v => { indStyles.vol.down = v; applyIndicatorStyles(); },
+        null,
+        null
+      );
+      addSep();
+      addHd('RSI');
+      addColorWidthRow(
+        'RSI 14',
+        indStyles.rsi.color,
+        v => { indStyles.rsi.color = v; applyIndicatorStyles(); },
+        indStyles.rsi.width,
+        v => { indStyles.rsi.width = clampWidth(v, indStyles.rsi.width); applyIndicatorStyles(); }
+      );
       return;
     }
     if(menuKind === 'addsym'){
@@ -7182,19 +7314,13 @@ window.addEventListener('resize', () => {
       return;
     }
     if(menuKind === 'more'){
-      const colorBtn = document.createElement('button');
-      colorBtn.type = 'button';
-      colorBtn.textContent = curLang === 'zh' ? 'K 線顏色' : 'Candle colors';
-      colorBtn.addEventListener('click', () => openMenu('colors'));
-      menu.appendChild(colorBtn);
+      const styleBtn = document.createElement('button');
+      styleBtn.type = 'button';
+      styleBtn.textContent = curLang === 'zh' ? '樣式' : 'Style';
+      styleBtn.addEventListener('click', () => openMenu('colors'));
+      menu.appendChild(styleBtn);
+      return;
     }
-    const note = document.createElement('div');
-    note.style.padding = '8px 10px';
-    note.style.fontSize = '12px';
-    note.style.lineHeight = '1.5';
-    note.style.color = '#787b86';
-    note.innerHTML = 'TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">https://www.tradingview.com/</a>';
-    menu.appendChild(note);
   }
   function rowButton(sym){
     const btn = document.createElement('button');
@@ -7377,9 +7503,8 @@ window.addEventListener('resize', () => {
       maLines.forEach((line, index) => {
         if(!line.on) return;
         const value = idx >= 0 ? maValue(idx, line.period) : null;
-        const cls = index === 0 ? 'mkt-lg-ma' : index === 1 ? 'mkt-lg-ma50' : 'mkt-lg-ma2';
         const valBit = value != null ? fmtPx(value) : '—';
-        rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name ' + cls + '">MA ' + line.period + '</span><span>' + valBit + '</span></div>');
+        rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name" style="color:' + maColor(index) + '">MA ' + line.period + '</span><span>' + valBit + '</span></div>');
       });
       rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name">Vol</span><span>' + fmtVol(shown.vol) + '</span></div>');
       if(rsiOn){
@@ -7388,7 +7513,7 @@ window.addEventListener('resize', () => {
           const hit = rsiData(14).find(point => point.time === shown.time);
           if(hit) rsiVal = hit.value.toFixed(2);
         }
-        rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name mkt-lg-rsi">RSI 14</span><span>' + rsiVal + '</span></div>');
+        rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name" style="color:' + indStyles.rsi.color + '">RSI 14</span><span>' + rsiVal + '</span></div>');
       }
       legend.innerHTML = rows.join('');
     }
@@ -8121,9 +8246,9 @@ window.addEventListener('resize', () => {
       })));
     }
     maLines.forEach((line, index) => {
-      if(maSeries[index]) maSeries[index].applyOptions({ color: maColor(index), visible: !!line.on, priceFormat: priceFormat() });
+      if(maSeries[index]) maSeries[index].applyOptions({ color: maColor(index), lineWidth: maWidth(index), visible: !!line.on, priceFormat: priceFormat() });
     });
-    if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn, color: c.rsi });
+    if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn, color: indStyles.rsi.color, lineWidth: maWidthFrom(indStyles.rsi.width) });
     positionPaneTags();
   }
   function paint(){
@@ -8136,15 +8261,16 @@ window.addEventListener('resize', () => {
       color: volBarColor(bar)
     })));
     maLines.forEach((line, index) => {
-      maSeries[index].applyOptions({ visible: !!line.on, priceFormat: priceFormat(), color: maColor(index) });
+      maSeries[index].applyOptions({ visible: !!line.on, priceFormat: priceFormat(), color: maColor(index), lineWidth: maWidth(index) });
       maSeries[index].setData(maData(line.period));
     });
     if(rsiSeries){
-      rsiSeries.applyOptions({ visible: rsiOn });
+      rsiSeries.applyOptions({ visible: rsiOn, color: indStyles.rsi.color, lineWidth: maWidthFrom(indStyles.rsi.width) });
       rsiSeries.setData(rsiData(14));
     }
     chart.timeScale().applyOptions({ timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false });
-    candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom:0.28 } });
+    const volBottom = 0.26 + (clampWidth(indStyles.vol.thickness, 2) - 2) * 0.03;
+    candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom: volBottom } });
     chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.75, bottom:0 }, visible:false });
     chart.timeScale().fitContent();
     const logical = chart.timeScale().getVisibleLogicalRange();
@@ -8186,12 +8312,12 @@ window.addEventListener('resize', () => {
       lastValueVisible: false
     });
     maLines.forEach((line, index) => {
-      maSeries[index] = chart.addSeries(LC.LineSeries, { color:maColor(index), lineWidth:2, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible:!!line.on, priceFormat:priceFormat() });
+      maSeries[index] = chart.addSeries(LC.LineSeries, { color:maColor(index), lineWidth:maWidth(index), priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible:!!line.on, priceFormat:priceFormat() });
     });
     if(chart.panes().length < 2) chart.addPane();
     rsiSeries = chart.addSeries(LC.LineSeries, {
-      color: c.rsi,
-      lineWidth: 2,
+      color: indStyles.rsi.color,
+      lineWidth: maWidthFrom(indStyles.rsi.width),
       priceLineVisible: false,
       lastValueVisible: true,
       priceFormat: { type:'price', precision:2, minMove:0.01 },
@@ -8384,7 +8510,7 @@ window.addEventListener('resize', () => {
     $('mkt-float-ind')?.addEventListener('click', () => openMenu('ind'));
     $('mkt-ind-btn')?.addEventListener('click', () => openMenu('ind'));
     $('mkt-style-btn')?.addEventListener('click', () => openMenu('colors'));
-    $('mkt-float-more')?.addEventListener('click', () => openMenu('more'));
+    $('mkt-float-more')?.addEventListener('click', () => openMenu('colors'));
     $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
     document.addEventListener('click', (event) => {
       if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn')) closeMenu();
