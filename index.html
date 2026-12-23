@@ -7844,7 +7844,7 @@ window.addEventListener('resize', () => {
         horzLines: { color:c.grid }
       },
       rightPriceScale: { borderColor:c.border },
-      timeScale: { borderColor:c.border, timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false, rightOffset:8 },
+      timeScale: { borderColor:c.border, timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false, rightOffset:10, minBarSpacing:4 },
       crosshair: { mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0 },
       localization: { timeFormatter: formatTime },
       handleScroll: true,
@@ -7909,7 +7909,7 @@ window.addEventListener('resize', () => {
     chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.75, bottom:0 }, visible:false });
     chart.timeScale().fitContent();
     const logical = chart.timeScale().getVisibleLogicalRange();
-    if(logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 2, to: logical.to + 4 });
+    if(logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 6, to: logical.to + 8 });
     redrawDrawings();
     requestAnimationFrame(positionPaneTags);
   }
