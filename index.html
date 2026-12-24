@@ -1818,8 +1818,10 @@ table{border-collapse:collapse;width:100%}
 
   window._fbSaveChartFibPrefs = function(prefs){
     const user = auth.currentUser;
-    if(!user || !Array.isArray(prefs)) return Promise.resolve();
-    return setDoc(doc(db, 'users', user.uid), { chartFibPrefs: prefs }, { merge: true }).catch(e => console.warn('chartFibPrefs save', e));
+    if(!user || prefs == null) return Promise.resolve();
+    const body = Array.isArray(prefs) ? { updatedAt: Date.now(), levels: prefs } : prefs;
+    if(!Array.isArray(body.levels)) return Promise.resolve();
+    return setDoc(doc(db, 'users', user.uid), { chartFibPrefs: body }, { merge: true }).catch(e => console.warn('chartFibPrefs save', e));
   };
 
   function stopChartDrawingsListener(){
@@ -1872,7 +1874,7 @@ table{border-collapse:collapse;width:100%}
           window._appData.rangeEndYear    = d.range.rangeEndYear;
           window._appData.rangeEndMonth   = d.range.rangeEndMonth;
         }
-        if(Array.isArray(d.chartFibPrefs)){
+        if(d.chartFibPrefs){
           window.dispatchEvent(new CustomEvent('bs-chart-fib-prefs', { detail: d.chartFibPrefs }));
         }
         const uploads = mergeChartDrawingsBidirectional(d.chartDrawings);
@@ -2534,7 +2536,7 @@ table{border-collapse:collapse;width:100%}
             </header>
             <div class="mkt-workspace">
               <div class="mkt-tools" id="mkt-tools" aria-label="繪圖工具"></div>
-              <div class="mkt-canvas">
+              <div class="mkt-canvas" id="mkt-canvas">
                 <div class="mkt-chart" id="mkt-chart">
                   <div class="mkt-plot-legend" id="mkt-plot-legend">
                     <div class="mkt-head-ind" id="mkt-legend"></div>
@@ -7648,7 +7650,6 @@ window.addEventListener('resize', () => {
         chk.addEventListener('change', () => {
           fibLevelPrefs[index].on = chk.checked;
           saveFibPrefs();
-          redrawDrawings();
         });
         const val = document.createElement('span');
         val.className = 'mkt-fib-val';
@@ -7659,7 +7660,6 @@ window.addEventListener('resize', () => {
         color.addEventListener('input', () => {
           fibLevelPrefs[index].color = color.value;
           saveFibPrefs();
-          redrawDrawings();
         });
         line.appendChild(chk);
         line.appendChild(val);
@@ -7669,7 +7669,7 @@ window.addEventListener('resize', () => {
       const hint = document.createElement('div');
       hint.className = 'mkt-style-hd';
       hint.style.fontWeight = '500';
-      hint.textContent = curLang === 'zh' ? '新繪製的斐波那契使用以上設定' : 'New Fib drawings use these levels';
+      hint.textContent = curLang === 'zh' ? '套用於圖上所有斐波那契回撤' : 'Applies to all Fib retracements on the chart';
       menu.appendChild(hint);
       return;
     }
@@ -7987,21 +7987,48 @@ window.addEventListener('resize', () => {
   function cloneFibPrefs(list){
     return (list || []).map(row => ({ value: row.value, on: row.on !== false, color: row.color || '#2962ff' }));
   }
-  function mergeFibPrefRows(remote){
-    if(!Array.isArray(remote) || !remote.length) return;
+  const CHART_FIB_TS_KEY = 'bs_mkt_fib_prefs_ts';
+  function readFibPrefsTs(){
+    try { return parseInt(localStorage.getItem(CHART_FIB_TS_KEY) || '0', 10) || fibPrefsTs || 0; } catch(_){ return fibPrefsTs || 0; }
+  }
+  function mergeFibPrefRows(levels){
+    if(!Array.isArray(levels) || !levels.length) return;
     const map = new Map(DEFAULT_FIB_LEVEL_DEFS.map(row => [String(row.value), Object.assign({}, row)]));
-    remote.forEach(row => {
+    levels.forEach(row => {
       if(row == null || !Number.isFinite(row.value)) return;
       const key = String(row.value);
       const base = map.get(key) || { value: row.value, on: true, color: '#2962ff' };
       map.set(key, { value: row.value, on: row.on !== false, color: typeof row.color === 'string' ? row.color : base.color });
     });
     fibLevelPrefs = [...map.values()].sort((a, b) => a.value - b.value);
-    fibPrefsTs = Date.now();
     try { localStorage.setItem('bs_mkt_fib_prefs', JSON.stringify(fibLevelPrefs)); } catch(_){}
+  }
+  function applyFibPrefsToDrawings(){
+    const snap = cloneFibPrefs(fibLevelPrefs);
+    let changed = false;
+    drawings.forEach(item => {
+      if(item.type !== 'fib') return;
+      item.fibLevels = snap.map(row => Object.assign({}, row));
+      changed = true;
+    });
+    if(changed) saveDrawings();
+    else redrawDrawings();
+  }
+  function applyFibPrefBundle(bundle){
+    if(bundle == null) return;
+    const levels = Array.isArray(bundle) ? bundle : bundle.levels;
+    const remoteTs = Array.isArray(bundle) ? 0 : (bundle.updatedAt || 0);
+    if(!Array.isArray(levels) || !levels.length) return;
+    const localTs = readFibPrefsTs();
+    if(remoteTs && remoteTs < localTs) return;
+    mergeFibPrefRows(levels);
+    if(remoteTs) fibPrefsTs = remoteTs;
+    try { if(remoteTs) localStorage.setItem(CHART_FIB_TS_KEY, String(remoteTs)); } catch(_){}
+    applyFibPrefsToDrawings();
   }
   function loadFibPrefs(){
     try {
+      fibPrefsTs = readFibPrefsTs();
       const saved = JSON.parse(localStorage.getItem('bs_mkt_fib_prefs') || 'null');
       if(Array.isArray(saved) && saved.length) mergeFibPrefRows(saved);
     } catch(_){}
@@ -8009,7 +8036,9 @@ window.addEventListener('resize', () => {
   function saveFibPrefs(){
     try { localStorage.setItem('bs_mkt_fib_prefs', JSON.stringify(fibLevelPrefs)); } catch(_){}
     fibPrefsTs = Date.now();
-    if(typeof window._fbSaveChartFibPrefs === 'function') window._fbSaveChartFibPrefs(fibLevelPrefs);
+    try { localStorage.setItem(CHART_FIB_TS_KEY, String(fibPrefsTs)); } catch(_){}
+    if(typeof window._fbSaveChartFibPrefs === 'function') window._fbSaveChartFibPrefs({ updatedAt: fibPrefsTs, levels: fibLevelPrefs });
+    applyFibPrefsToDrawings();
   }
   function fibLevelsForItem(item){
     const src = item && Array.isArray(item.fibLevels) ? item.fibLevels : fibLevelPrefs;
@@ -8022,9 +8051,29 @@ window.addEventListener('resize', () => {
     const text = String(value);
     return text.indexOf('.') >= 0 ? parseFloat(value).toFixed(3).replace(/0+$/, '').replace(/\.$/, '') || '0' : text;
   }
+  function chartHostOffset(){
+    const chartEl = $('mkt-chart');
+    const host = $('mkt-canvas');
+    if(!chartEl || !host) return { left: 0, top: 0 };
+    const cr = chartEl.getBoundingClientRect();
+    const pr = host.getBoundingClientRect();
+    return { left: cr.left - pr.left, top: cr.top - pr.top };
+  }
+  function fibLabelX(x0, y){
+    let x = x0 + 4;
+    const leg = $('mkt-plot-legend');
+    if(leg && y < (leg.offsetHeight || 0) + 12) x = Math.max(x, (leg.offsetWidth || 0) + 12);
+    return x;
+  }
+  function posTargetPrice(item){
+    if(!item || item.points.length < 2) return null;
+    if(item.targetPrice != null && Number.isFinite(item.targetPrice)) return item.targetPrice;
+    const entry = item.points[0].price, stop = item.points[1].price;
+    return entry + (entry - stop);
+  }
   loadFibPrefs();
   window.addEventListener('bs-chart-fib-prefs', event => {
-    if(event && Array.isArray(event.detail)) mergeFibPrefRows(event.detail);
+    if(event && event.detail != null) applyFibPrefBundle(event.detail);
   });
 
   function drawIcon(path){ return '<svg viewBox="0 0 24 24"><path d="' + path + '"></path></svg>'; }
@@ -8289,6 +8338,11 @@ window.addEventListener('resize', () => {
         for(let p = 0; p < pts.length; p++){
           if(Math.hypot(x - pts[p].x, y - pts[p].y) <= 8) return { id: item.id, handle: p };
         }
+        if(item.type === 'pos' && pts.length > 1){
+          const ty = priceToY(posTargetPrice(item));
+          const hx = (pts[0].x + pts[1].x) / 2;
+          if(ty != null && Math.hypot(x - hx, y - ty) <= 8) return { id: item.id, handle: 2 };
+        }
       }
       let near = false;
       if(item.type === 'hline' && pts[0]) near = Math.abs(y - pts[0].y) <= 6;
@@ -8396,20 +8450,33 @@ window.addEventListener('resize', () => {
         if(y == null) return;
         ctx.strokeStyle = fibLevelColor(row, item.color);
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(box.w, y); ctx.stroke();
-        paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + price.toFixed(precision), x0 + 4, y - 4);
+        paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + price.toFixed(precision), fibLabelX(x0, y), y - 4);
       });
     } else if(item.type === 'pos' && raw.length > 1){
       const entry = raw[0].price, stop = raw[1].price;
+      const target = posTargetPrice(item);
       const risk = Math.abs(entry - stop);
-      const target = entry + (entry - stop);
       const reward = Math.abs(target - entry);
       const rr = risk > 0 ? (reward / risk).toFixed(2) : '—';
+      const x0 = Math.min(pts[0].x, pts[1].x);
+      const x1 = Math.max(pts[0].x, pts[1].x, box.w * 0.35);
+      const xFill = Math.min(x1, box.w);
+      const yEntry = priceToY(entry), yStop = priceToY(stop), yTarget = priceToY(target);
+      if(yEntry != null && yStop != null){
+        ctx.fillStyle = 'rgba(242,54,69,.18)';
+        const yA = Math.min(yEntry, yStop), yB = Math.max(yEntry, yStop);
+        ctx.fillRect(x0, yA, xFill - x0, yB - yA);
+      }
+      if(yEntry != null && yTarget != null){
+        ctx.fillStyle = 'rgba(8,153,129,.18)';
+        const yA = Math.min(yEntry, yTarget), yB = Math.max(yEntry, yTarget);
+        ctx.fillRect(x0, yA, xFill - x0, yB - yA);
+      }
       const lines = [
         { price: stop, color: '#f23645', label: (curLang === 'zh' ? '止損 ' : 'SL ') + stop.toFixed(precision) },
         { price: entry, color: item.color || '#787b86', label: (curLang === 'zh' ? '入場 ' : 'Entry ') + entry.toFixed(precision) },
         { price: target, color: '#089981', label: (curLang === 'zh' ? '目標 ' : 'TP ') + target.toFixed(precision) + '  R:R ' + rr }
       ];
-      const x0 = Math.min(pts[0].x, pts[1].x);
       lines.forEach(line => {
         const y = priceToY(line.price);
         if(y == null) return;
@@ -8429,7 +8496,15 @@ window.addEventListener('resize', () => {
       pts.forEach((pt, index) => index ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
       ctx.stroke();
     }
-    if(!preview && item.id === selectedDrawId && !drawingsLocked) pts.forEach(pt => strokeHandle(ctx, pt));
+    if(!preview && item.id === selectedDrawId && !drawingsLocked){
+      pts.forEach(pt => strokeHandle(ctx, pt));
+      if(item.type === 'pos' && raw.length > 1){
+        const tp = posTargetPrice(item);
+        const ty = priceToY(tp);
+        const hx = (pts[0].x + pts[1].x) / 2;
+        if(ty != null) strokeHandle(ctx, { x: hx, y: ty });
+      }
+    }
     ctx.restore();
   }
   function redrawDrawings(){
@@ -8496,9 +8571,10 @@ window.addEventListener('resize', () => {
     if(!pts.length){ tb.hidden = true; return; }
     const minX = Math.min(...pts.map(p => p.x)), minY = Math.min(...pts.map(p => p.y));
     const host = $('mkt-canvas');
+    const off = chartHostOffset();
     const maxW = host ? host.clientWidth : 400;
-    tb.style.left = Math.max(4, Math.min(minX, maxW - tb.offsetWidth - 4)) + 'px';
-    tb.style.top = Math.max(4, minY - 34) + 'px';
+    tb.style.left = (off.left + Math.max(4, Math.min(minX, maxW - tb.offsetWidth - 4))) + 'px';
+    tb.style.top = (off.top + Math.max(4, minY - 34)) + 'px';
     tb.hidden = false;
     const color = $('mkt-draw-tb-color');
     const width = $('mkt-draw-tb-width');
@@ -8588,8 +8664,9 @@ window.addEventListener('resize', () => {
     input.className = 'mkt-text-input';
     input.value = initial || '';
     const xy = toXY(pt) || { x: 12, y: 12 };
-    input.style.left = xy.x + 'px';
-    input.style.top = Math.max(0, xy.y - 16) + 'px';
+    const off = chartHostOffset();
+    input.style.left = (off.left + xy.x) + 'px';
+    input.style.top = (off.top + Math.max(0, xy.y - 16)) + 'px';
     host.appendChild(input);
     input.focus();
     let finished = false;
@@ -8612,6 +8689,10 @@ window.addEventListener('resize', () => {
     const now = dataFrom(loc);
     if(!item || !now) return;
     if(drawDrag.mode === 'handle'){
+      if(item.type === 'pos' && drawDrag.handle === 2){
+        item.targetPrice = now.price;
+        return;
+      }
       item.points = drawDrag.orig.map((pt, index) => index === drawDrag.handle ? now : { time: pt.time, price: pt.price });
       return;
     }
@@ -8621,6 +8702,33 @@ window.addEventListener('resize', () => {
       time: item.type === 'hline' ? pt.time : pt.time + dt,
       price: item.type === 'vline' ? pt.price : pt.price + dp
     }));
+    if(item.type === 'pos' && drawDrag.origTarget != null) item.targetPrice = drawDrag.origTarget + dp;
+  }
+  function trySelectDrawing(loc, event){
+    const hit = hitDraw(loc.x, loc.y);
+    if(!hit) return false;
+    const item = drawings.find(entry => entry.id === hit.id);
+    if(hit.handle == null && selectedDrawId === hit.id && item && item.type === 'text'){
+      openTextEditor(item.points[0], item.text || '', text => { if(text){ item.text = text; saveDrawings(); redrawDrawings(); } });
+      return true;
+    }
+    selectedDrawId = hit.id;
+    drawPending = null;
+    if(!drawingsLocked && item){
+      const start = dataFrom(loc) || item.points[0];
+      drawDrag = {
+        id: item.id,
+        mode: hit.handle == null ? 'move' : 'handle',
+        handle: hit.handle,
+        start,
+        orig: clonePoints(item.points),
+        origTarget: item.type === 'pos' && item.targetPrice != null ? item.targetPrice : null
+      };
+      try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+    }
+    syncDrawUi();
+    redrawDrawings();
+    return true;
   }
   function onDrawDown(event){
     if(!drawCanvas) return;
@@ -8629,38 +8737,23 @@ window.addEventListener('resize', () => {
     drawDown = loc;
     drawMoved = false;
     if(drawTool === 'cursor'){
-      const hit = hitDraw(loc.x, loc.y);
-      if(!hit){
-        selectedDrawId = null;
-        const range = chart && chart.timeScale().getVisibleLogicalRange();
-        let priceRange = null;
-        try {
-          const ps = candleSeries && candleSeries.priceScale();
-          if(ps && ps.getVisibleRange) priceRange = ps.getVisibleRange();
-          if(priceRange && priceRange.from != null && candleSeries) candleSeries.priceScale().applyOptions({ autoScale:false });
-        } catch(_){}
-        if(range) drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range, priceRange, chartH: drawCanvas.clientHeight || 1 };
-        try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
-        syncDrawUi();
-        redrawDrawings();
-        return;
-      }
-      const item = drawings.find(entry => entry.id === hit.id);
-      if(hit.handle == null && selectedDrawId === hit.id && item && item.type === 'text'){
-        openTextEditor(item.points[0], item.text || '', text => { if(text){ item.text = text; saveDrawings(); redrawDrawings(); } });
-        return;
-      }
-      selectedDrawId = hit.id;
-      if(!drawingsLocked && item){
-        const start = dataFrom(loc) || item.points[0];
-        drawDrag = { id: item.id, mode: hit.handle == null ? 'move' : 'handle', handle: hit.handle, start, orig: clonePoints(item.points) };
-        try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
-      }
+      if(trySelectDrawing(loc, event)) return;
+      selectedDrawId = null;
+      const range = chart && chart.timeScale().getVisibleLogicalRange();
+      let priceRange = null;
+      try {
+        const ps = candleSeries && candleSeries.priceScale();
+        if(ps && ps.getVisibleRange) priceRange = ps.getVisibleRange();
+        if(priceRange && priceRange.from != null && candleSeries) candleSeries.priceScale().applyOptions({ autoScale:false });
+      } catch(_){}
+      if(range) drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range, priceRange, chartH: drawCanvas.clientHeight || 1 };
+      try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
       syncDrawUi();
       redrawDrawings();
       return;
     }
     if(drawTool === 'cross') return;
+    if(drawTool !== 'brush' && drawTool !== 'zoom' && trySelectDrawing(loc, event)) return;
     const pt = dataFrom(loc);
     if(!pt) return;
     if(drawTool === 'brush') drawPending = { type:'brush', points:[pt] };
@@ -8752,7 +8845,11 @@ window.addEventListener('resize', () => {
         btn.title = spec.label;
         btn.setAttribute('aria-label', spec.label);
         btn.innerHTML = spec.icon;
-        btn.addEventListener('click', () => { setDrawTool(spec.id); if(!spec.toggle && !spec.action) closeDrawSheet(); });
+        btn.addEventListener('click', (event) => {
+          if(spec.id === 'fibset') event.stopPropagation();
+          setDrawTool(spec.id);
+          if(!spec.toggle && !spec.action) closeDrawSheet();
+        });
         root.appendChild(btn);
       });
     });
@@ -9117,7 +9214,7 @@ window.addEventListener('resize', () => {
     $('mkt-float-more')?.addEventListener('click', () => openMenu('colors'));
     $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
     document.addEventListener('click', (event) => {
-      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn')) closeMenu();
+      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn') && !event.target.closest('[data-draw="fibset"]')) closeMenu();
       if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
     });
     document.addEventListener('keydown', (event) => {
@@ -9168,6 +9265,12 @@ window.addEventListener('resize', () => {
     if(isPhone() && !phoneChart) return;
     bootChart();
   };
+  if(location.protocol === 'file:'){
+    window._chartFileTest = {
+      enterPhoneChart(){ phoneChart = true; applyScreen(); bootChart(); },
+      selectDraw(id){ selectedDrawId = id; drawPending = null; syncDrawUi(); redrawDrawings(); }
+    };
+  }
   window.pauseMarketChart = function(){
     paused = true;
     loadToken += 1;
