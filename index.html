@@ -7991,6 +7991,12 @@ window.addEventListener('resize', () => {
   function readFibPrefsTs(){
     try { return parseInt(localStorage.getItem(CHART_FIB_TS_KEY) || '0', 10) || fibPrefsTs || 0; } catch(_){ return fibPrefsTs || 0; }
   }
+  function hasLocalFibPrefs(){
+    try {
+      const saved = JSON.parse(localStorage.getItem('bs_mkt_fib_prefs') || 'null');
+      return Array.isArray(saved) && saved.length > 0;
+    } catch(_){ return false; }
+  }
   function mergeFibPrefRows(levels){
     if(!Array.isArray(levels) || !levels.length) return;
     const map = new Map(DEFAULT_FIB_LEVEL_DEFS.map(row => [String(row.value), Object.assign({}, row)]));
@@ -8012,15 +8018,18 @@ window.addEventListener('resize', () => {
       changed = true;
     });
     if(changed) saveDrawings();
-    else redrawDrawings();
+    redrawDrawings();
   }
   function applyFibPrefBundle(bundle){
     if(bundle == null) return;
-    const levels = Array.isArray(bundle) ? bundle : bundle.levels;
-    const remoteTs = Array.isArray(bundle) ? 0 : (bundle.updatedAt || 0);
+    const legacyArray = Array.isArray(bundle);
+    const levels = legacyArray ? bundle : bundle.levels;
+    const remoteTs = legacyArray ? 0 : (bundle.updatedAt || 0);
     if(!Array.isArray(levels) || !levels.length) return;
     const localTs = readFibPrefsTs();
+    if(legacyArray && (localTs > 0 || hasLocalFibPrefs())) return;
     if(remoteTs && remoteTs < localTs) return;
+    if(!remoteTs && !legacyArray && localTs > 0) return;
     mergeFibPrefRows(levels);
     if(remoteTs) fibPrefsTs = remoteTs;
     try { if(remoteTs) localStorage.setItem(CHART_FIB_TS_KEY, String(remoteTs)); } catch(_){}
@@ -8065,10 +8074,12 @@ window.addEventListener('resize', () => {
     if(leg && y < (leg.offsetHeight || 0) + 12) x = Math.max(x, (leg.offsetWidth || 0) + 12);
     return x;
   }
-  function posTargetPrice(item){
-    if(!item || item.points.length < 2) return null;
-    if(item.targetPrice != null && Number.isFinite(item.targetPrice)) return item.targetPrice;
-    const entry = item.points[0].price, stop = item.points[1].price;
+  function posTargetPrice(item, rawPts){
+    const pts = rawPts || (item && item.points);
+    if(!pts || pts.length < 2) return null;
+    const previewing = !!(item && item.preview && rawPts);
+    if(!previewing && item && item.targetPrice != null && Number.isFinite(item.targetPrice)) return item.targetPrice;
+    const entry = pts[0].price, stop = pts[1].price;
     return entry + (entry - stop);
   }
   loadFibPrefs();
@@ -8454,7 +8465,8 @@ window.addEventListener('resize', () => {
       });
     } else if(item.type === 'pos' && raw.length > 1){
       const entry = raw[0].price, stop = raw[1].price;
-      const target = posTargetPrice(item);
+      const target = posTargetPrice(item, raw);
+      if(target == null || !Number.isFinite(target)){ ctx.restore(); return; }
       const risk = Math.abs(entry - stop);
       const reward = Math.abs(target - entry);
       const rr = risk > 0 ? (reward / risk).toFixed(2) : '—';
@@ -9265,12 +9277,6 @@ window.addEventListener('resize', () => {
     if(isPhone() && !phoneChart) return;
     bootChart();
   };
-  if(location.protocol === 'file:'){
-    window._chartFileTest = {
-      enterPhoneChart(){ phoneChart = true; applyScreen(); bootChart(); },
-      selectDraw(id){ selectedDrawId = id; drawPending = null; syncDrawUi(); redrawDrawings(); }
-    };
-  }
   window.pauseMarketChart = function(){
     paused = true;
     loadToken += 1;
