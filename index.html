@@ -512,7 +512,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 [data-theme="trader"] #view-charts .mkt-draw-toolbar select{background:#000;color:#d1d4dc;border-color:#2a2e39}
 [data-theme="dark"] #view-charts .mkt-draw-toolbar button,
 [data-theme="trader"] #view-charts .mkt-draw-toolbar button{background:#0a0a0a;color:#d1d4dc}
-.mkt-watch{display:flex;flex-direction:column;width:var(--mkt-watch-w,300px);min-width:200px;max-width:480px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff;box-sizing:border-box}
+.mkt-watch{display:flex;flex-direction:column;width:var(--mkt-watch-w,300px);min-width:200px;max-width:480px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff;box-sizing:border-box;container-type:inline-size;container-name:mkt-watch}
 .mkt-watch-head,.mkt-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 6px}
 .mkt-watch-title,.mkt-list-title{margin:0;font-size:13px;font-weight:700;color:#131722;flex:1;min-width:0}
 .mkt-list-head{padding-top:12px}
@@ -520,7 +520,20 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-watch-grp-btn,.mkt-watch-add-btn{width:30px;height:30px;border:0;border-radius:8px;background:#f0f3fa;color:#131722;font-size:16px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
 .mkt-watch-add-btn{font-size:22px}
 .mkt-watch-grp-btn:hover,.mkt-watch-add-btn:hover{background:#e3efff;color:#2962ff}
-.mkt-wl-cols{display:grid;grid-template-columns:minmax(0,1fr) 62px 50px 44px;gap:4px;align-items:center;width:100%;box-sizing:border-box}
+.mkt-wl-cols{display:grid;grid-template-columns:minmax(72px,1.65fr) minmax(48px,1fr) minmax(34px,.88fr) minmax(32px,.82fr);gap:3px;align-items:center;width:100%;box-sizing:border-box}
+@container mkt-watch (max-width:280px){
+  .mkt-wl-cols{grid-template-columns:minmax(60px,1.72fr) minmax(44px,1fr) minmax(30px,.86fr) minmax(28px,.8fr);gap:2px;padding-left:6px;padding-right:6px}
+  .mkt-wl-head{padding-left:6px;padding-right:6px}
+  .mkt-wl-ticker,.mkt-wl-num{font-size:11px}
+}
+@container mkt-watch (max-width:236px){
+  .mkt-wl-cols{grid-template-columns:minmax(46px,1.9fr) minmax(38px,1fr) minmax(26px,.84fr) minmax(24px,.76fr);gap:2px;padding:4px 5px}
+  .mkt-wl-head{padding:4px 5px 6px;font-size:10px}
+  .mkt-wl-sym .mkt-badge{display:none}
+  .mkt-wl-sym{gap:0}
+  .mkt-wl-ticker{font-size:11px;overflow:visible;text-overflow:clip;letter-spacing:-.03em}
+  .mkt-wl-num{font-size:10px}
+}
 .mkt-wl-head{padding:4px 10px 6px;font-size:11px;font-weight:600;color:#787b86;border-bottom:1px solid #eceff3}
 .mkt-wl-head .mkt-wl-c-num{text-align:right}
 .mkt-wl-group-row{display:flex;align-items:stretch;border-bottom:1px solid #eceff3;background:#f8f9fd}
