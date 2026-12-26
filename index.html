@@ -9404,8 +9404,10 @@ window.addEventListener('resize', () => {
   let drawDown = null;
   let drawMoved = false;
   let fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
+  let drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
   const FIB_DOUBLE_MS = 420;
   const FIB_DOUBLE_PX = 22;
+  let chartDrawHost = null;
   const DRAW_NEED = { trend:2, ray:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
   const DEFAULT_FIB_LEVEL_DEFS = [
     { value:0, on:true, color:'#787b86' }, { value:0.236, on:true, color:'#5b9cf6' }, { value:0.382, on:true, color:'#2962ff' },
@@ -10207,6 +10209,65 @@ window.addEventListener('resize', () => {
     syncDrawUi();
     redrawDrawings();
   }
+  function activateDrawToolbar(drawId){
+    const item = drawings.find(entry => entry.id === drawId);
+    if(!item) return false;
+    if(item.type === 'fib'){
+      activateFibLevelMenu(drawId);
+      return true;
+    }
+    selectedDrawId = drawId;
+    drawToolbarId = drawId;
+    drawPending = null;
+    drawDrag = null;
+    drawDown = null;
+    syncDrawUi();
+    redrawDrawings();
+    return true;
+  }
+  function attemptDrawToolbarDoubleActivate(loc, hit, event){
+    if(!hit || drawingsLocked || drawingsHidden) return false;
+    const now = Date.now();
+    const isDouble = drawToolbarTapMemo.id === hit.id
+      && (now - drawToolbarTapMemo.t) < FIB_DOUBLE_MS
+      && Math.hypot(loc.x - drawToolbarTapMemo.x, loc.y - drawToolbarTapMemo.y) < FIB_DOUBLE_PX;
+    drawToolbarTapMemo = { t: now, id: hit.id, x: loc.x, y: loc.y };
+    if(!isDouble) return false;
+    drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
+    const item = drawings.find(entry => entry.id === hit.id);
+    if(item && item.type === 'fib') return false;
+    activateDrawToolbar(hit.id);
+    if(event){
+      event.preventDefault();
+      try { drawCanvas.releasePointerCapture(event.pointerId); } catch(_){}
+    }
+    return true;
+  }
+  function onChartHostPointerDown(event){
+    if(curView !== 'charts' || !drawCanvas || drawTool !== 'cross') return;
+    if(drawCanvas.style.pointerEvents !== 'none') return;
+    const loc = localDrawPoint(event);
+    const hit = hitDraw(loc.x, loc.y);
+    if(attemptFibDoubleActivate(loc, hit, event)) return;
+    attemptDrawToolbarDoubleActivate(loc, hit, event);
+  }
+  function openDrawToolbarFromPointerEvent(event){
+    if(curView !== 'charts' || !drawCanvas) return;
+    const loc = localDrawPoint(event);
+    const hit = hitDraw(loc.x, loc.y);
+    if(!hit) return;
+    fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
+    drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
+    if(activateDrawToolbar(hit.id)){
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+  function onChartHostDblClick(event){ openDrawToolbarFromPointerEvent(event); }
+  function onChartHostClick(event){
+    if(event.detail !== 2) return;
+    openDrawToolbarFromPointerEvent(event);
+  }
   function attemptFibDoubleActivate(loc, hit, event){
     if(!hit || hit.handle != null) return false;
     const item = drawings.find(entry => entry.id === hit.id);
@@ -10227,24 +10288,14 @@ window.addEventListener('resize', () => {
   }
   function onDrawDblClick(event){
     if(!drawCanvas || curView !== 'charts') return;
-    event.preventDefault();
-    event.stopPropagation();
     const loc = localDrawPoint(event);
     const hit = hitDraw(loc.x, loc.y);
-    if(!hit || hit.handle != null) return;
-    const item = drawings.find(entry => entry.id === hit.id);
-    if(!item) return;
+    if(!hit) return;
+    event.preventDefault();
+    event.stopPropagation();
     fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
-    if(item.type === 'fib'){
-      activateFibLevelMenu(hit.id);
-      return;
-    }
-    selectedDrawId = hit.id;
-    drawToolbarId = hit.id;
-    drawPending = null;
-    drawDrag = null;
-    syncDrawUi();
-    redrawDrawings();
+    drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
+    activateDrawToolbar(hit.id);
   }
   function trySelectDrawing(loc, event){
     const hit = hitDraw(loc.x, loc.y);
@@ -10305,6 +10356,15 @@ window.addEventListener('resize', () => {
         redrawDrawings();
       }
       return;
+    }
+    if(drawTool !== 'cursor' && drawTool !== 'cross' && drawTool !== 'brush' && drawTool !== 'zoom'){
+      const hitExisting = hitDraw(loc.x, loc.y);
+      if(!hitExisting && drawPending){
+        drawPending = null;
+        setDrawTool('cross');
+        redrawDrawings();
+        return;
+      }
     }
     if(drawTool !== 'brush' && drawTool !== 'zoom' && trySelectDrawing(loc, event)) return;
     const pt = dataFrom(loc);
@@ -10429,6 +10489,10 @@ window.addEventListener('resize', () => {
     ensureDrawToolbar();
     const host = $('mkt-chart');
     if(!host || drawCanvas) return;
+    chartDrawHost = host;
+    chartDrawHost.addEventListener('dblclick', onChartHostDblClick, true);
+    chartDrawHost.addEventListener('click', onChartHostClick, true);
+    chartDrawHost.addEventListener('pointerdown', onChartHostPointerDown, true);
     drawCanvas = document.createElement('canvas');
     drawCanvas.id = 'mkt-draw-layer';
     host.appendChild(drawCanvas);
