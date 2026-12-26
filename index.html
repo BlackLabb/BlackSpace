@@ -520,19 +520,25 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-watch-grp-btn,.mkt-watch-add-btn{width:30px;height:30px;border:0;border-radius:8px;background:#f0f3fa;color:#131722;font-size:16px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
 .mkt-watch-add-btn{font-size:22px}
 .mkt-watch-grp-btn:hover,.mkt-watch-add-btn:hover{background:#e3efff;color:#2962ff}
-.mkt-wl-cols{display:grid;grid-template-columns:minmax(72px,1.65fr) minmax(48px,1fr) minmax(34px,.88fr) minmax(32px,.82fr);gap:3px;align-items:center;width:100%;box-sizing:border-box}
+.mkt-wl-cols{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:6px;align-items:center;width:100%;box-sizing:border-box}
+.mkt-wl-metrics{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,.78fr) minmax(0,.92fr);gap:5px;align-items:center;min-width:0}
+.mkt-wl-metrics .mkt-wl-num,.mkt-wl-metrics .mkt-wl-c-num{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mkt-wl-head .mkt-wl-c-num,.mkt-wl-metrics .mkt-wl-c-num{white-space:nowrap}
 @container mkt-watch (max-width:280px){
-  .mkt-wl-cols{grid-template-columns:minmax(60px,1.72fr) minmax(44px,1fr) minmax(30px,.86fr) minmax(28px,.8fr);gap:2px;padding-left:6px;padding-right:6px}
+  .mkt-wl-cols{grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:5px;padding-left:6px;padding-right:6px}
+  .mkt-wl-metrics{gap:4px;grid-template-columns:minmax(56px,1.24fr) minmax(34px,.62fr) minmax(46px,.98fr)}
   .mkt-wl-head{padding-left:6px;padding-right:6px}
   .mkt-wl-ticker,.mkt-wl-num{font-size:11px}
 }
 @container mkt-watch (max-width:236px){
-  .mkt-wl-cols{grid-template-columns:minmax(46px,1.9fr) minmax(38px,1fr) minmax(26px,.84fr) minmax(24px,.76fr);gap:2px;padding:4px 5px}
+  .mkt-wl-cols{grid-template-columns:48px minmax(0,1fr);gap:4px;padding:4px 5px}
+  .mkt-wl-metrics{gap:3px;grid-template-columns:minmax(52px,1.14fr) minmax(28px,.52fr) minmax(44px,1.06fr)}
   .mkt-wl-head{padding:4px 5px 6px;font-size:10px}
   .mkt-wl-sym .mkt-badge{display:none}
-  .mkt-wl-sym{gap:0}
-  .mkt-wl-ticker{font-size:11px;overflow:visible;text-overflow:clip;letter-spacing:-.03em}
-  .mkt-wl-num{font-size:10px}
+  .mkt-wl-sym{gap:0;max-width:100%}
+  .mkt-wl-ticker{font-size:11px;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.03em;min-width:0;flex:1}
+  .mkt-wl-metrics .mkt-wl-num{font-size:9px;line-height:1.25;letter-spacing:-.02em}
+  .mkt-wl-head .mkt-wl-c-num{font-size:9px;line-height:1.25}
 }
 .mkt-wl-head{padding:4px 10px 6px;font-size:11px;font-weight:600;color:#787b86;border-bottom:1px solid #eceff3}
 .mkt-wl-head .mkt-wl-c-num{text-align:right}
@@ -9032,10 +9038,11 @@ window.addEventListener('resize', () => {
     row.innerHTML = '<span class="mkt-wl-cols">'
       + '<span class="mkt-wl-sym"><span class="mkt-badge" style="background:' + sym.color + '">' + sym.badge + '</span>'
       + '<span class="mkt-wl-ticker" title="' + sym.sub + '">' + ticker + '</span></span>'
+      + '<span class="mkt-wl-metrics">'
       + '<span class="mkt-wl-num">' + (q ? fmtDigits(q.last, digits) : '—') + '</span>'
       + '<span class="mkt-wl-num' + chgClass + '">' + (chg ? sign + fmtDigits(chg.diff, digits) : '—') + '</span>'
       + '<span class="mkt-wl-num' + chgClass + '">' + (chg ? sign + chg.pct.toFixed(2) + '%' : '—') + '</span>'
-      + '</span>';
+      + '</span></span>';
     const open = () => selectSymbol(sym.id, true);
     row.addEventListener('click', event => {
       if(event.target.closest('.mkt-wl-move')) return;
@@ -9053,7 +9060,7 @@ window.addEventListener('resize', () => {
     const lastLab = curLang === 'zh' ? '現價' : 'Last';
     const chgLab = curLang === 'zh' ? '漲跌' : 'Chg';
     const pctLab = curLang === 'zh' ? '漲跌%' : 'Chg%';
-    row.innerHTML = '<div class="mkt-wl-cols"><span>' + symLab + '</span><span class="mkt-wl-c-num">' + lastLab + '</span><span class="mkt-wl-c-num">' + chgLab + '</span><span class="mkt-wl-c-num">' + pctLab + '</span></div>';
+    row.innerHTML = '<div class="mkt-wl-cols"><span>' + symLab + '</span><span class="mkt-wl-metrics"><span class="mkt-wl-c-num">' + lastLab + '</span><span class="mkt-wl-c-num">' + chgLab + '</span><span class="mkt-wl-c-num">' + pctLab + '</span></span></div>';
     return row;
   }
   function watchlistGroupRow(group){
