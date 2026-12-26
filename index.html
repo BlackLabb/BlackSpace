@@ -393,7 +393,7 @@ table{border-collapse:collapse;width:100%}
 .mkt-stage{display:none;flex:1;min-width:0;min-height:0;flex-direction:column;background:#fff;position:relative}
 .mkt-topbar{display:flex;align-items:flex-start;gap:6px;padding:8px 12px 2px;background:#fff;flex-shrink:0;border-bottom:1px solid #f0f3fa}
 .mkt-back{width:32px;height:32px;border-radius:50%;border:1px solid #e0e3eb;background:#fff;color:#131722;font-size:22px;line-height:1;display:none;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
-.mkt-head-main{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1}
+.mkt-head-main{position:relative;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1}
 .mkt-head-line{width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
 .mkt-head-symrow{gap:6px}
 .mkt-sym-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#131722;padding:0;max-width:100%;font:inherit;cursor:pointer}
@@ -408,10 +408,8 @@ table{border-collapse:collapse;width:100%}
 .mkt-head-price{align-items:baseline;gap:6px;font-family:var(--num-font);font-variant-numeric:tabular-nums}
 .mkt-last{font-size:22px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
 .mkt-chg{font-size:13px;font-weight:600}
-.mkt-head-ohlc{display:none;width:100%;font-size:11px;color:#787b86;gap:10px;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+.mkt-head-ohlc{display:none;position:absolute;left:0;top:100%;z-index:12;margin-top:1px;width:max-content;max-width:min(92vw,640px);pointer-events:none;font-size:11px;color:#787b86;gap:10px;font-family:var(--num-font);font-variant-numeric:tabular-nums;padding:2px 8px 4px 0;background:linear-gradient(to bottom,rgba(255,255,255,.96) 65%,rgba(255,255,255,0))}
 .mkt-head-ohlc.is-show{display:flex;flex-wrap:wrap}
-.mkt-head-main.is-cross-ohlc-slot .mkt-head-ohlc{display:flex;flex-wrap:wrap;visibility:hidden;min-height:1.35em}
-.mkt-head-main.is-cross-ohlc-slot .mkt-head-ohlc.is-show{visibility:visible}
 .mkt-plot-legend{position:absolute;left:0;top:0;z-index:4;max-width:min(44%,200px);pointer-events:none}
 .mkt-plot-legend.is-collapsed .mkt-head-ind,.mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:none}
 .mkt-head-ind{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:2px 4px 3px;font-size:11px;line-height:1.4;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums;background:transparent;text-shadow:0 0 3px #fff,0 0 6px #fff,0 1px 0 #fff}
@@ -527,7 +525,7 @@ table{border-collapse:collapse;width:100%}
 [data-theme="dark"] #view-charts .mkt-bar.active,
 [data-theme="trader"] #view-charts .mkt-bar.active{background:#1e222d;color:#d1d4dc}
 [data-theme="dark"] #view-charts .mkt-head-ohlc,
-[data-theme="trader"] #view-charts .mkt-head-ohlc{color:#787b86}
+[data-theme="trader"] #view-charts .mkt-head-ohlc{color:#787b86;background:linear-gradient(to bottom,rgba(0,0,0,.96) 65%,rgba(0,0,0,0))}
 [data-theme="dark"] #view-charts .mkt-ind-btn,
 [data-theme="trader"] #view-charts .mkt-ind-btn{background:#1e222d;color:#d1d4dc}
 [data-theme="dark"] #view-charts .mkt-ind-btn:hover,
@@ -8326,15 +8324,6 @@ window.addEventListener('resize', () => {
     return (abs / 86400).toFixed(1).replace(/\.0$/, '') + 'd';
   }
   function updateDrawPointer(){
-    const headMain = $('mkt-head-main');
-    if(headMain){
-      const keepSlot = drawTool === 'cross' && !isPhone();
-      if(headMain.classList.contains('is-cross-ohlc-slot') && !keepSlot){
-        hovering = false;
-        if(candles.length) renderQuote(candles[candles.length - 1], false);
-      }
-      headMain.classList.toggle('is-cross-ohlc-slot', keepSlot);
-    }
     if(!drawCanvas) return;
     if(drawTool === 'cross'){
       drawCanvas.style.pointerEvents = 'none';
@@ -8632,8 +8621,13 @@ window.addEventListener('resize', () => {
     if(id === 'hide'){ drawingsHidden = !drawingsHidden; syncDrawUi(); redrawDrawings(); return; }
     if(id === 'del'){ deleteSelectedDrawing(); return; }
     if(id === 'delall'){ drawings = []; selectedDrawId = null; saveDrawings(); redrawDrawings(); syncDrawUi(); return; }
+    const leavingCross = drawTool === 'cross' && id !== 'cross';
     drawTool = id;
     drawPending = null;
+    if(leavingCross){
+      hovering = false;
+      if(candles.length) renderQuote(candles[candles.length - 1], false);
+    }
     syncDrawUi();
   }
   function deleteSelectedDrawing(){
