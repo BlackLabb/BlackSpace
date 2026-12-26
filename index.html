@@ -7628,7 +7628,7 @@ window.addEventListener('resize', () => {
     const menu = $('mkt-menu');
     if(!menu) return;
     if(!menuKind){ menu.hidden = true; return; }
-  menu.hidden = false;
+    menu.hidden = false;
     if(menuKind !== 'addsym') resetMenuChrome(menu);
     menu.innerHTML = '';
     if(menuKind === 'tf'){
