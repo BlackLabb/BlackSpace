@@ -8095,9 +8095,15 @@ window.addEventListener('resize', () => {
   });
 
   function drawIcon(path){ return '<svg viewBox="0 0 24 24"><path d="' + path + '"></path></svg>'; }
+  const DRAW_TOOL_REMOVED = new Set(['brush', 'zoom']);
+  function coerceDrawTool(id){
+    if(!id || id === 'magnet' || id === 'stay') return drawTool;
+    if(id === 'cursor') return 'cursor';
+    if(DRAW_TOOL_REMOVED.has(id)) return 'cross';
+    return id;
+  }
   function drawSpecs(){
     return [
-      { id:'cursor', label:'游標', icon:drawIcon('M5 3l7 18 2-7 7-2z') },
       { id:'cross', label:'十字線', icon:drawIcon('M12 3v18M3 12h18') },
       { sep:true },
       { id:'trend', label:'趨勢線', icon:drawIcon('M4 18 18 6') },
@@ -8109,16 +8115,12 @@ window.addEventListener('resize', () => {
       { id:'pattern', label:'形態折線', icon:drawIcon('M4 16l4-8 4 5 4-7 4 6') },
       { id:'pos', label:'倉位', icon:drawIcon('M5 8h14v8H5zM5 12h14') },
       { sep:true },
-      { id:'brush', label:'筆刷', icon:drawIcon('M4 16c3-1 4-6 8-6s4 5 8 4') },
       { id:'text', label:'文字', icon:drawIcon('M6 6h12M12 6v12') },
       { id:'rect', label:'矩形', icon:drawIcon('M5 6h14v12H5z') },
       { id:'icon', label:'標記', icon:drawIcon('M12 4l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z') },
       { sep:true },
       { id:'measure', label:'測量', icon:drawIcon('M5 19 19 5M8 16h.1M12 12h.1M16 8h.1') },
-      { id:'zoom', label:'縮放', icon:drawIcon('M11 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM15 15l4 4') },
       { sep:true },
-      { id:'magnet', toggle:true, label:'磁吸高低開收', icon:drawIcon('M7 4v8a5 5 0 0 0 10 0V4M7 8h3M14 8h3') },
-      { id:'stay', toggle:true, label:'連續繪圖', icon:drawIcon('M7 7h10v10H7zM9 4h6M9 20h6') },
       { id:'lock', toggle:true, label:'鎖定繪圖', icon:drawIcon('M8 11V8a4 4 0 0 1 8 0v3M7 11h10v8H7z') },
       { id:'hide', toggle:true, label:'隱藏繪圖', icon:drawIcon('M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6zM12 9v6') },
       { sep:true },
@@ -8604,7 +8606,7 @@ window.addEventListener('resize', () => {
   function syncDrawUi(){
     document.querySelectorAll('[data-draw]').forEach(btn => {
       const id = btn.dataset.draw;
-      const toggleOn = (id === 'magnet' && magnetOn) || (id === 'stay' && stayDraw) || (id === 'lock' && drawingsLocked) || (id === 'hide' && drawingsHidden);
+      const toggleOn = (id === 'lock' && drawingsLocked) || (id === 'hide' && drawingsHidden);
       btn.classList.toggle('active', id === drawTool);
       btn.classList.toggle('on', toggleOn);
       if(id === 'del') btn.disabled = !selectedDrawId;
@@ -8615,8 +8617,7 @@ window.addEventListener('resize', () => {
     positionDrawToolbar();
   }
   function setDrawTool(id){
-    if(id === 'magnet'){ magnetOn = !magnetOn; syncDrawUi(); return; }
-    if(id === 'stay'){ stayDraw = !stayDraw; syncDrawUi(); return; }
+    id = coerceDrawTool(id);
     if(id === 'lock'){ drawingsLocked = !drawingsLocked; syncDrawUi(); redrawDrawings(); return; }
     if(id === 'hide'){ drawingsHidden = !drawingsHidden; syncDrawUi(); redrawDrawings(); return; }
     if(id === 'del'){ deleteSelectedDrawing(); return; }
@@ -8660,7 +8661,6 @@ window.addEventListener('resize', () => {
         if(!text) return;
         drawings.push({ id: uidDraw(), type:'text', points: item.points.slice(), text });
         saveDrawings();
-        if(!stayDraw) drawTool = 'cursor';
         syncDrawUi();
         redrawDrawings();
       });
@@ -8676,7 +8676,6 @@ window.addEventListener('resize', () => {
       selectedDrawId = drawing.id;
       saveDrawings();
     }
-    if(!stayDraw) drawTool = 'cursor';
     syncDrawUi();
     redrawDrawings();
   }
@@ -8879,7 +8878,6 @@ window.addEventListener('resize', () => {
         drawings.push(item);
         selectedDrawId = item.id;
         saveDrawings();
-        if(!stayDraw) drawTool = 'cursor';
         syncDrawUi();
       }
       drawPending = null;
@@ -8894,6 +8892,7 @@ window.addEventListener('resize', () => {
     redrawDrawings();
   }
   function renderDrawTools(){
+    drawTool = coerceDrawTool(drawTool);
     const specs = drawSpecs();
     ['mkt-tools', 'mkt-draw-sheet'].forEach(id => {
       const root = $(id);
