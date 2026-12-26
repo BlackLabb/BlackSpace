@@ -303,7 +303,8 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .nav-icon{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* Tooltip on hover — hidden when sidebar labels are visible */
 .nav-btn::after{display:none}
-.bottom-nav-btn[data-view="news"]{display:none!important}
+.bottom-nav-btn[data-view="news"],
+.bottom-nav-btn[data-view="charts"]{display:none!important}
 #view-home{width:100%;min-width:0;max-width:100%;overflow-x:hidden;touch-action:pan-y}
 .nav-divider{height:1px;background:var(--divider);margin:4px 8px;width:32px}
 .sidebar-user{padding:10px 0 12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
@@ -2378,13 +2379,13 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="M8 16V9"></path><path d="M8 9V7"></path><path d="M8 16v2"></path><rect x="6.5" y="9" width="3" height="7" rx=".4"></rect><path d="M13 14V8"></path><path d="M13 8V6"></path><path d="M13 14v3"></path><rect x="11.5" y="8" width="3" height="6" rx=".4"></rect><path d="M18 12V7"></path><path d="M18 7V5"></path><path d="M18 12v4"></path><rect x="16.5" y="7" width="3" height="5" rx=".4"></rect></svg>
       <span class="nav-btn-label" data-i18n="title-charts">圖表</span>
     </button>
-    <button class="nav-btn" data-view="calendar" data-tip="財經日曆">
-      <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-      <span class="nav-btn-label" data-i18n="title-calendar">財經日曆</span>
-    </button>
     <button class="nav-btn" data-view="news" data-tip="新聞">
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z"></path><path d="M8 8h7"></path><path d="M8 12h8"></path><path d="M8 16h5"></path></svg>
       <span class="nav-btn-label" data-i18n="title-news">新聞</span>
+    </button>
+    <button class="nav-btn" data-view="calendar" data-tip="財經日曆">
+      <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+      <span class="nav-btn-label" data-i18n="title-calendar">財經日曆</span>
     </button>
     <button class="nav-btn" data-view="fundflow" data-tip="資金流向">
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 15 3-4 3 2 5-7"></path><path d="m15 6 3 0 0 3"></path></svg>
@@ -2401,8 +2402,8 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
       </button>
       <div class="mini-apps-menu" id="mini-apps-menu" role="menu" aria-hidden="true">
         <button class="mini-app-item" type="button" data-mini-view="charts" role="menuitem"><span data-i18n="title-charts">圖表</span></button>
-        <button class="mini-app-item" type="button" data-mini-view="calendar" role="menuitem"><span data-i18n="title-calendar">財經日曆</span></button>
         <button class="mini-app-item" type="button" data-mini-view="news" role="menuitem"><span data-i18n="title-news">新聞</span></button>
+        <button class="mini-app-item" type="button" data-mini-view="calendar" role="menuitem"><span data-i18n="title-calendar">財經日曆</span></button>
         <button class="mini-app-item" type="button" data-mini-view="fundflow" role="menuitem"><span data-i18n="title-fundflow">資金流向</span></button>
         <button class="mini-app-item" type="button" data-mini-view="stockresearch" role="menuitem"><span data-i18n="title-stockresearch">股票研究</span></button>
       </div>
