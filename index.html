@@ -10248,6 +10248,15 @@ window.addEventListener('resize', () => {
     if(drawCanvas.style.pointerEvents !== 'none') return;
     const loc = localDrawPoint(event);
     const hit = hitDraw(loc.x, loc.y);
+    if(!hit){
+      if(selectedDrawId != null || drawToolbarId != null){
+        selectedDrawId = null;
+        drawToolbarId = null;
+        syncDrawUi();
+        redrawDrawings();
+      }
+      return;
+    }
     if(attemptFibDoubleActivate(loc, hit, event)) return;
     attemptDrawToolbarDoubleActivate(loc, hit, event);
   }
@@ -10356,15 +10365,6 @@ window.addEventListener('resize', () => {
         redrawDrawings();
       }
       return;
-    }
-    if(drawTool !== 'cursor' && drawTool !== 'cross' && drawTool !== 'brush' && drawTool !== 'zoom'){
-      const hitExisting = hitDraw(loc.x, loc.y);
-      if(!hitExisting && drawPending){
-        drawPending = null;
-        setDrawTool('cross');
-        redrawDrawings();
-        return;
-      }
     }
     if(drawTool !== 'brush' && drawTool !== 'zoom' && trySelectDrawing(loc, event)) return;
     const pt = dataFrom(loc);
