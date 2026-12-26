@@ -457,6 +457,15 @@ table{border-collapse:collapse;width:100%}
 .mkt-menu[hidden]{display:none}
 .mkt-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#131722;font-size:13px;font-weight:600}
 .mkt-menu button.active,.mkt-menu button:hover{background:#f0f3fa}
+.mkt-menu.mkt-menu--addsym{z-index:50;padding:8px}
+.mkt-sym-search{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #e0e3eb;border-radius:8px;font:600 13px var(--font);color:#131722;background:#fff;margin-bottom:6px}
+.mkt-sym-search::placeholder{color:#b2b5be;font-weight:500}
+.mkt-sym-results{display:flex;flex-direction:column;gap:2px;max-height:min(52vh,360px);overflow-y:auto}
+.mkt-sym-results button{text-align:left;justify-content:flex-start;gap:8px;font-weight:600}
+.mkt-sym-results .mkt-sym-row-sub{font-size:11px;font-weight:500;color:#787b86;margin-left:auto}
+.mkt-sym-hint{padding:8px 6px;font-size:12px;color:#787b86}
+[data-theme="dark"] #view-charts .mkt-sym-search,
+[data-theme="trader"] #view-charts .mkt-sym-search{background:#000;border-color:#2a2e39;color:#d1d4dc}
 .mkt-fib-row{display:flex;align-items:center;gap:8px;padding:5px 8px;font-size:12px;font-weight:600;color:#131722}
 .mkt-fib-row input[type=checkbox]{width:16px;height:16px;flex-shrink:0}
 .mkt-fib-row input[type=color]{width:32px;height:24px;border:1px solid #e0e3eb;border-radius:6px;padding:1px;background:#fff;flex-shrink:0}
@@ -7033,6 +7042,11 @@ window.addEventListener('resize', () => {
     { id:'ETH-USDT', zh:'ETH', en:'ETH', sub:'ETH-USDT', badge:'Ξ', color:'#627eea' },
     { id:'SOL-USDT-SWAP', zh:'SOL', en:'SOL', sub:'SOL-USDT-SWAP', badge:'S', color:'#14b8a6' }
   ];
+  const SYMBOL_BLOCKLIST = new Set(['SPX-USDT-SWAP']);
+  const symbolMetaExtra = {};
+  let okxInstrumentSet = null;
+  let okxSearchList = null;
+  let okxSearchLoad = null;
   const DEFAULT_WATCHLIST = ['US500-USDT-SWAP','US100-USDT-SWAP','SPY-USDT-SWAP','QQQ-USDT-SWAP','AAPL-USDT-SWAP','BTC-USDT'];
   function watchlistTitle(){ return curLang === 'zh' ? '觀察名單' : 'Watchlist'; }
   const DEFAULT_IND_STYLES = {
@@ -7169,7 +7183,7 @@ window.addEventListener('resize', () => {
     const savedList = JSON.parse(localStorage.getItem('bs_mkt_watchlist') || 'null');
     const catalogIds = SYMBOL_CATALOG.map(s => s.id);
     if(Array.isArray(savedList) && savedList.length){
-      watchlistIds = savedList.filter(id => catalogIds.indexOf(id) >= 0);
+      watchlistIds = savedList.filter(id => typeof id === 'string' && id && !SYMBOL_BLOCKLIST.has(id));
       if(!watchlistIds.length) watchlistIds = DEFAULT_WATCHLIST.slice();
     }
   } catch(_){}
@@ -7209,7 +7223,88 @@ window.addEventListener('resize', () => {
     try { localStorage.setItem(CANDLE_CUSTOM_KEY, '1'); } catch(_){}
   }
   loadCandleColors();
-  function catalogSymbol(id){ return SYMBOL_CATALOG.find(s => s.id === id); }
+  function symbolBadgeFromId(id){
+    const base = id.replace(/-USDT(-SWAP)?$/, '');
+    return base.length <= 4 ? base : base.slice(0, 3);
+  }
+  function symbolColorFromId(id){
+    const known = SYMBOL_CATALOG.find(s => s.id === id);
+    if(known) return known.color;
+    let h = 0;
+    for(let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return 'hsl(' + (h % 360) + ',42%,48%)';
+  }
+  function buildSymbolMeta(id){
+    const known = SYMBOL_CATALOG.find(s => s.id === id);
+    if(known) return known;
+    const base = id.replace(/-USDT(-SWAP)?$/, '');
+    return {
+      id,
+      zh: base,
+      en: base,
+      sub: id,
+      badge: symbolBadgeFromId(id),
+      color: symbolColorFromId(id)
+    };
+  }
+  function catalogSymbol(id){
+    if(!id || SYMBOL_BLOCKLIST.has(id)) return null;
+    const hit = SYMBOL_CATALOG.find(s => s.id === id);
+    if(hit) return hit;
+    if(symbolMetaExtra[id]) return symbolMetaExtra[id];
+    return symbolMetaExtra[id] = buildSymbolMeta(id);
+  }
+  function registerSymbolMeta(meta){
+    if(!meta || !meta.id) return;
+    symbolMetaExtra[meta.id] = meta;
+  }
+  async function ensureOkxSearchList(){
+    if(okxSearchList) return okxSearchList;
+    if(okxSearchLoad) return okxSearchLoad;
+    okxSearchLoad = (async () => {
+      const ids = [];
+      const set = new Set();
+      for(const instType of ['SWAP', 'SPOT']){
+        const url = 'https://www.okx.com/api/v5/public/instruments?instType=' + instType;
+        const res = await fetch(url, { cache: 'no-store' });
+        const json = await res.json();
+        if(String(json.code) !== '0' || !Array.isArray(json.data)) continue;
+        json.data.forEach(row => {
+          if(!row || !row.instId || row.state !== 'live') return;
+          if(SYMBOL_BLOCKLIST.has(row.instId)) return;
+          if(instType === 'SWAP'){
+            if(!/-USDT-SWAP$/.test(row.instId)) return;
+          } else if(!/-USDT$/.test(row.instId) || /-SWAP$/.test(row.instId)) return;
+          if(set.has(row.instId)) return;
+          set.add(row.instId);
+          ids.push(row.instId);
+        });
+      }
+      SYMBOL_CATALOG.forEach(sym => {
+        if(sym && sym.id && !SYMBOL_BLOCKLIST.has(sym.id)) set.add(sym.id);
+      });
+      ids.sort((a, b) => a.localeCompare(b));
+      okxInstrumentSet = set;
+      okxSearchList = ids;
+      return ids;
+    })().catch(err => {
+      okxSearchLoad = null;
+      okxSearchList = SYMBOL_CATALOG.map(s => s.id).filter(id => !SYMBOL_BLOCKLIST.has(id));
+      okxInstrumentSet = new Set(okxSearchList);
+      return okxSearchList;
+    });
+    return okxSearchLoad;
+  }
+  function symbolSearchScore(id, q){
+    const meta = catalogSymbol(id);
+    const tokens = [id, meta && meta.sub, meta && meta.en, meta && meta.zh, meta && meta.badge].filter(Boolean).map(s => String(s).toLowerCase());
+    const needle = q.toLowerCase();
+    if(tokens.some(t => t === needle)) return 0;
+    if(id.toLowerCase().startsWith(needle)) return 1;
+    if(tokens.some(t => t.startsWith(needle))) return 2;
+    if(tokens.some(t => t.includes(needle))) return 3;
+    return 99;
+  }
   function listedSymbols(){ return watchlistIds.map(id => catalogSymbol(id)).filter(Boolean); }
   function saveWatchlist(){
     try { localStorage.setItem('bs_mkt_watchlist', JSON.stringify(watchlistIds)); } catch(_){}
@@ -7474,12 +7569,14 @@ window.addEventListener('resize', () => {
     if(foldBtn) foldBtn.setAttribute('aria-expanded', legendCollapsed ? 'false' : 'true');
   }
   function addToWatchlist(id){
-    if(watchlistIds.indexOf(id) >= 0) return;
+    if(!id || SYMBOL_BLOCKLIST.has(id) || watchlistIds.indexOf(id) >= 0) return;
+    registerSymbolMeta(buildSymbolMeta(id));
     watchlistIds.push(id);
     saveWatchlist();
     closeMenu();
     renderChrome();
     refreshQuotes();
+    selectSymbol(id, true);
   }
   function removeFromWatchlist(id){
     if(watchlistIds.length <= 1) return;
@@ -7500,10 +7597,24 @@ window.addEventListener('resize', () => {
     positionPaneTags();
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
   }
+  function resetMenuChrome(menu){
+    if(!menu) return;
+    menu.classList.remove('mkt-menu--addsym');
+    menu.style.position = '';
+    menu.style.left = '';
+    menu.style.top = '';
+    menu.style.right = '';
+    menu.style.width = '';
+    menu.style.minWidth = '';
+    menu.style.maxHeight = '';
+  }
   function closeMenu(){
     menuKind = '';
     const menu = $('mkt-menu');
-    if(menu) menu.hidden = true;
+    if(menu){
+      resetMenuChrome(menu);
+      menu.hidden = true;
+    }
   }
   function openMenu(kind){
     menuKind = menuKind === kind ? '' : kind;
@@ -7517,7 +7628,8 @@ window.addEventListener('resize', () => {
     const menu = $('mkt-menu');
     if(!menu) return;
     if(!menuKind){ menu.hidden = true; return; }
-    menu.hidden = false;
+  menu.hidden = false;
+    if(menuKind !== 'addsym') resetMenuChrome(menu);
     menu.innerHTML = '';
     if(menuKind === 'tf'){
       BARS.forEach(spec => {
@@ -7621,22 +7733,73 @@ window.addEventListener('resize', () => {
       return;
     }
     if(menuKind === 'addsym'){
-      const available = SYMBOL_CATALOG.filter(sym => watchlistIds.indexOf(sym.id) < 0);
-      if(!available.length){
-        const empty = document.createElement('div');
-        empty.style.padding = '8px 10px';
-        empty.style.fontSize = '12px';
-        empty.style.color = '#787b86';
-        empty.textContent = curLang === 'zh' ? '已加入全部可用商品' : 'All symbols added';
-        menu.appendChild(empty);
-        return;
-      }
-      available.forEach(sym => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = (curLang === 'zh' ? sym.zh : sym.en) + ' · ' + sym.sub;
-        btn.addEventListener('click', () => addToWatchlist(sym.id));
-        menu.appendChild(btn);
+      menu.classList.add('mkt-menu--addsym');
+      const search = document.createElement('input');
+      search.type = 'search';
+      search.className = 'mkt-sym-search';
+      search.setAttribute('autocomplete', 'off');
+      search.placeholder = curLang === 'zh' ? '搜尋商品（代碼或名稱）' : 'Search symbol';
+      search.setAttribute('aria-label', search.placeholder);
+      const results = document.createElement('div');
+      results.className = 'mkt-sym-results';
+      const hint = document.createElement('div');
+      hint.className = 'mkt-sym-hint';
+      hint.textContent = curLang === 'zh' ? '載入 OKX 商品…' : 'Loading OKX symbols…';
+      menu.appendChild(search);
+      menu.appendChild(results);
+      results.appendChild(hint);
+      let fullList = [];
+      const paintResults = query => {
+        results.innerHTML = '';
+        const q = String(query || '').trim();
+        if(!fullList.length){
+          const waiting = document.createElement('div');
+          waiting.className = 'mkt-sym-hint';
+          waiting.textContent = curLang === 'zh' ? '載入 OKX 商品…' : 'Loading OKX symbols…';
+          results.appendChild(waiting);
+          return;
+        }
+        let hits = fullList.filter(id => watchlistIds.indexOf(id) < 0);
+        if(q){
+          hits = hits
+            .map(id => ({ id, score: symbolSearchScore(id, q) }))
+            .filter(row => row.score < 99)
+            .sort((a, b) => a.score - b.score || a.id.localeCompare(b.id))
+            .map(row => row.id)
+            .slice(0, 40);
+        } else {
+          const prefer = ['US500-USDT-SWAP','US100-USDT-SWAP','TSLA-USDT-SWAP','NVDA-USDT-SWAP','ETH-USDT','SOL-USDT-SWAP','BTC-USDT'];
+          const head = prefer.filter(id => hits.indexOf(id) >= 0);
+          const rest = hits.filter(id => head.indexOf(id) < 0).slice(0, Math.max(0, 24 - head.length));
+          hits = head.concat(rest);
+        }
+        if(!hits.length){
+          const empty = document.createElement('div');
+          empty.className = 'mkt-sym-hint';
+          empty.textContent = q
+            ? (curLang === 'zh' ? '沒有符合的結果' : 'No matches')
+            : (curLang === 'zh' ? '觀察名單已包含全部建議商品' : 'No suggestions left');
+          results.appendChild(empty);
+          return;
+        }
+        hits.forEach(id => {
+          const meta = catalogSymbol(id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const name = meta ? (curLang === 'zh' ? meta.zh : meta.en) : id;
+          btn.innerHTML = '<span>' + name + '</span><span class="mkt-sym-row-sub">' + (meta ? meta.sub : id) + '</span>';
+          btn.addEventListener('click', () => addToWatchlist(id));
+          results.appendChild(btn);
+        });
+      };
+      search.addEventListener('input', () => paintResults(search.value));
+      search.addEventListener('keydown', event => {
+        if(event.key === 'Escape') closeMenu();
+      });
+      ensureOkxSearchList().then(list => {
+        fullList = list || [];
+        paintResults(search.value);
+        search.focus();
       });
       return;
     }
@@ -7735,15 +7898,33 @@ window.addEventListener('resize', () => {
     btn.addEventListener('click', () => selectSymbol(sym.id, true));
     return btn;
   }
+  function positionAddSymMenu(anchor, menu){
+    if(!menu || !anchor) return;
+    const width = Math.min(300, window.innerWidth - 16);
+    menu.style.position = 'fixed';
+    menu.style.width = width + 'px';
+    menu.style.minWidth = width + 'px';
+    menu.style.right = 'auto';
+    const rect = anchor.getBoundingClientRect();
+    let left = rect.right - width;
+    left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+    let top = rect.bottom + 6;
+    let maxH = Math.min(420, window.innerHeight - top - 12);
+    if(maxH < 140 && rect.top > window.innerHeight * 0.45){
+      maxH = Math.min(420, rect.top - 14);
+      top = Math.max(8, rect.top - maxH - 6);
+    }
+    menu.style.top = top + 'px';
+    menu.style.left = left + 'px';
+    menu.style.maxHeight = maxH + 'px';
+  }
   function openAddSymMenu(anchor){
     menuKind = 'addsym';
     renderMenu();
     const menu = $('mkt-menu');
     if(!menu || !anchor) return;
-    const rect = anchor.getBoundingClientRect();
-    menu.style.top = (rect.bottom + 6) + 'px';
-    menu.style.left = Math.max(8, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + 'px';
-    menu.style.right = 'auto';
+    positionAddSymMenu(anchor, menu);
+    requestAnimationFrame(() => positionAddSymMenu(anchor, menu));
   }
   function bindWatchlistSwipe(wrap, front, symId){
     const reveal = 72;
@@ -8527,6 +8708,26 @@ window.addEventListener('resize', () => {
     }
     ctx.restore();
   }
+  let drawRedrawRaf = 0;
+  let drawScaleSyncReady = false;
+  function scheduleRedrawDrawings(){
+    if(drawRedrawRaf) return;
+    drawRedrawRaf = requestAnimationFrame(() => {
+      drawRedrawRaf = 0;
+      redrawDrawings();
+    });
+  }
+  function installDrawScaleSync(){
+    if(drawScaleSyncReady) return;
+    drawScaleSyncReady = true;
+    const onPtr = event => {
+      if(curView !== 'charts' || !chart || !drawCanvas) return;
+      if(event.type === 'pointerup' || event.type === 'pointercancel' || event.buttons) scheduleRedrawDrawings();
+    };
+    document.addEventListener('pointermove', onPtr, { passive: true });
+    document.addEventListener('pointerup', onPtr, { passive: true });
+    document.addEventListener('pointercancel', onPtr, { passive: true });
+  }
   function redrawDrawings(){
     if(!drawCanvas || !chart) return;
     const ctx = drawCanvas.getContext('2d');
@@ -8849,6 +9050,7 @@ window.addEventListener('resize', () => {
           });
         } catch(_){}
       }
+      scheduleRedrawDrawings();
       return;
     }
     if(drawDrag && !drawingsLocked){ applyDrawDrag(loc); redrawDrawings(); return; }
@@ -9095,7 +9297,8 @@ window.addEventListener('resize', () => {
     candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom:0.26 } });
     chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.78, bottom:0 }, visible:false });
     chart.subscribeCrosshairMove(onCrosshair);
-    chart.timeScale().subscribeVisibleLogicalRangeChange(() => redrawDrawings());
+    chart.timeScale().subscribeVisibleLogicalRangeChange(() => scheduleRedrawDrawings());
+    installDrawScaleSync();
     initDrawLayer();
     if(window.ResizeObserver){
       resizeObserver = new ResizeObserver(() => resizeChart());
