@@ -7057,24 +7057,45 @@ window.addEventListener('resize', () => {
     { id:'ETH-USDT', zh:'ETH', en:'ETH', sub:'ETH-USDT', badge:'Ξ', color:'#627eea' },
     { id:'SOL-USDT-SWAP', zh:'SOL', en:'SOL', sub:'SOL-USDT-SWAP', badge:'S', color:'#14b8a6' }
   ];
-  const SYMBOL_BLOCKLIST = new Set(['SPX-USDT-SWAP']);
-  const HL_NATIVE_BLOCKLIST = new Set(['SPX']);
   const VENUE_OKX = 'okx';
   const VENUE_HL = 'hl';
+  const VENUE_BITGET = 'bitget';
+  const VENUE_GATE = 'gate';
+  const VENUE_BINANCE = 'binance';
+  const VENUE_COINBASE = 'coinbase';
+  const MARKET_VENUES = [VENUE_OKX, VENUE_HL, VENUE_BITGET, VENUE_GATE, VENUE_BINANCE, VENUE_COINBASE];
+  const VENUE_BLOCKLIST = {
+    okx: new Set(['SPX-USDT-SWAP']),
+    hl: new Set(['SPX']),
+    bitget: new Set(),
+    gate: new Set(['SPX_USDT']),
+    binance: new Set(['SPXUSDT']),
+    coinbase: new Set(['SPX-USD'])
+  };
   const HL_INFO_URL = 'https://api.hyperliquid.xyz/info';
   const HL_WS_URL = 'wss://api.hyperliquid.xyz/ws';
   const HL_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w' };
+  const BITGET_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1H', '1D':'1D', '1W':'1W' };
+  const GATE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'7d' };
+  const BINANCE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w' };
+  const COINBASE_GRAN_MAP = { '1m':60, '5m':300, '1H':3600, '1D':86400, '1W':86400 };
   const MARKET_SEARCH_GROUPS = [
     { id:'sp500', zh:'標普500', en:'S&P 500', terms:['spx','sp500','us500','500','標普','标普','s&p'],
-      okx:'US500-USDT-SWAP', hl:'xyz:SP500' },
+      venues:{ okx:'US500-USDT-SWAP', hl:'xyz:SP500', bitget:'SP500USDT', gate:'SPX500_USDT' } },
     { id:'ndx', zh:'納指', en:'Nasdaq 100', terms:['ndx','nasdaq','us100','xyz100','100','納指','纳指'],
-      okx:'US100-USDT-SWAP', hl:'xyz:XYZ100' },
+      venues:{ okx:'US100-USDT-SWAP', hl:'xyz:XYZ100', bitget:'NDX100USDT', gate:'NAS100_USDT' } },
+    { id:'spy', zh:'SPY', en:'SPY', terms:['spy'],
+      venues:{ okx:'SPY-USDT-SWAP', bitget:'SPYUSDT', gate:'SPY_USDT' } },
+    { id:'qqq', zh:'QQQ', en:'QQQ', terms:['qqq'],
+      venues:{ okx:'QQQ-USDT-SWAP', bitget:'QQQUSDT', gate:'QQQ_USDT' } },
+    { id:'aapl', zh:'AAPL', en:'AAPL', terms:['aapl'],
+      venues:{ okx:'AAPL-USDT-SWAP', hl:'xyz:AAPL', bitget:'AAPLUSDT', gate:'AAPL_USDT' } },
     { id:'btc', zh:'BTC', en:'BTC', terms:['btc','bitcoin','比特'],
-      okx:'BTC-USDT', hl:'BTC' },
+      venues:{ okx:'BTC-USDT', hl:'BTC', bitget:'BTCUSDT', gate:'BTC_USDT', binance:'BTCUSDT', coinbase:'BTC-USD' } },
     { id:'eth', zh:'ETH', en:'ETH', terms:['eth','ethereum','以太'],
-      okx:'ETH-USDT', hl:'ETH' },
+      venues:{ okx:'ETH-USDT', hl:'ETH', bitget:'ETHUSDT', gate:'ETH_USDT', binance:'ETHUSDT', coinbase:'ETH-USD' } },
     { id:'sol', zh:'SOL', en:'SOL', terms:['sol','solana'],
-      okx:'SOL-USDT-SWAP', hl:'SOL' }
+      venues:{ okx:'SOL-USDT-SWAP', hl:'SOL', bitget:'SOLUSDT', gate:'SOL_USDT', binance:'SOLUSDT', coinbase:'SOL-USD' } }
   ];
   const symbolMetaExtra = {};
   let okxInstrumentSet = null;
@@ -7082,9 +7103,18 @@ window.addEventListener('resize', () => {
   let okxSearchLoad = null;
   let hlInstrumentSet = null;
   let hlSearchLoad = null;
+  let bitgetInstrumentSet = null;
+  let bitgetSearchLoad = null;
+  let gateContractSet = null;
+  let gateSearchLoad = null;
+  let binanceSymbolSet = null;
+  let binanceSearchLoad = null;
+  let coinbaseProductSet = null;
+  let coinbaseSearchLoad = null;
   let hlAllMids = null;
   let hlMidsAt = 0;
   let hlPollTimer = null;
+  let venuePollTimer = null;
   const DEFAULT_WATCHLIST = ['US500-USDT-SWAP','US100-USDT-SWAP','SPY-USDT-SWAP','QQQ-USDT-SWAP','AAPL-USDT-SWAP','BTC-USDT'];
   function watchlistTitle(){ return curLang === 'zh' ? '觀察名單' : 'Watchlist'; }
   const DEFAULT_IND_STYLES = {
@@ -7270,8 +7300,21 @@ window.addEventListener('resize', () => {
     if(first < 0) return { venue: VENUE_OKX, instrument: key, key: encodeMarketKey(VENUE_OKX, key) };
     const venue = key.slice(0, first);
     const instrument = key.slice(first + 1);
-    if(venue === VENUE_OKX || venue === VENUE_HL) return { venue, instrument, key: encodeMarketKey(venue, instrument) };
+    if(MARKET_VENUES.indexOf(venue) >= 0) return { venue, instrument, key: encodeMarketKey(venue, instrument) };
     return { venue: VENUE_OKX, instrument: key, key: encodeMarketKey(VENUE_OKX, key) };
+  }
+  function venueInstrumentSet(venue){
+    if(venue === VENUE_OKX) return okxInstrumentSet;
+    if(venue === VENUE_HL) return hlInstrumentSet;
+    if(venue === VENUE_BITGET) return bitgetInstrumentSet;
+    if(venue === VENUE_GATE) return gateContractSet;
+    if(venue === VENUE_BINANCE) return binanceSymbolSet;
+    if(venue === VENUE_COINBASE) return coinbaseProductSet;
+    return null;
+  }
+  function findMarketGroup(parsed){
+    if(!parsed) return null;
+    return MARKET_SEARCH_GROUPS.find(group => group.venues && group.venues[parsed.venue] === parsed.instrument) || null;
   }
   function normalizeMarketKey(key){
     const parsed = decodeMarketKey(key);
@@ -7280,13 +7323,19 @@ window.addEventListener('resize', () => {
   function isBlockedMarketKey(key){
     const parsed = decodeMarketKey(key);
     if(!parsed) return true;
-    if(parsed.venue === VENUE_OKX && SYMBOL_BLOCKLIST.has(parsed.instrument)) return true;
-    if(parsed.venue === VENUE_HL && HL_NATIVE_BLOCKLIST.has(parsed.instrument)) return true;
-    return false;
+    const block = VENUE_BLOCKLIST[parsed.venue];
+    return !!(block && block.has(parsed.instrument));
   }
   function venueLabel(venue){
-    if(venue === VENUE_HL) return curLang === 'zh' ? 'Hyperliquid' : 'Hyperliquid';
-    return 'OKX';
+    const labels = {
+      okx:'OKX',
+      hl:'Hyperliquid',
+      bitget:'Bitget',
+      gate:'Gate',
+      binance:'Binance',
+      coinbase:'Coinbase'
+    };
+    return labels[venue] || venue;
   }
   function symbolBadgeFromInstrument(instrument){
     const base = instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, '');
@@ -7301,7 +7350,7 @@ window.addEventListener('resize', () => {
     return 'hsl(' + (h % 360) + ',42%,48%)';
   }
   function catalogNameFor(parsed){
-    const group = MARKET_SEARCH_GROUPS.find(row => row.okx === parsed.instrument || row.hl === parsed.instrument);
+    const group = findMarketGroup(parsed);
     if(group) return curLang === 'zh' ? group.zh : group.en;
     const known = parsed.venue === VENUE_OKX ? SYMBOL_CATALOG.find(s => s.id === parsed.instrument) : null;
     if(known) return curLang === 'zh' ? known.zh : known.en;
@@ -7310,7 +7359,7 @@ window.addEventListener('resize', () => {
   }
   function buildSymbolMeta(parsed){
     const instrument = parsed.instrument;
-    const group = MARKET_SEARCH_GROUPS.find(row => row.okx === instrument || row.hl === instrument);
+    const group = findMarketGroup(parsed) || MARKET_SEARCH_GROUPS.find(row => row.venues && Object.values(row.venues).indexOf(instrument) >= 0);
     const knownOkx = SYMBOL_CATALOG.find(s => s.id === instrument);
     const zh = group ? group.zh : (knownOkx ? knownOkx.zh : instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, ''));
     const en = group ? group.en : (knownOkx ? knownOkx.en : instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, ''));
@@ -7357,7 +7406,7 @@ window.addEventListener('resize', () => {
         if(String(json.code) !== '0' || !Array.isArray(json.data)) continue;
         json.data.forEach(row => {
           if(!row || !row.instId || row.state !== 'live') return;
-          if(SYMBOL_BLOCKLIST.has(row.instId)) return;
+          if(VENUE_BLOCKLIST.okx.has(row.instId)) return;
           if(instType === 'SWAP'){
             if(!/-USDT-SWAP$/.test(row.instId)) return;
           } else if(!/-USDT$/.test(row.instId) || /-SWAP$/.test(row.instId)) return;
@@ -7367,7 +7416,7 @@ window.addEventListener('resize', () => {
         });
       }
       SYMBOL_CATALOG.forEach(sym => {
-        if(sym && sym.id && !SYMBOL_BLOCKLIST.has(sym.id)) set.add(sym.id);
+        if(sym && sym.id && !VENUE_BLOCKLIST.okx.has(sym.id)) set.add(sym.id);
       });
       ids.sort((a, b) => a.localeCompare(b));
       okxInstrumentSet = set;
@@ -7375,7 +7424,7 @@ window.addEventListener('resize', () => {
       return ids;
     })().catch(err => {
       okxSearchLoad = null;
-      okxSearchList = SYMBOL_CATALOG.map(s => s.id).filter(id => !SYMBOL_BLOCKLIST.has(id));
+      okxSearchList = SYMBOL_CATALOG.map(s => s.id).filter(id => !VENUE_BLOCKLIST.okx.has(id));
       okxInstrumentSet = new Set(okxSearchList);
       return okxSearchList;
     });
@@ -7391,35 +7440,114 @@ window.addEventListener('resize', () => {
         const json = await res.json();
         const uni = Array.isArray(json) ? json[0]?.universe : json.universe;
         if(Array.isArray(uni)) uni.forEach(row => {
-          if(row && row.name && !row.isDelisted && !HL_NATIVE_BLOCKLIST.has(row.name)) set.add(row.name);
+          if(row && row.name && !row.isDelisted && !VENUE_BLOCKLIST.hl.has(row.name)) set.add(row.name);
         });
       }
       await ingest({ type:'meta' });
       await ingest({ type:'metaAndAssetCtxs', dex:'xyz' });
-      MARKET_SEARCH_GROUPS.forEach(row => { if(row.hl) set.add(row.hl); });
+      MARKET_SEARCH_GROUPS.forEach(row => { if(row.venues && row.venues.hl) set.add(row.venues.hl); });
       hlInstrumentSet = set;
       return set;
     })().catch(() => {
       hlSearchLoad = null;
-      hlInstrumentSet = new Set(MARKET_SEARCH_GROUPS.map(row => row.hl).filter(Boolean));
+      hlInstrumentSet = new Set(MARKET_SEARCH_GROUPS.map(row => row.venues && row.venues.hl).filter(Boolean));
       return hlInstrumentSet;
     });
     return hlSearchLoad;
   }
-  async function ensureMarketSearchData(){
-    await Promise.all([ensureOkxSearchList(), ensureHlInstruments()]);
+  async function ensureBitgetInstruments(){
+    if(bitgetInstrumentSet) return bitgetInstrumentSet;
+    if(bitgetSearchLoad) return bitgetSearchLoad;
+    bitgetSearchLoad = (async () => {
+      const res = await fetch('https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES', { cache:'no-store' });
+      const json = await res.json();
+      const set = new Set();
+      (json.data || []).forEach(row => { if(row && row.symbol) set.add(row.symbol); });
+      bitgetInstrumentSet = set;
+      return set;
+    })().catch(() => {
+      bitgetSearchLoad = null;
+      bitgetInstrumentSet = new Set();
+      return bitgetInstrumentSet;
+    });
+    return bitgetSearchLoad;
   }
-  function okxInstrumentToHlCoin(okxId){
-    if(!okxId || !hlInstrumentSet) return null;
-    const group = MARKET_SEARCH_GROUPS.find(row => row.okx === okxId);
-    if(group && group.hl && hlInstrumentSet.has(group.hl)) return group.hl;
-    const m = /^([A-Z0-9]+)-USDT(-SWAP)?$/.exec(okxId);
-    if(!m) return null;
-    const base = m[1];
-    const xyz = 'xyz:' + base;
-    if(hlInstrumentSet.has(xyz)) return xyz;
-    if(hlInstrumentSet.has(base)) return base;
-    return null;
+  async function ensureGateContracts(){
+    if(gateContractSet) return gateContractSet;
+    if(gateSearchLoad) return gateSearchLoad;
+    gateSearchLoad = (async () => {
+      const res = await fetch('https://api.gateio.ws/api/v4/futures/usdt/contracts', { cache:'no-store' });
+      const json = await res.json();
+      const set = new Set();
+      (json || []).forEach(row => { if(row && row.name) set.add(row.name); });
+      (VENUE_BLOCKLIST.gate || []).forEach(name => set.delete(name));
+      gateContractSet = set;
+      return set;
+    })().catch(() => {
+      gateSearchLoad = null;
+      gateContractSet = new Set();
+      return gateContractSet;
+    });
+    return gateSearchLoad;
+  }
+  async function ensureBinanceSymbols(){
+    if(binanceSymbolSet) return binanceSymbolSet;
+    if(binanceSearchLoad) return binanceSearchLoad;
+    binanceSearchLoad = (async () => {
+      const res = await fetch('https://fapi.binance.com/fapi/v1/exchangeInfo', { cache:'no-store' });
+      const json = await res.json();
+      const set = new Set();
+      (json.symbols || []).forEach(row => {
+        if(!row || row.status !== 'TRADING' || row.quoteAsset !== 'USDT') return;
+        if(row.contractType && row.contractType !== 'PERPETUAL') return;
+        if(VENUE_BLOCKLIST.binance.has(row.symbol)) return;
+        set.add(row.symbol);
+      });
+      binanceSymbolSet = set;
+      return set;
+    })().catch(() => {
+      binanceSearchLoad = null;
+      binanceSymbolSet = new Set();
+      return binanceSymbolSet;
+    });
+    return binanceSearchLoad;
+  }
+  async function ensureCoinbaseProducts(){
+    if(coinbaseProductSet) return coinbaseProductSet;
+    if(coinbaseSearchLoad) return coinbaseSearchLoad;
+    coinbaseSearchLoad = (async () => {
+      const res = await fetch('https://api.exchange.coinbase.com/products', { cache:'no-store' });
+      const json = await res.json();
+      const set = new Set();
+      (json || []).forEach(row => {
+        if(!row || row.status !== 'online' || !row.id) return;
+        if(VENUE_BLOCKLIST.coinbase.has(row.id)) return;
+        const quote = String(row.quote_currency || '').toUpperCase();
+        if(quote !== 'USD' && quote !== 'USDT') return;
+        set.add(row.id);
+      });
+      coinbaseProductSet = set;
+      return set;
+    })().catch(() => {
+      coinbaseSearchLoad = null;
+      coinbaseProductSet = new Set();
+      return coinbaseProductSet;
+    });
+    return coinbaseSearchLoad;
+  }
+  async function ensureMarketSearchData(){
+    await Promise.all([
+      ensureOkxSearchList(),
+      ensureHlInstruments(),
+      ensureBitgetInstruments(),
+      ensureGateContracts(),
+      ensureBinanceSymbols(),
+      ensureCoinbaseProducts()
+    ]);
+  }
+  function crossVenuesForOkx(okxId){
+    const group = MARKET_SEARCH_GROUPS.find(row => row.venues && row.venues.okx === okxId);
+    return group ? group.venues : null;
   }
   function offerSearchScore(tokens, q){
     const needle = String(q || '').trim().toLowerCase();
@@ -7435,16 +7563,17 @@ window.addEventListener('resize', () => {
     const offers = [];
     const seen = new Set();
     const push = (venue, instrument) => {
-      if(!instrument) return;
-      if(venue === VENUE_OKX && SYMBOL_BLOCKLIST.has(instrument)) return;
-      if(venue === VENUE_HL && HL_NATIVE_BLOCKLIST.has(instrument)) return;
-      if(venue === VENUE_OKX && okxInstrumentSet && !okxInstrumentSet.has(instrument)) return;
-      if(venue === VENUE_HL && hlInstrumentSet && !hlInstrumentSet.has(instrument)) return;
+      if(!instrument || MARKET_VENUES.indexOf(venue) < 0) return;
+      const block = VENUE_BLOCKLIST[venue];
+      if(block && block.has(instrument)) return;
+      const set = venueInstrumentSet(venue);
+      if(set && !set.has(instrument)) return;
       const key = encodeMarketKey(venue, instrument);
       if(seen.has(key)) return;
       seen.add(key);
       const meta = catalogSymbol(key);
-      const group = MARKET_SEARCH_GROUPS.find(row => row.okx === instrument || row.hl === instrument);
+      const parsed = decodeMarketKey(key);
+      const group = parsed ? findMarketGroup(parsed) : null;
       const tokens = [instrument, meta && meta.zh, meta && meta.en, group && group.id].concat(group ? group.terms : []);
       offers.push({
         key,
@@ -7458,8 +7587,7 @@ window.addEventListener('resize', () => {
       const tokens = [group.id, group.zh, group.en].concat(group.terms || []);
       const score = q ? offerSearchScore(tokens, q) : 0;
       if(q && score > 2) return;
-      push(VENUE_OKX, group.okx);
-      push(VENUE_HL, group.hl);
+      if(group.venues) Object.entries(group.venues).forEach(([venue, instrument]) => push(venue, instrument));
     });
     if(okxSearchList){
       okxSearchList.forEach(okxId => {
@@ -7467,8 +7595,11 @@ window.addEventListener('resize', () => {
         const score = offerSearchScore([okxId, meta && meta.zh, meta && meta.en, meta && meta.badge], q);
         if(q && score > 2) return;
         push(VENUE_OKX, okxId);
-        const hlCoin = okxInstrumentToHlCoin(okxId);
-        if(hlCoin) push(VENUE_HL, hlCoin);
+        const cross = crossVenuesForOkx(okxId);
+        if(cross) Object.entries(cross).forEach(([venue, instrument]) => {
+          if(venue === VENUE_OKX) return;
+          push(venue, instrument);
+        });
       });
     }
     if(hlInstrumentSet){
@@ -7485,9 +7616,9 @@ window.addEventListener('resize', () => {
     offers.sort((a, b) => a.score - b.score || a.inWatch - b.inWatch || a.key.localeCompare(b.key));
     if(!q){
       const prefer = [
-        encodeMarketKey(VENUE_OKX, 'US500-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:SP500'),
-        encodeMarketKey(VENUE_OKX, 'US100-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:XYZ100'),
-        encodeMarketKey(VENUE_OKX, 'BTC-USDT'), encodeMarketKey(VENUE_HL, 'BTC')
+        encodeMarketKey(VENUE_OKX, 'US500-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:SP500'), encodeMarketKey(VENUE_BITGET, 'SP500USDT'), encodeMarketKey(VENUE_GATE, 'SPX500_USDT'),
+        encodeMarketKey(VENUE_OKX, 'US100-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:XYZ100'), encodeMarketKey(VENUE_BITGET, 'NDX100USDT'), encodeMarketKey(VENUE_GATE, 'NAS100_USDT'),
+        encodeMarketKey(VENUE_OKX, 'BTC-USDT'), encodeMarketKey(VENUE_HL, 'BTC'), encodeMarketKey(VENUE_BITGET, 'BTCUSDT')
       ];
       const head = prefer.map(key => offers.find(row => row.key === key)).filter(Boolean);
       const rest = offers.filter(row => prefer.indexOf(row.key) < 0 && !row.inWatch).slice(0, Math.max(0, 28 - head.length));
@@ -8366,16 +8497,67 @@ window.addEventListener('resize', () => {
           };
           return;
         }
-        const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + encodeURIComponent(parsed.instrument), { cache:'no-store' });
-        const json = await res.json();
-        const row = (json.data || [])[0];
-        if(!row) return;
-        quotes[sym.id] = {
-          last: Number(row.last),
-          open24h: Number(row.open24h),
-          lastText: String(row.last),
-          openText: String(row.open24h)
-        };
+        if(parsed.venue === VENUE_OKX){
+          const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + encodeURIComponent(parsed.instrument), { cache:'no-store' });
+          const json = await res.json();
+          const row = (json.data || [])[0];
+          if(!row) return;
+          quotes[sym.id] = {
+            last: Number(row.last),
+            open24h: Number(row.open24h),
+            lastText: String(row.last),
+            openText: String(row.open24h)
+          };
+          return;
+        }
+        if(parsed.venue === VENUE_BITGET){
+          const url = 'https://api.bitget.com/api/v2/mix/market/ticker?productType=USDT-FUTURES&symbol=' + encodeURIComponent(parsed.instrument);
+          const json = await (await fetch(url, { cache:'no-store' })).json();
+          const row = (json.data || [])[0];
+          if(!row) return;
+          quotes[sym.id] = {
+            last: Number(row.lastPr),
+            open24h: Number(row.open24h || row.open || row.lastPr),
+            lastText: String(row.lastPr),
+            openText: String(row.open24h || row.lastPr)
+          };
+          return;
+        }
+        if(parsed.venue === VENUE_GATE){
+          const url = 'https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=' + encodeURIComponent(parsed.instrument);
+          const rows = await (await fetch(url, { cache:'no-store' })).json();
+          const row = Array.isArray(rows) ? rows[0] : null;
+          if(!row) return;
+          quotes[sym.id] = {
+            last: Number(row.last),
+            open24h: Number(row.last) - Number(row.change_price || 0),
+            lastText: String(row.last),
+            openText: String(row.last)
+          };
+          return;
+        }
+        if(parsed.venue === VENUE_BINANCE){
+          const url = 'https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument);
+          const row = await (await fetch(url, { cache:'no-store' })).json();
+          if(!row || !row.lastPrice) return;
+          quotes[sym.id] = {
+            last: Number(row.lastPrice),
+            open24h: Number(row.openPrice),
+            lastText: String(row.lastPrice),
+            openText: String(row.openPrice)
+          };
+          return;
+        }
+        if(parsed.venue === VENUE_COINBASE){
+          const row = await (await fetch('https://api.exchange.coinbase.com/products/' + encodeURIComponent(parsed.instrument) + '/ticker', { cache:'no-store' })).json();
+          if(!row || row.price == null) return;
+          quotes[sym.id] = {
+            last: Number(row.price),
+            open24h: Number(row.price),
+            lastText: String(row.price),
+            openText: String(row.price)
+          };
+        }
       } catch(_){}
     }));
     renderLists();
@@ -9553,6 +9735,7 @@ window.addEventListener('resize', () => {
   function closeWs(){
     wsGen += 1;
     if(hlPollTimer){ clearInterval(hlPollTimer); hlPollTimer = null; }
+    if(venuePollTimer){ clearInterval(venuePollTimer); venuePollTimer = null; }
     if(!ws) return;
     const old = ws;
     ws = null;
@@ -9564,8 +9747,25 @@ window.addEventListener('resize', () => {
   function connectWs(){
     if(paused || curView !== 'charts') return;
     const parsed = decodeMarketKey(symbolId);
-    if(parsed && parsed.venue === VENUE_HL) connectHlWs(parsed.instrument);
-    else connectOkxWs();
+    if(!parsed) return;
+    if(parsed.venue === VENUE_OKX) connectOkxWs();
+    else if(parsed.venue === VENUE_HL) connectHlWs(parsed.instrument);
+    else connectVenuePoll(parsed);
+  }
+  function connectVenuePoll(parsed){
+    closeWs();
+    const gen = wsGen;
+    setLive('live');
+    if(venuePollTimer) clearInterval(venuePollTimer);
+    venuePollTimer = setInterval(async () => {
+      if(gen !== wsGen || paused || curView !== 'charts') return;
+      if(normalizeMarketKey(symbolId) !== parsed.key) return;
+      try {
+        const result = await fetchMarketCandles(parsed.key, barId);
+        const bar = result.candles[result.candles.length - 1];
+        if(bar) applyLiveBar(bar);
+      } catch(_){}
+    }, 5000);
   }
   function connectOkxWs(){
     closeWs();
@@ -9701,11 +9901,124 @@ window.addEventListener('resize', () => {
     const bar = parseRow(row);
     if(bar) applyLiveBar(bar);
   }
+  function mergeCandlesWithPrecision(list){
+    let maxDecimals = 2;
+    const map = new Map();
+    list.forEach(barObj => {
+      if(!barObj) return;
+      [barObj.open, barObj.high, barObj.low, barObj.close].forEach(value => {
+        const text = String(value);
+        const dot = text.indexOf('.');
+        if(dot >= 0) maxDecimals = Math.max(maxDecimals, text.length - dot - 1);
+      });
+      if(!map.has(barObj.time)) map.set(barObj.time, barObj);
+    });
+    return { candles:[...map.values()].sort((a, b) => a.time - b.time), precision:Math.min(4, maxDecimals) };
+  }
+  function resampleWeeklyBars(daily){
+    const weeks = new Map();
+    daily.forEach(bar => {
+      const d = new Date(bar.time * 1000);
+      const utc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+      const dayNum = d.getUTCDay() || 7;
+      const weekStart = Math.floor((utc - (dayNum - 1) * 86400000) / 1000);
+      let w = weeks.get(weekStart);
+      if(!w) w = { time:weekStart, open:bar.open, high:bar.high, low:bar.low, close:bar.close, vol:bar.vol };
+      else {
+        w.high = Math.max(w.high, bar.high);
+        w.low = Math.min(w.low, bar.low);
+        w.close = bar.close;
+        w.vol += bar.vol;
+      }
+      weeks.set(weekStart, w);
+    });
+    return [...weeks.values()].sort((a, b) => a.time - b.time);
+  }
   async function fetchMarketCandles(marketKey, bar){
     const parsed = decodeMarketKey(marketKey);
     if(!parsed) throw new Error('symbol');
     if(parsed.venue === VENUE_HL) return fetchHlCandles(parsed.instrument, bar);
+    if(parsed.venue === VENUE_BITGET) return fetchBitgetCandles(parsed.instrument, bar);
+    if(parsed.venue === VENUE_GATE) return fetchGateCandles(parsed.instrument, bar);
+    if(parsed.venue === VENUE_BINANCE) return fetchBinanceCandles(parsed.instrument, bar);
+    if(parsed.venue === VENUE_COINBASE) return fetchCoinbaseCandles(parsed.instrument, bar);
     return fetchOkxCandles(parsed.instrument, bar);
+  }
+  async function fetchBitgetCandles(symbol, bar){
+    const granularity = BITGET_BAR_MAP[bar] || '1D';
+    const url = new URL('https://api.bitget.com/api/v2/mix/market/candles');
+    url.searchParams.set('symbol', symbol);
+    url.searchParams.set('granularity', granularity);
+    url.searchParams.set('limit', '200');
+    url.searchParams.set('productType', 'USDT-FUTURES');
+    const res = await fetch(url.toString(), { cache:'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    const list = (json.data || []).map(row => {
+      const time = Math.floor(Number(row[0]) / 1000);
+      const open = Number(row[1]), high = Number(row[2]), low = Number(row[3]), close = Number(row[4]);
+      const vol = Number(row[5]);
+      if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
+      return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
+    }).filter(Boolean);
+    return mergeCandlesWithPrecision(list);
+  }
+  async function fetchGateCandles(contract, bar){
+    const interval = GATE_BAR_MAP[bar] || '1d';
+    const url = new URL('https://api.gateio.ws/api/v4/futures/usdt/candlesticks');
+    url.searchParams.set('contract', contract);
+    url.searchParams.set('interval', interval);
+    url.searchParams.set('limit', '200');
+    const res = await fetch(url.toString(), { cache:'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json();
+    const list = (rows || []).map(row => {
+      const time = Number(row.t);
+      const open = Number(row.o), high = Number(row.h), low = Number(row.l), close = Number(row.c);
+      const vol = Number(row.v);
+      if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
+      return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
+    }).filter(Boolean);
+    return mergeCandlesWithPrecision(list);
+  }
+  async function fetchBinanceCandles(symbol, bar){
+    const interval = BINANCE_BAR_MAP[bar] || '1d';
+    const url = new URL('https://fapi.binance.com/fapi/v1/klines');
+    url.searchParams.set('symbol', symbol);
+    url.searchParams.set('interval', interval);
+    url.searchParams.set('limit', '1500');
+    const res = await fetch(url.toString(), { cache:'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json();
+    if(!Array.isArray(rows)) throw new Error('Binance candles');
+    const list = rows.map(row => {
+      const time = Math.floor(Number(row[0]) / 1000);
+      const open = Number(row[1]), high = Number(row[2]), low = Number(row[3]), close = Number(row[4]);
+      const vol = Number(row[5]);
+      if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
+      return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
+    }).filter(Boolean);
+    return mergeCandlesWithPrecision(list);
+  }
+  async function fetchCoinbaseCandles(productId, bar){
+    const weekMode = bar === '1W';
+    const gran = COINBASE_GRAN_MAP[bar] || 86400;
+    const url = new URL('https://api.exchange.coinbase.com/products/' + encodeURIComponent(productId) + '/candles');
+    url.searchParams.set('granularity', String(weekMode ? 86400 : gran));
+    const res = await fetch(url.toString(), { cache:'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json();
+    if(!Array.isArray(rows)) throw new Error('Coinbase candles');
+    const list = rows.map(row => {
+      const time = Number(row[0]);
+      const low = Number(row[1]), high = Number(row[2]), open = Number(row[3]), close = Number(row[4]);
+      const vol = Number(row[5]);
+      if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
+      return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
+    }).filter(Boolean);
+    const sorted = mergeCandlesWithPrecision(list);
+    if(weekMode) return mergeCandlesWithPrecision(resampleWeeklyBars(sorted.candles));
+    return sorted;
   }
   async function fetchHlCandles(coin, bar){
     const interval = HL_BAR_MAP[bar] || '1d';
@@ -9721,19 +10034,7 @@ window.addEventListener('resize', () => {
     if(!res.ok) throw new Error('HTTP ' + res.status);
     const rows = await res.json();
     if(!Array.isArray(rows)) throw new Error('HL candles');
-    let maxDecimals = 2;
-    const map = new Map();
-    rows.forEach(item => {
-      const barObj = parseHlCandle(item);
-      if(!barObj) return;
-      [barObj.open, barObj.high, barObj.low, barObj.close].forEach(value => {
-        const text = String(value);
-        const dot = text.indexOf('.');
-        if(dot >= 0) maxDecimals = Math.max(maxDecimals, text.length - dot - 1);
-      });
-      if(!map.has(barObj.time)) map.set(barObj.time, barObj);
-    });
-    return { candles:[...map.values()].sort((a, b) => a.time - b.time), precision:Math.min(4, maxDecimals) };
+    return mergeCandlesWithPrecision(rows.map(parseHlCandle));
   }
   async function fetchOkxCandles(instId, bar){
     const pages = bar === '1W' ? 1 : 2;
