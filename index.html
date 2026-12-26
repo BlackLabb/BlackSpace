@@ -482,7 +482,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-fib-row .mkt-fib-val{min-width:52px;font-family:var(--num-font);color:#787b86}
 .mkt-draw-toolbar{position:absolute;z-index:9;display:flex;gap:4px;align-items:center;padding:4px 6px;border-radius:10px;border:1px solid #e0e3eb;background:#fff;box-shadow:0 6px 18px rgba(19,23,34,.14);pointer-events:auto}
 .mkt-draw-toolbar[hidden]{display:none !important}
-.mkt-draw-toolbar input[type=color]{width:28px;height:26px;border:1px solid #e0e3eb;border-radius:6px;padding:0;background:#fff}
+.mkt-draw-toolbar .mkt-color-swatch-btn{width:28px;height:26px;border-radius:6px}
 .mkt-draw-toolbar select{height:26px;border:1px solid #e0e3eb;border-radius:6px;background:#fff;color:#131722;font-size:11px;font-weight:600;padding:0 4px}
 .mkt-draw-toolbar button{width:26px;height:26px;border:0;border-radius:6px;background:#f0f3fa;color:#131722;display:grid;place-items:center;cursor:pointer}
 .mkt-draw-toolbar button:hover{background:#e3efff;color:#2962ff}
@@ -538,8 +538,29 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-swipe-front .mkt-row{width:100%;border-bottom:0}
 .mkt-color-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;font-size:12px;font-weight:600;color:#131722}
 .mkt-color-row span{flex:1;min-width:0}
-.mkt-color-row input[type=color]{width:36px;height:28px;border:1px solid #e0e3eb;border-radius:8px;padding:2px;background:#fff;cursor:pointer;flex-shrink:0}
 .mkt-color-row input[type=range]{width:72px;flex-shrink:0}
+.mkt-color-swatch-btn{width:36px;height:28px;border:2px solid #e0e3eb;border-radius:8px;padding:0;background:#2962ff;cursor:pointer;flex-shrink:0;box-sizing:border-box}
+.mkt-color-swatch-btn:hover{border-color:#2962ff}
+.mkt-color-popup{position:fixed;z-index:10100;width:min(92vw,248px);padding:10px 10px 12px;border:1px solid #e0e3eb;border-radius:12px;background:#fff;box-shadow:0 10px 32px rgba(19,23,34,.18);box-sizing:border-box;touch-action:manipulation}
+.mkt-color-popup[hidden]{display:none!important}
+.mkt-color-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:8px}
+.mkt-color-cell{width:100%;aspect-ratio:1;border:1px solid transparent;border-radius:3px;padding:0;cursor:pointer;background:var(--sw,#ccc)}
+.mkt-color-cell.is-selected{box-shadow:0 0 0 2px #fff,0 0 0 3px #131722}
+.mkt-color-custom{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:6px;min-height:0}
+.mkt-color-add-row{display:flex;align-items:flex-start;gap:6px;margin-bottom:10px}
+.mkt-color-add{width:22px;height:22px;border:1px solid #e0e3eb;border-radius:4px;background:#fff;color:#131722;font-size:16px;font-weight:600;line-height:1;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
+.mkt-color-hex-row{display:flex;gap:4px;align-items:center;flex:1;min-width:0}
+.mkt-color-hex-row[hidden]{display:none!important}
+.mkt-color-hex-row input{flex:1;min-width:0;height:26px;border:1px solid #e0e3eb;border-radius:6px;padding:0 8px;font-size:12px;font-weight:600}
+.mkt-color-hex-row button{height:26px;border:0;border-radius:6px;padding:0 10px;background:#2962ff;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
+.mkt-color-opacity{margin-top:2px}
+.mkt-color-opacity-lbl{display:block;font-size:11px;font-weight:600;color:#787b86;margin-bottom:4px}
+.mkt-color-opacity-row{display:flex;align-items:center;gap:8px}
+.mkt-color-opacity-track{position:relative;flex:1;height:10px;border-radius:5px;overflow:hidden;border:1px solid #e0e3eb;
+  background:repeating-conic-gradient(#e0e3eb 0% 25%,#fff 0% 50%) 50%/8px 8px}
+.mkt-color-opacity-fill{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.mkt-color-opacity-track input[type=range]{position:absolute;inset:-4px 0;width:100%;margin:0;opacity:0;cursor:pointer;height:18px}
+.mkt-color-opacity-pct{width:42px;height:26px;border:1px solid #e0e3eb;border-radius:6px;text-align:center;font-size:11px;font-weight:600;padding:0 2px;flex-shrink:0}
 .mkt-style-hd{padding:8px 8px 2px;font-size:11px;font-weight:700;color:#787b86;text-transform:none}
 .mkt-style-sep{height:1px;background:#eceff3;margin:4px 8px}
 .mkt-float{display:none}
@@ -638,8 +659,18 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 [data-theme="trader"] body > #mkt-menu.mkt-menu--addsym button:hover{background:#0a0a0a}
 [data-theme="dark"] #view-charts .mkt-color-row,
 [data-theme="trader"] #view-charts .mkt-color-row{color:#d1d4dc}
-[data-theme="dark"] #view-charts .mkt-color-row input[type=color],
-[data-theme="trader"] #view-charts .mkt-color-row input[type=color]{background:#0a0a0a;border-color:#2a2e39}
+[data-theme="dark"] #view-charts .mkt-color-swatch-btn,
+[data-theme="trader"] #view-charts .mkt-color-swatch-btn{border-color:#2a2e39}
+[data-theme="dark"] .mkt-color-popup,
+[data-theme="trader"] .mkt-color-popup{background:#000;border-color:#2a2e39;box-shadow:0 10px 32px rgba(0,0,0,.55)}
+[data-theme="dark"] .mkt-color-cell.is-selected,
+[data-theme="trader"] .mkt-color-cell.is-selected{box-shadow:0 0 0 2px #000,0 0 0 3px #d1d4dc}
+[data-theme="dark"] .mkt-color-add,
+[data-theme="trader"] .mkt-color-add{background:#0a0a0a;border-color:#2a2e39;color:#d1d4dc}
+[data-theme="dark"] .mkt-color-hex-row input,
+[data-theme="trader"] .mkt-color-hex-row input,
+[data-theme="dark"] .mkt-color-opacity-pct,
+[data-theme="trader"] .mkt-color-opacity-pct{background:#0a0a0a;border-color:#2a2e39;color:#d1d4dc}
 [data-theme="dark"] #view-charts .mkt-ind-row input,
 [data-theme="trader"] #view-charts .mkt-ind-row input{background:#0a0a0a;border-color:#2a2e39;color:#d1d4dc}
 [data-theme="dark"] #view-charts .mkt-style-sep,
@@ -2618,6 +2649,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
               <aside class="mkt-watch" id="mkt-watch"></aside>
             </div>
             <div class="mkt-draw-sheet" id="mkt-draw-sheet" hidden></div>
+            <div id="mkt-color-popup" class="mkt-color-popup" hidden role="dialog" aria-label="Color"></div>
             <div class="mkt-float" id="mkt-float">
               <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
               <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
@@ -7170,42 +7202,298 @@ window.addEventListener('resize', () => {
     vol:{ up:'#089981', down:'#f23645', thickness:2 },
     rsi:{ color:'#7b1fa2', width:2 }
   };
-  let indStyles = JSON.parse(JSON.stringify(DEFAULT_IND_STYLES));
-  try {
-    const savedInd = JSON.parse(localStorage.getItem('bs_mkt_ind_styles') || 'null');
-    if(savedInd && typeof savedInd === 'object'){
-      if(Array.isArray(savedInd.ma) && savedInd.ma.length === 3){
-        indStyles.ma = savedInd.ma.map((row, i) => ({
-          color: validHex(row && row.color, DEFAULT_IND_STYLES.ma[i].color),
-          width: clampWidth(row && row.width, DEFAULT_IND_STYLES.ma[i].width)
-        }));
-      }
-      if(savedInd.vol){
-        indStyles.vol = {
-          up: validHex(savedInd.vol.up, DEFAULT_IND_STYLES.vol.up),
-          down: validHex(savedInd.vol.down, DEFAULT_IND_STYLES.vol.down),
-          thickness: clampWidth(savedInd.vol.thickness, DEFAULT_IND_STYLES.vol.thickness)
-        };
-      }
-      if(savedInd.rsi){
-        indStyles.rsi = {
-          color: validHex(savedInd.rsi.color, DEFAULT_IND_STYLES.rsi.color),
-          width: clampWidth(savedInd.rsi.width, DEFAULT_IND_STYLES.rsi.width)
-        };
-      }
-    }
-  } catch(_){}
   function validHex(value, fallback){
     return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+  }
+  function parseChartColor(value, fallback){
+    fallback = fallback || '#000000';
+    if(typeof value !== 'string') return { hex: fallback, opacity: 100, packed: fallback };
+    const s = value.trim();
+    const m8 = /^#([0-9a-fA-F]{8})$/.exec(s);
+    if(m8){
+      const hex = ('#' + m8[1].slice(0, 6)).toLowerCase();
+      const opacity = Math.round(parseInt(m8[1].slice(6, 8), 16) / 255 * 100);
+      return { hex, opacity, packed: hex + m8[1].slice(6, 8).toLowerCase() };
+    }
+    const m6 = /^#([0-9a-fA-F]{6})$/.exec(s);
+    if(m6) return { hex: s.toLowerCase(), opacity: 100, packed: s.toLowerCase() };
+    return { hex: fallback, opacity: 100, packed: fallback };
+  }
+  function packChartColor(hex, opacity){
+    hex = validHex(hex, '#000000').toLowerCase();
+    const o = Math.max(0, Math.min(100, Math.round(opacity)));
+    if(o >= 100) return hex;
+    const aa = Math.round(o / 100 * 255).toString(16).padStart(2, '0');
+    return hex + aa;
+  }
+  function chartColorCss(value, fallback){
+    const c = parseChartColor(value, fallback);
+    if(c.opacity >= 100) return c.hex;
+    const n = parseInt(c.hex.slice(1), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + (c.opacity / 100).toFixed(3) + ')';
+  }
+  function chartColorWithAlpha(value, alphaMul, fallback){
+    const c = parseChartColor(value, fallback || '#2962ff');
+    const n = parseInt(c.hex.slice(1), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const a = (c.opacity / 100) * alphaMul;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a.toFixed(3) + ')';
+  }
+  function validColorStored(value, fallback){
+    return parseChartColor(value, fallback).packed;
+  }
+  function hslToHex(h, s, l){
+    s /= 100;
+    l /= 100;
+    const k = n => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    const to = x => Math.round(255 * x).toString(16).padStart(2, '0');
+    return ('#' + to(f(0)) + to(f(8)) + to(f(4))).toLowerCase();
+  }
+  function buildMktColorPresets(){
+    const grays = ['#ffffff', '#f2f3f5', '#e3e5e8', '#c9ccd1', '#b2b5be', '#9598a1', '#787b86', '#5d606b', '#434651', '#000000'];
+    const hues = [355, 18, 45, 85, 140, 175, 210, 235, 275, 310];
+    const out = grays.slice();
+    for(let row = 1; row <= 7; row++){
+      const light = 92 - (row - 1) * 11;
+      const sat = row <= 2 ? 58 : row <= 4 ? 72 : 68;
+      hues.forEach(h => out.push(hslToHex(h, sat, Math.max(16, light))));
+    }
+    return out;
+  }
+  const MKT_COLOR_PRESETS = buildMktColorPresets();
+  let mktCustomSwatches = [];
+  try {
+    const savedSw = JSON.parse(localStorage.getItem('bs_mkt_custom_swatches') || '[]');
+    if(Array.isArray(savedSw)) mktCustomSwatches = savedSw.filter(x => typeof x === 'string' && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(x)).slice(0, 30);
+  } catch(_){}
+  function saveMktCustomSwatches(){
+    try { localStorage.setItem('bs_mkt_custom_swatches', JSON.stringify(mktCustomSwatches)); } catch(_){}
+  }
+  let mktColorPickerChange = null;
+  let mktColorPickerPacked = '#2962ff';
+  function closeMktColorPicker(){
+    const pop = $('mkt-color-popup');
+    if(pop) pop.hidden = true;
+    mktColorPickerChange = null;
+  }
+  function positionMktColorPicker(anchor){
+    const pop = $('mkt-color-popup');
+    if(!pop || !anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const margin = 8;
+    let left = rect.left;
+    let top = rect.bottom + margin;
+    const pw = pop.offsetWidth || 248;
+    const ph = pop.offsetHeight || 280;
+    if(left + pw > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - pw - margin);
+    if(top + ph > window.innerHeight - margin) top = Math.max(margin, rect.top - ph - margin);
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.top = Math.round(top) + 'px';
+  }
+  function refreshMktColorPickerSelection(){
+    const pop = $('mkt-color-popup');
+    if(!pop || pop.hidden) return;
+    const cur = parseChartColor(mktColorPickerPacked);
+    pop.querySelectorAll('.mkt-color-cell').forEach(btn => {
+      const hex = (btn.dataset.hex || '').toLowerCase();
+      btn.classList.toggle('is-selected', hex === cur.hex);
+    });
+    const fill = pop.querySelector('.mkt-color-opacity-fill');
+    const pct = pop.querySelector('.mkt-color-opacity-pct');
+    const slider = pop.querySelector('.mkt-color-opacity-track input');
+    if(fill) fill.style.background = 'linear-gradient(to right, transparent, ' + cur.hex + ')';
+    if(pct) pct.value = String(cur.opacity);
+    if(slider) slider.value = String(cur.opacity);
+  }
+  function applyMktColorPicker(hex, opacity){
+    mktColorPickerPacked = packChartColor(hex, opacity);
+    if(mktColorPickerChange) mktColorPickerChange(mktColorPickerPacked);
+    refreshMktColorPickerSelection();
+  }
+  function ensureMktColorPopup(){
+    const pop = $('mkt-color-popup');
+    if(!pop || pop.dataset.ready === '1') return;
+    pop.dataset.ready = '1';
+    const grid = document.createElement('div');
+    grid.className = 'mkt-color-grid';
+    MKT_COLOR_PRESETS.forEach(hex => {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'mkt-color-cell';
+      cell.dataset.hex = hex;
+      cell.style.setProperty('--sw', hex);
+      cell.style.background = hex;
+      cell.addEventListener('click', e => {
+        e.stopPropagation();
+        const cur = parseChartColor(mktColorPickerPacked);
+        applyMktColorPicker(hex, cur.opacity);
+      });
+      grid.appendChild(cell);
+    });
+    pop.appendChild(grid);
+    const custom = document.createElement('div');
+    custom.className = 'mkt-color-custom';
+    pop.appendChild(custom);
+    const addRow = document.createElement('div');
+    addRow.className = 'mkt-color-add-row';
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'mkt-color-add';
+    addBtn.textContent = '+';
+    addBtn.setAttribute('aria-label', curLang === 'zh' ? '自訂色' : 'Custom color');
+    const hexRow = document.createElement('div');
+    hexRow.className = 'mkt-color-hex-row';
+    hexRow.hidden = true;
+    const hexInput = document.createElement('input');
+    hexInput.type = 'text';
+    hexInput.inputMode = 'text';
+    hexInput.placeholder = '#RRGGBB';
+    hexInput.setAttribute('aria-label', 'Hex');
+    const hexOk = document.createElement('button');
+    hexOk.type = 'button';
+    hexOk.textContent = curLang === 'zh' ? '加入' : 'Add';
+    addBtn.addEventListener('click', e => { e.stopPropagation(); hexRow.hidden = false; hexInput.focus(); });
+    function commitHex(){
+      let raw = hexInput.value.trim();
+      if(!raw.startsWith('#')) raw = '#' + raw;
+      if(!/^#[0-9a-fA-F]{6}$/.test(raw)) return;
+      const hex = raw.toLowerCase();
+      if(mktCustomSwatches.indexOf(hex) < 0){
+        mktCustomSwatches.unshift(hex);
+        mktCustomSwatches = mktCustomSwatches.slice(0, 30);
+        saveMktCustomSwatches();
+        renderCustomSwatches();
+      }
+      const cur = parseChartColor(mktColorPickerPacked);
+      applyMktColorPicker(hex, cur.opacity);
+      hexInput.value = '';
+      hexRow.hidden = true;
+    }
+    hexOk.addEventListener('click', e => { e.stopPropagation(); commitHex(); });
+    hexInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); commitHex(); } });
+    hexRow.appendChild(hexInput);
+    hexRow.appendChild(hexOk);
+    addRow.appendChild(addBtn);
+    addRow.appendChild(hexRow);
+    pop.appendChild(addRow);
+    function renderCustomSwatches(){
+      custom.innerHTML = '';
+      mktCustomSwatches.forEach(hex => {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'mkt-color-cell';
+        cell.dataset.hex = hex;
+        cell.style.background = hex;
+        cell.addEventListener('click', e => {
+          e.stopPropagation();
+          const cur = parseChartColor(mktColorPickerPacked);
+          applyMktColorPicker(hex, cur.opacity);
+        });
+        custom.appendChild(cell);
+      });
+      refreshMktColorPickerSelection();
+    }
+    pop._renderCustomSwatches = renderCustomSwatches;
+    renderCustomSwatches();
+    const opWrap = document.createElement('div');
+    opWrap.className = 'mkt-color-opacity';
+    const opLbl = document.createElement('span');
+    opLbl.className = 'mkt-color-opacity-lbl';
+    opLbl.textContent = curLang === 'zh' ? '不透明度' : 'Opacity';
+    const opRow = document.createElement('div');
+    opRow.className = 'mkt-color-opacity-row';
+    const track = document.createElement('div');
+    track.className = 'mkt-color-opacity-track';
+    const fill = document.createElement('div');
+    fill.className = 'mkt-color-opacity-fill';
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '100';
+    slider.value = '100';
+    slider.addEventListener('input', () => {
+      const cur = parseChartColor(mktColorPickerPacked);
+      applyMktColorPicker(cur.hex, parseInt(slider.value, 10) || 0);
+    });
+    track.appendChild(fill);
+    track.appendChild(slider);
+    const pct = document.createElement('input');
+    pct.type = 'text';
+    pct.className = 'mkt-color-opacity-pct';
+    pct.inputMode = 'numeric';
+    pct.addEventListener('change', () => {
+      const cur = parseChartColor(mktColorPickerPacked);
+      const o = Math.max(0, Math.min(100, parseInt(pct.value, 10) || 0));
+      applyMktColorPicker(cur.hex, o);
+    });
+    opRow.appendChild(track);
+    opRow.appendChild(pct);
+    opWrap.appendChild(opLbl);
+    opWrap.appendChild(opRow);
+    pop.appendChild(opWrap);
+    pop.addEventListener('click', e => e.stopPropagation());
+  }
+  function openMktColorPicker(anchor, packed, onChange){
+    ensureMktColorPopup();
+    const pop = $('mkt-color-popup');
+    if(!pop || !anchor) return;
+    mktColorPickerChange = onChange;
+    mktColorPickerPacked = validColorStored(packed, '#2962ff');
+    pop.hidden = false;
+  pop._renderCustomSwatches && pop._renderCustomSwatches();
+    refreshMktColorPickerSelection();
+    requestAnimationFrame(() => positionMktColorPicker(anchor));
+  }
+  function createColorSwatchButton(getValue, onChange, ariaLabel){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mkt-color-swatch-btn';
+    if(ariaLabel) btn.setAttribute('aria-label', ariaLabel);
+    const paint = () => { btn.style.background = chartColorCss(getValue(), '#2962ff'); };
+    paint();
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      openMktColorPicker(btn, getValue(), packed => { onChange(packed); paint(); });
+    });
+    return btn;
   }
   function clampWidth(value, fallback){
     const n = parseInt(value, 10);
     if(!Number.isFinite(n)) return fallback;
     return Math.max(1, Math.min(4, n));
   }
+  let indStyles = JSON.parse(JSON.stringify(DEFAULT_IND_STYLES));
+  try {
+    const savedInd = JSON.parse(localStorage.getItem('bs_mkt_ind_styles') || 'null');
+    if(savedInd && typeof savedInd === 'object'){
+      if(Array.isArray(savedInd.ma) && savedInd.ma.length === 3){
+        indStyles.ma = savedInd.ma.map((row, i) => ({
+          color: validColorStored(row && row.color, DEFAULT_IND_STYLES.ma[i].color),
+          width: clampWidth(row && row.width, DEFAULT_IND_STYLES.ma[i].width)
+        }));
+      }
+      if(savedInd.vol){
+        indStyles.vol = {
+          up: validColorStored(savedInd.vol.up, DEFAULT_IND_STYLES.vol.up),
+          down: validColorStored(savedInd.vol.down, DEFAULT_IND_STYLES.vol.down),
+          thickness: clampWidth(savedInd.vol.thickness, DEFAULT_IND_STYLES.vol.thickness)
+        };
+      }
+      if(savedInd.rsi){
+        indStyles.rsi = {
+          color: validColorStored(savedInd.rsi.color, DEFAULT_IND_STYLES.rsi.color),
+          width: clampWidth(savedInd.rsi.width, DEFAULT_IND_STYLES.rsi.width)
+        };
+      }
+    }
+  } catch(_){}
   function volBarColor(bar){
-    const hex = bar.close >= bar.open ? indStyles.vol.up : indStyles.vol.down;
-    return hexVol(hex, 0.62);
+    const src = bar.close >= bar.open ? indStyles.vol.up : indStyles.vol.down;
+    const c = parseChartColor(src);
+    return chartColorCss(packChartColor(c.hex, Math.round(c.opacity * 0.62)));
   }
   function volBarWidthRatio(){
     const t = clampWidth(indStyles.vol.thickness, 2);
@@ -7290,6 +7578,8 @@ window.addEventListener('resize', () => {
   let barId = DEFAULT_CHART_BAR;
   let maLines = [{ period:20, on:true }, { period:50, on:true }, { period:200, on:true }];
   let rsiOn = true;
+  let volOn = true;
+  let chartGridOn = true;
   let watchlistIds = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
   const WATCHLIST_UNGROUPED_ID = '__ungrouped__';
   function uidWatchGroup(){ return 'g' + Math.random().toString(36).slice(2, 10); }
@@ -7388,7 +7678,7 @@ window.addEventListener('resize', () => {
         const savedColors = JSON.parse(localStorage.getItem('bs_mkt_candle_colors') || 'null');
         if(savedColors && typeof savedColors === 'object'){
           Object.keys(THEME_CANDLE_COLORS).forEach(key => {
-            if(typeof savedColors[key] === 'string' && /^#[0-9a-fA-F]{6}$/.test(savedColors[key])) candleColors[key] = savedColors[key];
+            if(typeof savedColors[key] === 'string' && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(savedColors[key])) candleColors[key] = savedColors[key].toLowerCase();
           });
         }
       } catch(_){}
@@ -7844,6 +8134,10 @@ window.addEventListener('resize', () => {
     }
     const savedRsi = localStorage.getItem('bs_mkt_rsi');
     if(savedRsi === '0') rsiOn = false;
+    const savedVol = localStorage.getItem('bs_mkt_vol');
+    if(savedVol === '0') volOn = false;
+    const savedGrid = localStorage.getItem('bs_mkt_chart_grid');
+    if(savedGrid === '0') chartGridOn = false;
   } catch(_){}
 
   let chart = null;
@@ -7859,6 +8153,7 @@ window.addEventListener('resize', () => {
   let lastLoadAt = 0;
   let loadedKey = '';
   let loadToken = 0;
+  let chartAwaitingFit = false;
   let ws = null;
   let wsGen = 0;
   let retry = 0;
@@ -7902,9 +8197,12 @@ window.addEventListener('resize', () => {
       text:'#787b86',
       grid: darkChart ? '#1e222d' : '#f0f3fa',
       border: darkChart ? '#2a2e39' : '#e0e3eb',
-      up:candleColors.up, down:candleColors.down,
-      upBorder:candleColors.upBorder, downBorder:candleColors.downBorder, wick:candleColors.wick,
-      ma20:indStyles.ma[0].color, ma50:indStyles.ma[1].color, ma2:indStyles.ma[2].color, rsi:indStyles.rsi.color
+      up: chartColorCss(candleColors.up, THEME_CANDLE_COLORS.up),
+      down: chartColorCss(candleColors.down, THEME_CANDLE_COLORS.down),
+      upBorder: chartColorCss(candleColors.upBorder, THEME_CANDLE_COLORS.upBorder),
+      downBorder: chartColorCss(candleColors.downBorder, THEME_CANDLE_COLORS.downBorder),
+      wick: chartColorCss(candleColors.wick, THEME_CANDLE_COLORS.wick),
+      ma20: indStyles.ma[0].color, ma50: indStyles.ma[1].color, ma2: indStyles.ma[2].color, rsi: indStyles.rsi.color
     };
   }
   function hexVol(hex, alpha){
@@ -7925,7 +8223,7 @@ window.addEventListener('resize', () => {
     maLines.forEach((line, index) => {
       if(maSeries[index]) maSeries[index].applyOptions({ color: maColor(index), lineWidth: maWidth(index), visible: !!line.on, priceFormat: priceFormat() });
     });
-    if(rsiSeries) rsiSeries.applyOptions({ color: indStyles.rsi.color, lineWidth: maWidthFrom(indStyles.rsi.width), visible: rsiOn });
+    if(rsiSeries) rsiSeries.applyOptions({ color: chartColorCss(indStyles.rsi.color, DEFAULT_IND_STYLES.rsi.color), lineWidth: maWidthFrom(indStyles.rsi.width), visible: rsiOn });
     if(volumeSeries){
       volumeSeries.applyOptions({ barWidthRatio: volBarWidthRatio() });
       if(candles.length) volumeSeries.setData(candles.map(bar => ({ time: bar.time, value: bar.vol, color: volBarColor(bar) })));
@@ -8022,10 +8320,31 @@ window.addEventListener('resize', () => {
     try {
       localStorage.setItem('bs_mkt_ma', JSON.stringify(maLines));
       localStorage.setItem('bs_mkt_rsi', rsiOn ? '1' : '0');
+      localStorage.setItem('bs_mkt_vol', volOn ? '1' : '0');
     } catch(_){}
   }
+  function saveChartGridPref(){
+    try { localStorage.setItem('bs_mkt_chart_grid', chartGridOn ? '1' : '0'); } catch(_){}
+  }
+  function applyVolumeVisibility(){
+    if(!chart || !candleSeries || !volumeSeries) return;
+    volumeSeries.applyOptions({ visible: volOn, barWidthRatio: volBarWidthRatio() });
+    candleSeries.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: volOn ? 0.26 : 0.08 } });
+    chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.75, bottom: 0 }, visible: false });
+  }
+  function applyChartGrid(){
+    if(!chart) return;
+    const c = colors();
+    chart.applyOptions({
+      grid: {
+        vertLines: { color: c.grid, visible: chartGridOn },
+        horzLines: { color: c.grid, visible: chartGridOn }
+      }
+    });
+  }
   function maColor(index){
-    return (indStyles.ma[index] && indStyles.ma[index].color) || DEFAULT_IND_STYLES.ma[index].color;
+    const raw = (indStyles.ma[index] && indStyles.ma[index].color) || DEFAULT_IND_STYLES.ma[index].color;
+    return chartColorCss(raw, DEFAULT_IND_STYLES.ma[index].color);
   }
   function maWidth(index){
     return maWidthFrom(indStyles.ma[index] && indStyles.ma[index].width);
@@ -8056,7 +8375,10 @@ window.addEventListener('resize', () => {
     const chartMode = !isPhone() || phoneChart;
     view.classList.toggle('is-chart', chartMode);
     view.classList.toggle('is-list', !chartMode);
-    requestAnimationFrame(resizeChart);
+    requestAnimationFrame(() => {
+      resizeChart();
+      if(chartMode && chartAwaitingFit && candles.length) fitChartTimeScale(true);
+    });
   }
   function scheduleChartBoot(){
     requestAnimationFrame(() => {
@@ -8073,6 +8395,9 @@ window.addEventListener('resize', () => {
     if(volumeSeries) volumeSeries.setData([]);
     maSeries.forEach(series => { if(series) series.setData([]); });
     if(rsiSeries) rsiSeries.setData([]);
+    if(chart){
+      try { chart.timeScale().resetTimeScale(); } catch(_){}
+    }
   }
   function selectSymbol(id, openChart){
     id = normalizeMarketKey(id);
@@ -8086,6 +8411,7 @@ window.addEventListener('resize', () => {
     if(changed){
       loadedKey = '';
       loadToken += 1;
+      chartAwaitingFit = true;
       closeWs();
       resetChartSeries();
       loadStoredDrawings();
@@ -8098,6 +8424,7 @@ window.addEventListener('resize', () => {
     if(barId === bar){ closeMenu(); return; }
     barId = bar;
     loadedKey = '';
+    chartAwaitingFit = true;
     closeMenu();
     renderChrome();
     scheduleChartBoot();
@@ -8171,6 +8498,23 @@ window.addEventListener('resize', () => {
     renderMenu();
     positionPaneTags();
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
+  }
+  function toggleVol(){
+    volOn = !volOn;
+    saveIndicators();
+    applyVolumeVisibility();
+    if(volOn && volumeSeries && candles.length){
+      volumeSeries.setData(candles.map(bar => ({ time: bar.time, value: bar.vol, color: volBarColor(bar) })));
+    }
+    renderMenu();
+    if(candles.length) renderQuote(candles[candles.length - 1], hovering);
+    redrawDrawings();
+  }
+  function toggleChartGrid(){
+    chartGridOn = !chartGridOn;
+    saveChartGridPref();
+    applyChartGrid();
+    renderMenu();
   }
   function resetMenuChrome(menu){
     if(!menu) return;
@@ -8254,6 +8598,14 @@ window.addEventListener('resize', () => {
       return;
     }
     if(menuKind === 'colors'){
+      const addToggleRow = (label, on, onClick) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = on ? 'active' : '';
+        btn.textContent = label + (on ? '  ·  開' : '  ·  關');
+        btn.addEventListener('click', onClick);
+        menu.appendChild(btn);
+      };
       const addHd = (text) => {
         const hd = document.createElement('div');
         hd.className = 'mkt-style-hd';
@@ -8266,12 +8618,9 @@ window.addEventListener('resize', () => {
         row.className = 'mkt-color-row';
         const lbl = document.createElement('span');
         lbl.textContent = label;
-        const colorInp = document.createElement('input');
-        colorInp.type = 'color';
-        colorInp.value = colorVal;
-        colorInp.addEventListener('input', () => onColor(colorInp.value));
+        let stored = colorVal;
         row.appendChild(lbl);
-        row.appendChild(colorInp);
+        row.appendChild(createColorSwatchButton(() => stored, v => { stored = v; onColor(v); }, label));
         if(onWidth){
           const range = document.createElement('input');
           range.type = 'range';
@@ -8285,6 +8634,9 @@ window.addEventListener('resize', () => {
         }
         menu.appendChild(row);
       };
+      addHd(curLang === 'zh' ? '圖表' : 'Chart');
+      addToggleRow(curLang === 'zh' ? '背景格線' : 'Grid lines', chartGridOn, toggleChartGrid);
+      addSep();
       addHd(curLang === 'zh' ? 'K 線' : 'Candles');
       [
         { key:'up', label: curLang === 'zh' ? '陽線填充' : 'Up body' },
@@ -8297,12 +8649,12 @@ window.addEventListener('resize', () => {
         row.className = 'mkt-color-row';
         const label = document.createElement('span');
         label.textContent = pair.label;
-        const input = document.createElement('input');
-        input.type = 'color';
-        input.value = candleColors[pair.key];
-        input.addEventListener('input', () => { markCandleColorsCustom(); candleColors[pair.key] = input.value; applyCandleColors(); });
         row.appendChild(label);
-        row.appendChild(input);
+        row.appendChild(createColorSwatchButton(
+          () => candleColors[pair.key],
+          v => { markCandleColorsCustom(); candleColors[pair.key] = v; applyCandleColors(); },
+          pair.label
+        ));
         menu.appendChild(row);
       });
       addSep();
@@ -8452,16 +8804,13 @@ window.addEventListener('resize', () => {
         const val = document.createElement('span');
         val.className = 'mkt-fib-val';
         val.textContent = formatFibRatio(row.value);
-        const color = document.createElement('input');
-        color.type = 'color';
-        color.value = fibLevelColor(row);
-        color.addEventListener('input', () => {
-          fibLevelPrefs[index].color = color.value;
-          saveFibPrefs();
-        });
         line.appendChild(chk);
         line.appendChild(val);
-        line.appendChild(color);
+        line.appendChild(createColorSwatchButton(
+          () => fibLevelPrefs[index].color || fibLevelColor(row),
+          v => { fibLevelPrefs[index].color = v; saveFibPrefs(); },
+          'Fib ' + formatFibRatio(row.value)
+        ));
         menu.appendChild(line);
       });
       const hint = document.createElement('div');
@@ -8495,6 +8844,12 @@ window.addEventListener('resize', () => {
         row.appendChild(input);
         menu.appendChild(row);
       });
+      const volBtn = document.createElement('button');
+      volBtn.type = 'button';
+      volBtn.className = volOn ? 'active' : '';
+      volBtn.textContent = (curLang === 'zh' ? 'Vol' : 'Vol') + (volOn ? '  ·  開' : '  ·  關');
+      volBtn.addEventListener('click', toggleVol);
+      menu.appendChild(volBtn);
       const rsiBtn = document.createElement('button');
       rsiBtn.type = 'button';
       rsiBtn.className = rsiOn ? 'active' : '';
@@ -8871,14 +9226,16 @@ window.addEventListener('resize', () => {
         const valBit = value != null ? fmtPx(value) : '—';
         rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name" style="color:' + maColor(index) + '">MA ' + line.period + '</span><span>' + valBit + '</span></div>');
       });
-      rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name">Vol</span><span>' + fmtVol(shown.vol) + '</span></div>');
+      if(volOn){
+        rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name">Vol</span><span>' + fmtVol(shown.vol) + '</span></div>');
+      }
       if(rsiOn){
         let rsiVal = '—';
         if(idx >= 0){
           const hit = rsiData(14).find(point => point.time === shown.time);
           if(hit) rsiVal = hit.value.toFixed(2);
         }
-        rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name" style="color:' + indStyles.rsi.color + '">RSI 14</span><span>' + rsiVal + '</span></div>');
+        rows.push('<div class="mkt-ind-line"><span class="mkt-ind-name" style="color:' + chartColorCss(indStyles.rsi.color, DEFAULT_IND_STYLES.rsi.color) + '">RSI 14</span><span>' + rsiVal + '</span></div>');
       }
       legend.innerHTML = rows.join('');
     }
@@ -9467,8 +9824,9 @@ window.addEventListener('resize', () => {
     ctx.save();
     const lw = item.width || 2;
     ctx.lineWidth = item.id && item.id === selectedDrawId ? lw + 0.8 : lw;
-    ctx.strokeStyle = item.color || '#2962ff';
-    ctx.fillStyle = item.color || '#2962ff';
+    const ink = chartColorCss(item.color, '#2962ff');
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
     ctx.setLineDash(item.dash ? [7, 5] : []);
     ctx.font = '11px Inter, "Noto Sans TC", sans-serif';
     if(item.type === 'hline'){
@@ -9505,13 +9863,13 @@ window.addEventListener('resize', () => {
       const x0 = Math.min(pts[0].x, pts[1].x);
       const x1 = Math.max(pts[0].x, pts[1].x);
       ctx.setLineDash([]);
-      ctx.fillStyle = (item.color || '#2962ff') + '18';
+      ctx.fillStyle = chartColorWithAlpha(item.color, 0.12, '#2962ff');
       ctx.fillRect(x0, Math.min(pts[0].y, pts[1].y), x1 - x0, Math.abs(pts[1].y - pts[0].y));
       fibLevelsForItem(item).forEach(row => {
         const price = raw[0].price + (raw[1].price - raw[0].price) * row.value;
         const y = priceToY(price);
         if(y == null) return;
-        ctx.strokeStyle = fibLevelColor(row, item.color);
+        ctx.strokeStyle = chartColorCss(fibLevelColor(row, item.color), '#2962ff');
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(box.w, y); ctx.stroke();
         paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + price.toFixed(precision), fibLabelX(x0, y), y - 4);
       });
@@ -9538,7 +9896,7 @@ window.addEventListener('resize', () => {
       }
       const lines = [
         { price: stop, color: '#f23645', label: (curLang === 'zh' ? '止損 ' : 'SL ') + stop.toFixed(precision) },
-        { price: entry, color: item.color || '#787b86', label: (curLang === 'zh' ? '入場 ' : 'Entry ') + entry.toFixed(precision) },
+        { price: entry, color: chartColorCss(item.color, '#787b86'), label: (curLang === 'zh' ? '入場 ' : 'Entry ') + entry.toFixed(precision) },
         { price: target, color: '#089981', label: (curLang === 'zh' ? '目標 ' : 'TP ') + target.toFixed(precision) + '  R:R ' + rr }
       ];
       lines.forEach(line => {
@@ -9550,7 +9908,7 @@ window.addEventListener('resize', () => {
       });
     } else if(item.type === 'text'){
       ctx.font = '14px "Noto Sans TC", Inter, sans-serif';
-      ctx.fillStyle = item.color || drawInkColor();
+      ctx.fillStyle = chartColorCss(item.color, drawInkColor());
       ctx.fillText(item.text || '文字', pts[0].x, pts[0].y);
     } else if(item.type === 'icon'){
       ctx.font = '18px sans-serif';
@@ -9630,15 +9988,24 @@ window.addEventListener('resize', () => {
     tb.id = 'mkt-draw-toolbar';
     tb.className = 'mkt-draw-toolbar';
     tb.hidden = true;
-    tb.innerHTML = '<input type="color" id="mkt-draw-tb-color" aria-label="Colour"><select id="mkt-draw-tb-width" aria-label="Width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
+    tb.innerHTML = '<span id="mkt-draw-tb-color-wrap"></span><select id="mkt-draw-tb-width" aria-label="Width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
     host.appendChild(tb);
-    $('mkt-draw-tb-color')?.addEventListener('input', e => {
-      const item = drawings.find(d => d.id === selectedDrawId);
-      if(!item) return;
-      item.color = e.target.value;
-      saveDrawings();
-      redrawDrawings();
-    });
+    const colorWrap = $('mkt-draw-tb-color-wrap');
+    if(colorWrap){
+      const sw = createColorSwatchButton(
+        () => (drawings.find(d => d.id === selectedDrawId) || {}).color || '#2962ff',
+        packed => {
+          const item = drawings.find(d => d.id === selectedDrawId);
+          if(!item) return;
+          item.color = packed;
+          saveDrawings();
+          redrawDrawings();
+        },
+        curLang === 'zh' ? '顏色' : 'Colour'
+      );
+      sw.id = 'mkt-draw-tb-color';
+      colorWrap.appendChild(sw);
+    }
     $('mkt-draw-tb-width')?.addEventListener('change', e => {
       const item = drawings.find(d => d.id === selectedDrawId);
       if(!item) return;
@@ -9676,7 +10043,7 @@ window.addEventListener('resize', () => {
     const color = $('mkt-draw-tb-color');
     const width = $('mkt-draw-tb-width');
     const dash = $('mkt-draw-tb-dash');
-    if(color) color.value = item.color || '#2962ff';
+    if(color) color.style.background = chartColorCss(item.color || '#2962ff', '#2962ff');
     if(width) width.value = String(item.width || 2);
     if(dash) dash.value = String(item.dash ? 1 : 0);
   }
@@ -10052,8 +10419,8 @@ window.addEventListener('resize', () => {
         attributionLogo: false
       },
       grid: {
-        vertLines: { color:c.grid },
-        horzLines: { color:c.grid }
+        vertLines: { color:c.grid, visible: chartGridOn },
+        horzLines: { color:c.grid, visible: chartGridOn }
       },
       rightPriceScale: { borderColor:c.border },
       timeScale: { borderColor:c.border, timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false, rightOffset:10, minBarSpacing:4 },
@@ -10072,6 +10439,36 @@ window.addEventListener('resize', () => {
       }
     };
   }
+  function fitChartTimeScale(forceReset){
+    if(!chart || !candles.length) return false;
+    const el = $('mkt-chart');
+    if(!el) return false;
+    const width = Math.floor(el.clientWidth);
+    const height = Math.floor(el.clientHeight);
+    if(width < 20 || height < 20) return false;
+    chart.applyOptions({ width, height });
+    const lastIdx = candles.length - 1;
+    const padL = isPhone() ? 10 : 6;
+    const padR = 8;
+    if(forceReset){
+      try { chart.timeScale().resetTimeScale(); } catch(_){}
+    }
+    chart.timeScale().fitContent();
+    let logical = chart.timeScale().getVisibleLogicalRange();
+    if(logical && (logical.to > lastIdx + 30 || logical.to - logical.from > lastIdx + 50)){
+      try { chart.timeScale().resetTimeScale(); } catch(_){}
+      chart.timeScale().fitContent();
+      logical = chart.timeScale().getVisibleLogicalRange();
+    }
+    if(logical){
+      const to = Math.min(logical.to, lastIdx + padR);
+      chart.timeScale().setVisibleLogicalRange({ from: logical.from - padL, to });
+    }
+    resizeDrawLayer();
+    positionPaneTags();
+    chartAwaitingFit = false;
+    return true;
+  }
   function resizeChart(){
     if(!chart) return;
     const el = $('mkt-chart');
@@ -10080,6 +10477,7 @@ window.addEventListener('resize', () => {
     const height = Math.floor(el.clientHeight);
     if(width < 20 || height < 20) return;
     chart.applyOptions({ width, height });
+    if(chartAwaitingFit && candles.length) fitChartTimeScale(true);
     resizeDrawLayer();
     positionPaneTags();
   }
@@ -10088,6 +10486,7 @@ window.addEventListener('resize', () => {
     if(!chart) return;
     const c = colors();
     chart.applyOptions(chartOptions());
+    applyChartGrid();
     if(candleSeries){
       candleSeries.applyOptions({
         upColor:c.up, downColor:c.down, borderVisible:true,
@@ -10113,13 +10512,13 @@ window.addEventListener('resize', () => {
     const c = colors();
     candleSeries.applyOptions({ priceFormat: priceFormat() });
     candleSeries.setData(candles.map(bar => ({ time:bar.time, open:bar.open, high:bar.high, low:bar.low, close:bar.close })));
-    if(volumeSeries){
+    if(volumeSeries && volOn){
       volumeSeries.setData(candles.map(bar => ({
         time: bar.time,
         value: bar.vol,
         color: volBarColor(bar)
       })));
-    }
+    } else if(volumeSeries) volumeSeries.setData([]);
     maLines.forEach((line, index) => {
       if(!maSeries[index]) return;
       maSeries[index].applyOptions({ visible: !!line.on, priceFormat: priceFormat(), color: maColor(index), lineWidth: maWidth(index) });
@@ -10130,13 +10529,17 @@ window.addEventListener('resize', () => {
       rsiSeries.setData(rsiData(14));
     }
     chart.timeScale().applyOptions({ timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false });
-    candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom:0.26 } });
-    if(volumeSeries) volumeSeries.applyOptions({ barWidthRatio: volBarWidthRatio() });
-    chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.75, bottom:0 }, visible:false });
-    chart.timeScale().fitContent();
-    const logical = chart.timeScale().getVisibleLogicalRange();
-    const padL = isPhone() ? 10 : 6;
-    if(logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - padL, to: logical.to + 8 });
+    applyVolumeVisibility();
+    const pendingFit = chartAwaitingFit;
+    if(!fitChartTimeScale(pendingFit)){
+      if(pendingFit){ try { chart.timeScale().resetTimeScale(); } catch(_){} }
+      chart.timeScale().fitContent();
+      const lastIdx = candles.length - 1;
+      const logical = chart.timeScale().getVisibleLogicalRange();
+      const padL = isPhone() ? 10 : 6;
+      const padR = 8;
+      if(logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - padL, to: Math.min(logical.to, lastIdx + padR) });
+    }
     loadStoredDrawings();
     redrawDrawings();
     requestAnimationFrame(positionPaneTags);
@@ -10208,6 +10611,7 @@ window.addEventListener('resize', () => {
       priceFormat: { type:'volume' },
       priceLineVisible: false,
       lastValueVisible: false,
+      visible: volOn,
       barWidthRatio: volBarWidthRatio()
     });
     maLines.forEach((line, index) => {
@@ -10228,8 +10632,8 @@ window.addEventListener('resize', () => {
     const panes = chart.panes();
     if(panes[0] && panes[0].setStretchFactor) panes[0].setStretchFactor(3);
     if(panes[1] && panes[1].setStretchFactor) panes[1].setStretchFactor(1);
-    candleSeries.priceScale().applyOptions({ scaleMargins:{ top:0.08, bottom:0.26 } });
-    chart.priceScale('volume').applyOptions({ scaleMargins:{ top:0.78, bottom:0 }, visible:false });
+    applyVolumeVisibility();
+    applyChartGrid();
     chart.subscribeCrosshairMove(onCrosshair);
     chart.timeScale().subscribeVisibleLogicalRangeChange(() => scheduleRedrawDrawings());
     installDrawScaleSync();
@@ -10406,7 +10810,7 @@ window.addEventListener('resize', () => {
     if(isNew) candles.push(bar);
     else candles[candles.length - 1] = bar;
     candleSeries.update({ time:bar.time, open:bar.open, high:bar.high, low:bar.low, close:bar.close });
-    if(volumeSeries) volumeSeries.update({ time:bar.time, value:bar.vol, color: volBarColor(bar) });
+    if(volumeSeries && volOn) volumeSeries.update({ time:bar.time, value: bar.vol, color: volBarColor(bar) });
     maLines.forEach((line, index) => {
       const value = maValue(candles.length - 1, line.period);
       if(value != null && maSeries[index]) maSeries[index].update({ time:bar.time, value });
@@ -10594,6 +10998,7 @@ window.addEventListener('resize', () => {
   }
   async function load(){
     const token = ++loadToken;
+    chartAwaitingFit = true;
     paused = false;
     closeWs();
     const spec = currentSymbol();
@@ -10617,12 +11022,18 @@ window.addEventListener('resize', () => {
         return;
       }
       ensureChart();
-      paint();
       resizeChart();
+      paint();
       requestAnimationFrame(() => {
-        resizeChart();
-        resizeDrawLayer();
-        if(token === loadToken && candles.length) paint();
+        if(token !== loadToken || !candles.length) return;
+        fitChartTimeScale(true);
+        redrawDrawings();
+      });
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if(token !== loadToken || !candles.length) return;
+          if(chartAwaitingFit) fitChartTimeScale(true);
+        });
       });
       hideOverlay();
       renderQuote(candles[candles.length - 1], false);
@@ -10649,7 +11060,8 @@ window.addEventListener('resize', () => {
     $('mkt-float-more')?.addEventListener('click', () => openMenu('colors'));
     $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
     document.addEventListener('click', (event) => {
-      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn')) closeMenu();
+      if(!event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMktColorPicker();
+      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn') && !event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMenu();
       if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
     });
     document.addEventListener('keydown', (event) => {
@@ -10657,7 +11069,7 @@ window.addEventListener('resize', () => {
       const tag = event.target && event.target.tagName;
       if(tag === 'INPUT' || tag === 'TEXTAREA') return;
       if((event.key === 'Delete' || event.key === 'Backspace') && selectedDrawId){ deleteSelectedDrawing(); event.preventDefault(); }
-      if(event.key === 'Escape'){ cancelDrawing(); }
+      if(event.key === 'Escape'){ closeMktColorPicker(); cancelDrawing(); }
     });
     renderDrawTools();
     loadStoredDrawings();
