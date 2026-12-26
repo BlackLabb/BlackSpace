@@ -413,7 +413,8 @@ table{border-collapse:collapse;width:100%}
 .mkt-plot-ohlc.is-hover .mkt-ohlc-c{color:#131722}
 .mkt-ohlc-chg{font-weight:600;margin-left:2px}
 .mkt-ohlc-chg.up{color:#089981}.mkt-ohlc-chg.down{color:#f23645}
-.mkt-plot-legend.is-collapsed .mkt-head-ind,.mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:none}
+.mkt-plot-legend.is-collapsed .mkt-head-ind{display:none}
+.mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:block}
 .mkt-head-ind{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:2px 4px 3px;font-size:11px;line-height:1.4;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums;background:transparent;text-shadow:0 0 3px #fff,0 0 6px #fff,0 1px 0 #fff}
 .mkt-head-ind[hidden]{display:none !important}
 .mkt-ind-line{display:flex;align-items:baseline;width:100%;text-align:left;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -509,6 +510,8 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-wl-group:hover{background:#f0f3fa}
 .mkt-wl-grp-add{width:36px;flex-shrink:0;border:0;border-left:1px solid #eceff3;background:transparent;color:#787b86;font-size:18px;font-weight:700;cursor:pointer}
 .mkt-wl-grp-add:hover{background:#e3efff;color:#2962ff}
+.mkt-wl-grp-del{width:32px;flex-shrink:0;border:0;border-left:1px solid #eceff3;background:transparent;color:#787b86;font-size:18px;font-weight:700;cursor:pointer}
+.mkt-wl-grp-del:hover{background:#fee;color:#f23645}
 .mkt-sym-grp-row{display:flex;align-items:center;gap:8px;padding:0 0 8px;font-size:12px;font-weight:600;color:#131722}
 .mkt-sym-group-pick{flex:1;min-width:0;height:32px;border:1px solid #e0e3eb;border-radius:8px;padding:0 8px;font:600 12px var(--font-ui);color:#131722;background:#fff}
 .mkt-wl-row-wrap{position:relative;display:flex;align-items:stretch;width:100%}
@@ -7288,56 +7291,77 @@ window.addEventListener('resize', () => {
   let maLines = [{ period:20, on:true }, { period:50, on:true }, { period:200, on:true }];
   let rsiOn = true;
   let watchlistIds = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
+  const WATCHLIST_UNGROUPED_ID = '__ungrouped__';
   function uidWatchGroup(){ return 'g' + Math.random().toString(36).slice(2, 10); }
-  let watchlistGroups = [{ id:'g-main', name:'1', collapsed:false, symbols: watchlistIds.slice() }];
-  function normalizeWatchlistGroups(raw){
-    if(!raw || !Array.isArray(raw.groups) || !raw.groups.length) return null;
-    const groups = raw.groups.map(group => {
-      const symbols = Array.isArray(group.symbols) ? group.symbols : [];
-      return {
-        id: group.id || uidWatchGroup(),
-        name: String(group.name || '1').trim() || '1',
-        collapsed: !!group.collapsed,
-        symbols: symbols.map(id => normalizeMarketKey(id)).filter(key => key && !isBlockedMarketKey(key))
-      };
-    }).filter(group => group.symbols.length || group.name);
-    return groups.length ? groups : null;
+  let watchlistUngrouped = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
+  let watchlistGroups = [];
+  function normalizeSymbolList(list){
+    return (list || [])
+      .filter(id => typeof id === 'string' && id)
+      .map(id => normalizeMarketKey(id))
+      .filter(key => key && !isBlockedMarketKey(key));
   }
-  function flattenWatchlistGroups(groups){
-    const keys = [];
-    groups.forEach(group => {
-      group.symbols.forEach(key => {
-        if(keys.indexOf(key) < 0) keys.push(key);
-      });
+  function normalizeWatchGroupRow(group){
+    return {
+      id: group.id || uidWatchGroup(),
+      name: String(group.name || '').trim() || (curLang === 'zh' ? '分組' : 'Group'),
+      collapsed: !!group.collapsed,
+      symbols: normalizeSymbolList(group.symbols)
+    };
+  }
+  function isLegacyDefaultGroup(group){
+    return !group || group.id === 'g-main' || group.name === '1';
+  }
+  function migrateStoredWatchlistGroups(raw){
+    if(!raw || typeof raw !== 'object') return null;
+    const ungrouped = normalizeSymbolList(raw.ungrouped);
+    const groups = [];
+    (raw.groups || []).forEach(group => {
+      const row = normalizeWatchGroupRow(group);
+      if(isLegacyDefaultGroup(row) && !Array.isArray(raw.ungrouped)){
+        ungrouped.push(...row.symbols);
+        return;
+      }
+      if(isLegacyDefaultGroup(row)) return;
+      groups.push(row);
     });
-    return keys;
+    return { ungrouped, groups };
   }
   function syncWatchlistIdsFromGroups(){
-    watchlistIds = flattenWatchlistGroups(watchlistGroups);
+    const keys = [];
+    watchlistUngrouped.forEach(key => { if(keys.indexOf(key) < 0) keys.push(key); });
+    watchlistGroups.forEach(group => {
+      group.symbols.forEach(key => { if(keys.indexOf(key) < 0) keys.push(key); });
+    });
+    watchlistIds = keys;
     if(!watchlistIds.length) watchlistIds = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
   }
   function loadWatchlistStorage(){
     try {
-      const grouped = normalizeWatchlistGroups(JSON.parse(localStorage.getItem('bs_mkt_watchlist_groups') || 'null'));
-      if(grouped){
-        watchlistGroups = grouped;
+      const raw = JSON.parse(localStorage.getItem('bs_mkt_watchlist_groups') || 'null');
+      const migrated = migrateStoredWatchlistGroups(raw);
+      if(migrated){
+        watchlistUngrouped = migrated.ungrouped.length ? migrated.ungrouped : [];
+        watchlistGroups = migrated.groups;
         syncWatchlistIdsFromGroups();
+        if(!watchlistUngrouped.length && watchlistGroups.every(g => !g.symbols.length)) watchlistUngrouped = watchlistIds.slice();
+        const legacyLayout = raw && (!Array.isArray(raw.ungrouped) || (raw.groups || []).some(isLegacyDefaultGroup));
+        if(legacyLayout) saveWatchlist();
         return;
       }
     } catch(_){}
     try {
       const savedList = JSON.parse(localStorage.getItem('bs_mkt_watchlist') || 'null');
       if(Array.isArray(savedList) && savedList.length){
-        watchlistIds = savedList
-          .filter(id => typeof id === 'string' && id)
-          .map(id => normalizeMarketKey(id))
-          .filter(key => key && !isBlockedMarketKey(key));
-        if(!watchlistIds.length) watchlistIds = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
-        watchlistGroups = [{ id:'g-main', name:'1', collapsed:false, symbols: watchlistIds.slice() }];
+        watchlistUngrouped = normalizeSymbolList(savedList);
+        watchlistGroups = [];
+        syncWatchlistIdsFromGroups();
         return;
       }
     } catch(_){}
-    watchlistGroups = [{ id:'g-main', name:'1', collapsed:false, symbols: watchlistIds.slice() }];
+    watchlistUngrouped = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
+    watchlistGroups = [];
+    syncWatchlistIdsFromGroups();
   }
   loadWatchlistStorage();
   const THEME_CANDLE_COLORS = { up:'#089981', down:'#f23645', upBorder:'#089981', downBorder:'#f23645', wick:'#089981' };
@@ -7725,13 +7749,10 @@ window.addEventListener('resize', () => {
     return finish();
   }
   function listedSymbols(){ return watchlistIds.map(id => catalogSymbol(id)).filter(Boolean); }
-  function defaultWatchGroup(){
-    return watchlistGroups[0] || (watchlistGroups[0] = { id: uidWatchGroup(), name:'1', collapsed:false, symbols:[] });
-  }
   function saveWatchlist(){
     syncWatchlistIdsFromGroups();
     try {
-      localStorage.setItem('bs_mkt_watchlist_groups', JSON.stringify({ groups: watchlistGroups }));
+      localStorage.setItem('bs_mkt_watchlist_groups', JSON.stringify({ ungrouped: watchlistUngrouped, groups: watchlistGroups }));
       localStorage.setItem('bs_mkt_watchlist', JSON.stringify(watchlistIds));
     } catch(_){}
   }
@@ -7739,14 +7760,18 @@ window.addEventListener('resize', () => {
     return watchlistGroups.find(row => row.id === groupId) || null;
   }
   function setAddSymTargetGroup(groupId){
-    if(!groupId || !watchGroupById(groupId)) return;
+    if(!groupId) return;
+    if(groupId !== WATCHLIST_UNGROUPED_ID && !watchGroupById(groupId)) return;
     addSymTargetGroupId = groupId;
     try { localStorage.setItem('bs_mkt_watchlist_add_group', groupId); } catch(_){}
   }
-  function targetWatchGroupForAdd(groupId){
-    if(groupId && watchGroupById(groupId)) return watchGroupById(groupId);
-    if(addSymTargetGroupId && watchGroupById(addSymTargetGroupId)) return watchGroupById(addSymTargetGroupId);
-    return defaultWatchGroup();
+  function targetGroupIdForAdd(groupId){
+    if(groupId === WATCHLIST_UNGROUPED_ID) return WATCHLIST_UNGROUPED_ID;
+    if(groupId && watchGroupById(groupId)) return groupId;
+    if(addSymTargetGroupId === WATCHLIST_UNGROUPED_ID) return WATCHLIST_UNGROUPED_ID;
+    if(addSymTargetGroupId && watchGroupById(addSymTargetGroupId)) return addSymTargetGroupId;
+    if(watchlistGroups[0]) return watchlistGroups[0].id;
+    return WATCHLIST_UNGROUPED_ID;
   }
   function createWatchlistGroup(){
     const name = window.prompt(curLang === 'zh' ? '新分組名稱' : 'New group name', curLang === 'zh' ? '新分組' : 'New group');
@@ -7761,11 +7786,16 @@ window.addEventListener('resize', () => {
   }
   function moveWatchlistSymbol(marketKey, toGroupId){
     marketKey = normalizeMarketKey(marketKey);
-    const target = watchGroupById(toGroupId);
-    if(!marketKey || !target) return;
-    removeSymbolFromGroups(marketKey);
-    if(target.symbols.indexOf(marketKey) < 0) target.symbols.push(marketKey);
-    target.collapsed = false;
+    if(!marketKey) return;
+    removeSymbolFromAllLayouts(marketKey);
+    if(toGroupId === WATCHLIST_UNGROUPED_ID){
+      if(watchlistUngrouped.indexOf(marketKey) < 0) watchlistUngrouped.push(marketKey);
+    } else {
+      const target = watchGroupById(toGroupId);
+      if(!target) return;
+      if(target.symbols.indexOf(marketKey) < 0) target.symbols.push(marketKey);
+      target.collapsed = false;
+    }
     syncWatchlistIdsFromGroups();
     saveWatchlist();
     closeMenu();
@@ -7779,11 +7809,23 @@ window.addEventListener('resize', () => {
     saveWatchlist();
     renderLists();
   }
-  function removeSymbolFromGroups(marketKey){
+  function removeSymbolFromAllLayouts(marketKey){
+    watchlistUngrouped = watchlistUngrouped.filter(entry => entry !== marketKey);
     watchlistGroups.forEach(group => {
       group.symbols = group.symbols.filter(entry => entry !== marketKey);
     });
     syncWatchlistIdsFromGroups();
+  }
+  function deleteWatchlistGroup(groupId){
+    const group = watchGroupById(groupId);
+    if(!group) return;
+    group.symbols.forEach(key => {
+      if(watchlistUngrouped.indexOf(key) < 0) watchlistUngrouped.push(key);
+    });
+    watchlistGroups = watchlistGroups.filter(row => row.id !== groupId);
+    if(addSymTargetGroupId === groupId) setAddSymTargetGroup(WATCHLIST_UNGROUPED_ID);
+    saveWatchlist();
+    renderLists();
   }
   function saveCandleColors(){
     try { localStorage.setItem('bs_mkt_candle_colors', JSON.stringify(candleColors)); } catch(_){}
@@ -7831,9 +7873,16 @@ window.addEventListener('resize', () => {
   let addSymTargetGroupId = null;
   let moveSymKey = '';
   let moveMenuAnchor = null;
-  try { addSymTargetGroupId = localStorage.getItem('bs_mkt_watchlist_add_group') || null; } catch(_){}
-  let legendCollapsed = false;
-  try { legendCollapsed = localStorage.getItem('bs_mkt_legend_collapsed') === '1'; } catch(_){}
+  try {
+    const savedAddGrp = localStorage.getItem('bs_mkt_watchlist_add_group');
+    if(savedAddGrp) addSymTargetGroupId = savedAddGrp;
+  } catch(_){}
+  let legendCollapsed = true;
+  try {
+    const savedLegend = localStorage.getItem('bs_mkt_legend_collapsed');
+    if(savedLegend === '0') legendCollapsed = false;
+    else if(savedLegend === '1') legendCollapsed = true;
+  } catch(_){}
 
   function currentSymbol(){ return catalogSymbol(symbolId) || catalogSymbol(watchlistIds[0]) || SYMBOL_CATALOG[0]; }
   function currentBar(){ return BARS.find(b => b.bar === barId) || BARS.find(b => b.bar === DEFAULT_CHART_BAR) || BARS[3]; }
@@ -8009,6 +8058,22 @@ window.addEventListener('resize', () => {
     view.classList.toggle('is-list', !chartMode);
     requestAnimationFrame(resizeChart);
   }
+  function scheduleChartBoot(){
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if(paused || curView !== 'charts') return;
+        if(isPhone() && !phoneChart) return;
+        bootChart();
+      });
+    });
+  }
+  function resetChartSeries(){
+    candles = [];
+    if(candleSeries) candleSeries.setData([]);
+    if(volumeSeries) volumeSeries.setData([]);
+    maSeries.forEach(series => { if(series) series.setData([]); });
+    if(rsiSeries) rsiSeries.setData([]);
+  }
   function selectSymbol(id, openChart){
     id = normalizeMarketKey(id);
     const changed = symbolId !== id;
@@ -8018,10 +8083,16 @@ window.addEventListener('resize', () => {
       phoneChart = true;
       resetChartTimeframeToDaily();
     }
-    if(changed){ loadedKey = ''; loadStoredDrawings(); }
+    if(changed){
+      loadedKey = '';
+      loadToken += 1;
+      closeWs();
+      resetChartSeries();
+      loadStoredDrawings();
+    }
     applyScreen();
     renderChrome();
-    if(!isPhone() || phoneChart) bootChart();
+    scheduleChartBoot();
   }
   function selectBar(bar){
     if(barId === bar){ closeMenu(); return; }
@@ -8029,7 +8100,7 @@ window.addEventListener('resize', () => {
     loadedKey = '';
     closeMenu();
     renderChrome();
-    if(!isPhone() || phoneChart) bootChart();
+    scheduleChartBoot();
   }
   function toggleMa(index){
     maLines[index].on = !maLines[index].on;
@@ -8056,19 +8127,23 @@ window.addEventListener('resize', () => {
   function addToWatchlist(marketKey, groupId){
     marketKey = normalizeMarketKey(marketKey);
     if(!marketKey || isBlockedMarketKey(marketKey)) return;
-    const target = targetWatchGroupForAdd(groupId);
-    if(!target) return;
+    const targetId = targetGroupIdForAdd(groupId);
     if(watchlistIds.indexOf(marketKey) >= 0){
-      moveWatchlistSymbol(marketKey, target.id);
+      moveWatchlistSymbol(marketKey, targetId);
       selectSymbol(marketKey, true);
       return;
     }
     const parsed = decodeMarketKey(marketKey);
     if(parsed) registerSymbolMeta(buildSymbolMeta(parsed));
-    removeSymbolFromGroups(marketKey);
-    target.symbols.push(marketKey);
-    target.collapsed = false;
-    setAddSymTargetGroup(target.id);
+    removeSymbolFromAllLayouts(marketKey);
+    if(targetId === WATCHLIST_UNGROUPED_ID) watchlistUngrouped.push(marketKey);
+    else {
+      const target = watchGroupById(targetId);
+      if(!target) return;
+      target.symbols.push(marketKey);
+      target.collapsed = false;
+    }
+    setAddSymTargetGroup(targetId);
     syncWatchlistIdsFromGroups();
     saveWatchlist();
     closeMenu();
@@ -8079,7 +8154,7 @@ window.addEventListener('resize', () => {
   function removeFromWatchlist(marketKey){
     marketKey = normalizeMarketKey(marketKey);
     if(watchlistIds.length <= 1) return;
-    removeSymbolFromGroups(marketKey);
+    removeSymbolFromAllLayouts(marketKey);
     syncWatchlistIdsFromGroups();
     if(symbolId === marketKey) symbolId = watchlistIds[0];
     try { localStorage.setItem('bs_mkt_symbol', symbolId); } catch(_){}
@@ -8152,6 +8227,11 @@ window.addEventListener('resize', () => {
       hd.className = 'mkt-style-hd';
       hd.textContent = curLang === 'zh' ? '移動到分組' : 'Move to group';
       menu.appendChild(hd);
+      const ungBtn = document.createElement('button');
+      ungBtn.type = 'button';
+      ungBtn.textContent = curLang === 'zh' ? '未分組' : 'Ungrouped';
+      ungBtn.addEventListener('click', () => moveWatchlistSymbol(moveSymKey, WATCHLIST_UNGROUPED_ID));
+      menu.appendChild(ungBtn);
       watchlistGroups.forEach(group => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -8284,14 +8364,20 @@ window.addEventListener('resize', () => {
       const grpPick = document.createElement('select');
       grpPick.className = 'mkt-sym-group-pick';
       grpPick.setAttribute('aria-label', grpLabel.textContent);
+      const ungOpt = document.createElement('option');
+      ungOpt.value = WATCHLIST_UNGROUPED_ID;
+      ungOpt.textContent = curLang === 'zh' ? '未分組' : 'Ungrouped';
+      grpPick.appendChild(ungOpt);
       watchlistGroups.forEach(group => {
         const opt = document.createElement('option');
         opt.value = group.id;
         opt.textContent = group.name;
         grpPick.appendChild(opt);
       });
-      if(addSymTargetGroupId && watchGroupById(addSymTargetGroupId)) grpPick.value = addSymTargetGroupId;
+      if(addSymTargetGroupId === WATCHLIST_UNGROUPED_ID || !addSymTargetGroupId) grpPick.value = WATCHLIST_UNGROUPED_ID;
+      else if(addSymTargetGroupId && watchGroupById(addSymTargetGroupId)) grpPick.value = addSymTargetGroupId;
       else if(watchlistGroups[0]) grpPick.value = watchlistGroups[0].id;
+      else grpPick.value = WATCHLIST_UNGROUPED_ID;
       grpPick.addEventListener('change', () => setAddSymTargetGroup(grpPick.value));
       grpRow.appendChild(grpLabel);
       grpRow.appendChild(grpPick);
@@ -8492,8 +8578,21 @@ window.addEventListener('resize', () => {
       setAddSymTargetGroup(group.id);
       openAddSymMenu(addBtn, group.id);
     });
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'mkt-wl-grp-del';
+    delBtn.textContent = '×';
+    delBtn.setAttribute('aria-label', (curLang === 'zh' ? '刪除分組' : 'Delete group') + ' ' + group.name);
+    delBtn.addEventListener('click', event => {
+      event.stopPropagation();
+      const ok = window.confirm(curLang === 'zh'
+        ? ('刪除分組「' + group.name + '」？其中的商品會保留在觀察名單（未分組）。')
+        : ('Delete group "' + group.name + '"? Its symbols will stay on the watchlist as ungrouped.'));
+      if(ok) deleteWatchlistGroup(group.id);
+    });
     wrap.appendChild(btn);
     wrap.appendChild(addBtn);
+    wrap.appendChild(delBtn);
     return wrap;
   }
   function openMoveSymbolMenu(anchor, marketKey){
@@ -8665,6 +8764,10 @@ window.addEventListener('resize', () => {
   }
   function renderWatchlistBody(root){
     root.appendChild(watchlistColumnHead());
+    watchlistUngrouped.forEach(key => {
+      const sym = catalogSymbol(key);
+      if(sym) root.appendChild(watchlistRow(sym));
+    });
     watchlistGroups.forEach(group => {
       root.appendChild(watchlistGroupRow(group));
       if(group.collapsed) return;
@@ -8914,7 +9017,8 @@ window.addEventListener('resize', () => {
   let selectedDrawId = null;
   let drawTool = 'cursor';
   let magnetOn = false;
-  let stayDraw = true;
+  let stayDraw = false;
+  let drawPlacementCrosshair = null;
   let drawingsHidden = false;
   let drawingsLocked = false;
   let drawPending = null;
@@ -9065,7 +9169,6 @@ window.addEventListener('resize', () => {
       { id:'lock', toggle:true, label:'鎖定繪圖', icon:drawIcon('M8 11V8a4 4 0 0 1 8 0v3M7 11h10v8H7z') },
       { id:'hide', toggle:true, label:'隱藏繪圖', icon:drawIcon('M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6zM12 9v6') },
       { sep:true },
-      { id:'del', action:true, label:'刪除選取', icon:drawIcon('M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12') },
       { id:'delall', action:true, label:'刪除全部繪圖', icon:drawIcon('M5 7h14M8 7l1 13h6l1-13M10 11v6M14 11v6') }
     ];
   }
@@ -9502,6 +9605,19 @@ window.addEventListener('resize', () => {
       if(preview.preview && preview.points.length && preview.preview === preview.points[preview.points.length - 1]) preview.preview = null;
       drawOne(ctx, preview, true);
     }
+    if(drawPlacementCrosshair && drawTool !== 'cursor' && drawTool !== 'cross'){
+      ctx.save();
+      ctx.strokeStyle = 'rgba(120,123,134,.9)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(drawPlacementCrosshair.x, 0);
+      ctx.lineTo(drawPlacementCrosshair.x, box.h);
+      ctx.moveTo(0, drawPlacementCrosshair.y);
+      ctx.lineTo(box.w, drawPlacementCrosshair.y);
+      ctx.stroke();
+      ctx.restore();
+    }
     positionDrawToolbar();
   }
   let drawToolbarReady = false;
@@ -9570,7 +9686,6 @@ window.addEventListener('resize', () => {
       const toggleOn = (id === 'lock' && drawingsLocked) || (id === 'hide' && drawingsHidden);
       btn.classList.toggle('active', id === drawTool);
       btn.classList.toggle('on', toggleOn);
-      if(id === 'del') btn.disabled = !selectedDrawId;
     });
     const pen = $('mkt-float-draw');
     if(pen) pen.classList.toggle('active', drawTool !== 'cursor' && drawTool !== 'cross');
@@ -9581,11 +9696,11 @@ window.addEventListener('resize', () => {
     id = coerceDrawTool(id);
     if(id === 'lock'){ drawingsLocked = !drawingsLocked; syncDrawUi(); redrawDrawings(); return; }
     if(id === 'hide'){ drawingsHidden = !drawingsHidden; syncDrawUi(); redrawDrawings(); return; }
-    if(id === 'del'){ deleteSelectedDrawing(); return; }
     if(id === 'delall'){ drawings = []; selectedDrawId = null; saveDrawings(); redrawDrawings(); syncDrawUi(); return; }
     const leavingCross = drawTool === 'cross' && id !== 'cross';
     drawTool = id;
     drawPending = null;
+    drawPlacementCrosshair = null;
     if(leavingCross){
       hovering = false;
       if(candles.length) renderQuote(candles[candles.length - 1], false);
@@ -9610,6 +9725,11 @@ window.addEventListener('resize', () => {
   }
   function closeDrawSheet(){ const sheet = $('mkt-draw-sheet'); if(sheet) sheet.hidden = true; }
   function toggleDrawSheet(){ const sheet = $('mkt-draw-sheet'); if(sheet) sheet.hidden = !sheet.hidden; }
+  function finishDrawingTool(){
+    drawPlacementCrosshair = null;
+    if(!stayDraw) setDrawTool('cross');
+    else { syncDrawUi(); redrawDrawings(); }
+  }
   function commitDrawing(){
     const item = drawPending;
     drawPending = null;
@@ -9617,16 +9737,19 @@ window.addEventListener('resize', () => {
     if(item.type === 'zoom'){
       const a = item.points[0], b = item.points[1] || item.preview;
       if(a && b && chart) chart.timeScale().setVisibleRange({ from: Math.min(a.time, b.time), to: Math.max(a.time, b.time) });
-    } else if(item.type === 'text'){
+      finishDrawingTool();
+      return;
+    }
+    if(item.type === 'text'){
       openTextEditor(item.points[0], '', text => {
-        if(!text) return;
+        if(!text){ redrawDrawings(); return; }
         drawings.push({ id: uidDraw(), type:'text', points: item.points.slice(), text });
         saveDrawings();
-        syncDrawUi();
-        redrawDrawings();
+        finishDrawingTool();
       });
       return;
-    } else if((DRAW_NEED[item.type] || 1) <= item.points.length){
+    }
+    if((DRAW_NEED[item.type] || 1) <= item.points.length){
       const drawing = normalizeDrawing({ id: uidDraw(), type: item.type, points: item.points.slice(), color:'#2962ff', width:2, dash:0 });
       if(item.type === 'fib') drawing.fibLevels = cloneFibPrefs(fibLevelPrefs);
       if(item.type === 'icon'){
@@ -9637,8 +9760,7 @@ window.addEventListener('resize', () => {
       selectedDrawId = drawing.id;
       saveDrawings();
     }
-    syncDrawUi();
-    redrawDrawings();
+    finishDrawingTool();
   }
   function openTextEditor(pt, initial, onDone){
     const host = $('mkt-canvas');
@@ -9793,6 +9915,13 @@ window.addEventListener('resize', () => {
   function onDrawMove(event){
     const loc = localDrawPoint(event);
     if(!drawDown && !drawDrag && !drawPending){
+      if(drawTool !== 'cursor' && drawTool !== 'cross'){
+        drawPlacementCrosshair = { x: loc.x, y: loc.y };
+        updateHoverFromChartXY(loc.x, loc.y);
+        redrawDrawings();
+        return;
+      }
+      drawPlacementCrosshair = null;
       updateHoverFromChartXY(loc.x, loc.y);
       return;
     }
@@ -10490,6 +10619,11 @@ window.addEventListener('resize', () => {
       ensureChart();
       paint();
       resizeChart();
+      requestAnimationFrame(() => {
+        resizeChart();
+        resizeDrawLayer();
+        if(token === loadToken && candles.length) paint();
+      });
       hideOverlay();
       renderQuote(candles[candles.length - 1], false);
       setLive('connecting');
@@ -10546,7 +10680,8 @@ window.addEventListener('resize', () => {
       }
     }
     resizeChart();
-    const fresh = candles.length && loadedKey === (symbolId + '|' + barId) && (Date.now() - lastLoadAt) < 20000;
+    const loadKey = symbolId + '|' + barId;
+    const fresh = candles.length && loadedKey === loadKey && (Date.now() - lastLoadAt) < 20000;
     if(fresh){
       hideOverlay();
       renderQuote(candles[candles.length - 1], false);
