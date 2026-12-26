@@ -269,7 +269,21 @@ input,select{font:inherit;color:inherit}
 table{border-collapse:collapse;width:100%}
 
 /* ── SIDEBAR ─────────────────────────────────────────────────────────────────── */
-.sidebar{width:248px;height:var(--app-height);background:rgba(255,255,255,.72);border-right:1px solid var(--divider);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);padding:22px 16px 18px;gap:18px}
+.sidebar{width:var(--nav-w,248px);height:var(--app-height);background:rgba(255,255,255,.72);border-right:1px solid var(--divider);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);padding:22px 16px 18px;gap:18px;box-sizing:border-box;min-width:68px;max-width:320px}
+.sidebar.sidebar--rail{padding:16px 8px 14px}
+.sidebar.sidebar--rail .brand-copy,.sidebar.sidebar--rail .nav-group-label,.sidebar.sidebar--rail .nav-btn-label,.sidebar.sidebar--rail .profile-greeting,.sidebar.sidebar--rail .profile-copy{display:none!important}
+.sidebar.sidebar--rail .brand{justify-content:center;padding:4px 0 8px}
+.sidebar.sidebar--rail .nav-btn{justify-content:center;padding-left:0;padding-right:0}
+.sidebar.sidebar--rail .profile-card{justify-content:center;padding:8px 0}
+.app-resize{flex:0 0 6px;width:6px;cursor:col-resize;touch-action:none;background:transparent;position:relative;z-index:4;display:none}
+.app-resize::after{content:'';position:absolute;inset:0 -3px;background:transparent}
+.app-resize:hover::after,.app-resize.is-dragging::after{background:rgba(41,98,255,.12)}
+@media (min-width:901px){
+  .app-resize.app-resize-sidebar{display:block}
+  #view-charts.active .app-resize-watch{display:block}
+}
+body.is-layout-resizing{cursor:col-resize!important;user-select:none!important}
+body.is-layout-resizing *{cursor:col-resize!important}
 [data-theme="dark"] .sidebar{background:rgba(18,18,22,0.72);backdrop-filter:blur(28px) saturate(140%);-webkit-backdrop-filter:blur(28px) saturate(140%)}
 .nav{padding:0;flex:1;display:flex;flex-direction:column;gap:4px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;align-items:stretch}
 .nav::-webkit-scrollbar{display:none}
@@ -279,7 +293,7 @@ table{border-collapse:collapse;width:100%}
 .nav-btn.active{background:var(--primary);color:#fff;font-weight:600}
 .nav-btn-label{font-size:13px;font-weight:500;white-space:nowrap}
 .mini-apps-wrap{position:relative}
-.mini-apps-menu{position:fixed;left:248px;min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadowLg);padding:8px;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);transition:opacity var(--trans),transform var(--trans),visibility var(--trans);z-index:9999;pointer-events:none}
+.mini-apps-menu{position:fixed;left:var(--nav-w,248px);min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadowLg);padding:8px;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);transition:opacity var(--trans),transform var(--trans),visibility var(--trans);z-index:9999;pointer-events:none}
 .mini-apps-menu.open{opacity:1;visibility:visible;transform:translateY(0) scale(1);pointer-events:auto}
 .mini-app-item{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;color:var(--text);font-size:13px;font-weight:700;text-align:left;transition:background var(--trans),color var(--trans)}
 .mini-app-item:hover{background:var(--surfaceOff);color:var(--primary)}
@@ -498,7 +512,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 [data-theme="trader"] #view-charts .mkt-draw-toolbar select{background:#000;color:#d1d4dc;border-color:#2a2e39}
 [data-theme="dark"] #view-charts .mkt-draw-toolbar button,
 [data-theme="trader"] #view-charts .mkt-draw-toolbar button{background:#0a0a0a;color:#d1d4dc}
-.mkt-watch{display:flex;flex-direction:column;width:300px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff}
+.mkt-watch{display:flex;flex-direction:column;width:var(--mkt-watch-w,300px);min-width:200px;max-width:480px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff;box-sizing:border-box}
 .mkt-watch-head,.mkt-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 6px}
 .mkt-watch-title,.mkt-list-title{margin:0;font-size:13px;font-weight:700;color:#131722;flex:1;min-width:0}
 .mkt-list-head{padding-top:12px}
@@ -1291,7 +1305,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .tx-card{border:1px solid var(--divider)}
 
 /* ── SIDEBAR v2 ──────────────────────────────────────────────────── */
-.sidebar{width:248px;transition:width .25s cubic-bezier(.25,.46,.45,.94)}
+.sidebar{transition:width .18s cubic-bezier(.25,.46,.45,.94),padding .18s cubic-bezier(.25,.46,.45,.94)}
 [data-theme="light"] .nav-btn.active{
   background:linear-gradient(135deg,var(--primary),#34aadc);
   box-shadow:0 4px 12px rgba(0,113,227,.3);
@@ -2377,6 +2391,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
     </button>
   </div>
 </aside>
+<div class="app-resize app-resize-sidebar" id="app-resize-sidebar" role="separator" aria-orientation="vertical" aria-label="調整側欄寬度"></div>
 
 <!-- MAIN -->
 <div class="main">
@@ -2650,6 +2665,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
                 </div>
                 <div class="mkt-menu" id="mkt-menu" hidden></div>
               </div>
+              <div class="app-resize app-resize-watch" id="app-resize-watch" role="separator" aria-orientation="vertical" aria-label="調整觀察名單寬度"></div>
               <aside class="mkt-watch" id="mkt-watch"></aside>
             </div>
             <div class="mkt-draw-sheet" id="mkt-draw-sheet" hidden></div>
@@ -7119,6 +7135,97 @@ renderDashboard = function() {
   }
 })();
 
+(function initLayoutResizers(){
+  const LS_SIDEBAR = 'bs_layout_sidebar_w';
+  const LS_WATCH = 'bs_layout_watch_w';
+  const root = document.documentElement;
+  const sidebar = document.getElementById('sidebar');
+  const handleS = document.getElementById('app-resize-sidebar');
+  const handleW = document.getElementById('app-resize-watch');
+  if(!sidebar || !handleS) return;
+
+  function clamp(n, min, max){ return Math.min(max, Math.max(min, n)); }
+  function readNum(key, fallback){
+    try {
+      const v = parseInt(localStorage.getItem(key) || '', 10);
+      return Number.isFinite(v) ? v : fallback;
+    } catch(_){ return fallback; }
+  }
+  function applySidebar(w){
+    w = clamp(Math.round(w), 68, 320);
+    root.style.setProperty('--nav-w', w + 'px');
+    sidebar.classList.toggle('sidebar--rail', w <= 128);
+    return w;
+  }
+  function applyWatch(w){
+    w = clamp(Math.round(w), 200, 480);
+    root.style.setProperty('--mkt-watch-w', w + 'px');
+    return w;
+  }
+  applySidebar(readNum(LS_SIDEBAR, 248));
+  applyWatch(readNum(LS_WATCH, 300));
+
+  function bumpChartLayout(){
+    if(!document.getElementById('view-charts')?.classList.contains('active')) return;
+    window.dispatchEvent(new Event('resize'));
+  }
+  function bindResizeHandle(handle, readBase, applyWidth, saveWidth, invertDelta){
+    let dragging = false;
+    let startX = 0;
+    let baseW = 0;
+    const onMove = e => {
+      if(!dragging) return;
+      const delta = (e.clientX - startX) * (invertDelta ? -1 : 1);
+      const next = applyWidth(baseW + delta);
+      saveWidth(next);
+      bumpChartLayout();
+    };
+    const onEnd = () => {
+      if(!dragging) return;
+      dragging = false;
+      handle.classList.remove('is-dragging');
+      document.body.classList.remove('is-layout-resizing');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+    };
+    handle.addEventListener('pointerdown', e => {
+      if(e.button != null && e.button !== 0) return;
+      dragging = true;
+      startX = e.clientX;
+      baseW = readBase();
+      handle.classList.add('is-dragging');
+      document.body.classList.add('is-layout-resizing');
+      try { handle.setPointerCapture(e.pointerId); } catch(_){}
+      e.preventDefault();
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onEnd);
+      window.addEventListener('pointercancel', onEnd);
+    });
+  }
+
+  bindResizeHandle(
+    handleS,
+    () => parseInt(getComputedStyle(sidebar).width, 10) || readNum(LS_SIDEBAR, 248),
+    applySidebar,
+    w => { try { localStorage.setItem(LS_SIDEBAR, String(w)); } catch(_){} },
+    false
+  );
+
+  if(handleW){
+    bindResizeHandle(
+      handleW,
+      () => {
+        const watch = document.getElementById('mkt-watch');
+        return parseInt(getComputedStyle(watch).width, 10) || readNum(LS_WATCH, 300);
+      },
+      applyWatch,
+      w => { try { localStorage.setItem(LS_WATCH, String(w)); } catch(_){} },
+      true
+    );
+  }
+})();
+
 // Re-render line chart on resize
 window.addEventListener('resize', () => {
   if (curView === 'dashboard') renderLineChart('dash-line-chart');
@@ -9751,13 +9858,39 @@ window.addEventListener('resize', () => {
   }
   function updateDrawPointer(){
     if(!drawCanvas) return;
-    if(drawTool === 'cross'){
-      drawCanvas.style.pointerEvents = 'none';
-      drawCanvas.style.cursor = 'crosshair';
+    drawCanvas.style.pointerEvents = 'auto';
+    drawCanvas.style.cursor = drawTool === 'cross' ? 'crosshair' : (drawTool === 'cursor' ? 'default' : 'crosshair');
+  }
+  let chartScrollSaved = null;
+  function suppressChartPointerDrag(on){
+    if(!chart) return;
+    if(on){
+      if(chartScrollSaved) return;
+      try {
+        const scroll = chart.options().handleScroll;
+        chartScrollSaved = scroll;
+        chart.applyOptions({
+          handleScroll: Object.assign({}, scroll, {
+            pressedMouseMove: false,
+            horzTouchDrag: false,
+            vertTouchDrag: false
+          })
+        });
+      } catch(_){}
       return;
     }
-    drawCanvas.style.pointerEvents = 'auto';
-    drawCanvas.style.cursor = drawTool === 'cursor' ? 'default' : 'crosshair';
+    if(!chartScrollSaved) return;
+    try { chart.applyOptions({ handleScroll: chartScrollSaved }); } catch(_){}
+    chartScrollSaved = null;
+  }
+  function finishDrawDragGesture(){
+    if(drawDrag && drawDrag.mode !== 'pan') saveDrawings();
+    if(drawDrag && drawDrag.mode !== 'pan') suppressChartPointerDrag(false);
+    drawDrag = null;
+    crossDrawPointer = null;
+    drawDown = null;
+    drawMoved = false;
+    redrawDrawings();
   }
   function noteDrawHover(){}
   function distSeg(px, py, ax, ay, bx, by, ray){
@@ -10211,6 +10344,7 @@ window.addEventListener('resize', () => {
   function beginDrawDragFromHit(loc, hit, event, captureEl){
     const item = drawings.find(entry => entry.id === hit.id);
     if(!item || drawingsLocked) return false;
+    suppressChartPointerDrag(true);
     selectedDrawId = hit.id;
     drawPending = null;
     const start = dataFrom(loc) || item.points[0];
@@ -10314,6 +10448,8 @@ window.addEventListener('resize', () => {
     crossDrawPointer = { hit, startLoc: loc };
     drawDown = loc;
     drawMoved = false;
+    event.preventDefault();
+    event.stopPropagation();
     try { chartDrawHost?.setPointerCapture(event.pointerId); } catch(_){}
   }
   function onChartHostPointerMove(event){
@@ -10327,6 +10463,7 @@ window.addEventListener('resize', () => {
       if(!beginDrawDragFromHit(crossDrawPointer.startLoc, crossDrawPointer.hit, event, chartDrawHost)) return;
     }
     if(drawDrag && !drawingsLocked){
+      event.preventDefault();
       applyDrawDrag(loc);
       redrawDrawings();
     }
@@ -10334,16 +10471,14 @@ window.addEventListener('resize', () => {
   function onChartHostPointerUp(event){
     if(curView !== 'charts' || drawTool !== 'cross') return;
     if(drawDrag && drawDrag.mode !== 'pan'){
-      saveDrawings();
-      drawDrag = null;
-      redrawDrawings();
+      finishDrawDragGesture();
     } else if(crossDrawPointer && !drawMoved){
       selectedDrawId = crossDrawPointer.hit.id;
       syncDrawUi();
       redrawDrawings();
+      crossDrawPointer = null;
+      drawDown = null;
     }
-    crossDrawPointer = null;
-    drawDown = null;
     try { chartDrawHost?.releasePointerCapture(event.pointerId); } catch(_){}
   }
   function openDrawToolbarFromPointerEvent(event){
@@ -10431,13 +10566,28 @@ window.addEventListener('resize', () => {
       return;
     }
     if(drawTool === 'cross'){
-      const hitEmpty = !hitDraw(loc.x, loc.y);
-      if(hitEmpty){
+      const hit = hitDraw(loc.x, loc.y);
+      if(!hit){
         selectedDrawId = null;
         drawToolbarId = null;
         syncDrawUi();
         redrawDrawings();
+        const range = chart && chart.timeScale().getVisibleLogicalRange();
+        let priceRange = null;
+        try {
+          const ps = candleSeries && candleSeries.priceScale();
+          if(ps && ps.getVisibleRange) priceRange = ps.getVisibleRange();
+        } catch(_){}
+        if(range) drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range, priceRange, chartH: drawCanvas.clientHeight || 1, scaleUnlocked: true };
+        try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+        return;
       }
+      if(drawingsLocked || drawingsHidden) return;
+      if(attemptFibDoubleActivate(loc, hit, event)) return;
+      if(attemptDrawToolbarDoubleActivate(loc, hit, event)) return;
+      crossDrawPointer = { hit, startLoc: loc };
+      event.preventDefault();
+      try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
       return;
     }
     if(drawTool !== 'brush' && drawTool !== 'zoom' && trySelectDrawing(loc, event)) return;
@@ -10468,6 +10618,14 @@ window.addEventListener('resize', () => {
       return;
     }
     if(drawDown && Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > 5) drawMoved = true;
+    if(drawTool === 'cross' && crossDrawPointer && !drawDrag){
+      const d = Math.hypot(loc.x - crossDrawPointer.startLoc.x, loc.y - crossDrawPointer.startLoc.y);
+      if(d > 5){
+        drawMoved = true;
+        if(beginDrawDragFromHit(crossDrawPointer.startLoc, crossDrawPointer.hit, event, drawCanvas)) event.preventDefault();
+      }
+    }
+    if(drawDrag && drawDrag.mode !== 'pan') event.preventDefault();
     if(drawDrag && drawDrag.mode === 'pan' && drawDrag.range && chart){
       if(drawMoved && drawDrag.scaleUnlocked && candleSeries){
         drawDrag.scaleUnlocked = false;
@@ -10507,10 +10665,22 @@ window.addEventListener('resize', () => {
     if(drawDrag){
       const panning = drawDrag.mode === 'pan';
       const wasClickPan = panning && !drawMoved;
+      if(!panning) suppressChartPointerDrag(false);
       drawDrag = null;
       if(!panning) saveDrawings();
       if(wasClickPan) setDrawTool('cross');
       redrawDrawings();
+      drawDown = null;
+      crossDrawPointer = null;
+      return;
+    }
+    if(drawTool === 'cross' && crossDrawPointer){
+      if(!drawMoved){
+        selectedDrawId = crossDrawPointer.hit.id;
+        syncDrawUi();
+        redrawDrawings();
+      }
+      crossDrawPointer = null;
       drawDown = null;
       return;
     }
