@@ -7067,7 +7067,7 @@ window.addEventListener('resize', () => {
   const VENUE_BLOCKLIST = {
     okx: new Set(['SPX-USDT-SWAP']),
     hl: new Set(['SPX']),
-    bitget: new Set(),
+    bitget: new Set(['SPXUSDT']),
     gate: new Set(['SPX_USDT']),
     binance: new Set(['SPXUSDT']),
     coinbase: new Set(['SPX-USD'])
@@ -7499,7 +7499,7 @@ window.addEventListener('resize', () => {
       const set = new Set();
       (json.symbols || []).forEach(row => {
         if(!row || row.status !== 'TRADING' || row.quoteAsset !== 'USDT') return;
-        if(row.contractType && row.contractType !== 'PERPETUAL') return;
+        if(row.contractType && row.contractType !== 'PERPETUAL' && row.contractType !== 'TRADIFI_PERPETUAL') return;
         if(VENUE_BLOCKLIST.binance.has(row.symbol)) return;
         set.add(row.symbol);
       });
@@ -7545,24 +7545,54 @@ window.addEventListener('resize', () => {
       ensureCoinbaseProducts()
     ]);
   }
-  function crossVenuesForOkx(okxId){
-    const group = MARKET_SEARCH_GROUPS.find(row => row.venues && row.venues.okx === okxId);
-    return group ? group.venues : null;
-  }
   function offerSearchScore(tokens, q){
     const needle = String(q || '').trim().toLowerCase();
     if(!needle) return 50;
-    const list = tokens.map(s => String(s || '').toLowerCase());
+    const list = tokens.map(s => String(s || '').toLowerCase()).filter(Boolean);
     if(list.some(t => t === needle)) return 0;
     if(list.some(t => t.startsWith(needle))) return 1;
     if(list.some(t => t.includes(needle))) return 2;
     return 99;
   }
+  function catalogSearchTokens(venue, instrument){
+    const tokens = [instrument];
+    if(venue === VENUE_OKX){
+      tokens.push(instrument.replace(/-USDT-SWAP$/, '').replace(/-USDT$/, ''));
+      if(/^X[A-Z0-9]+-USDT$/.test(instrument)) tokens.push(instrument.slice(1, -5));
+    } else if(venue === VENUE_BITGET || venue === VENUE_BINANCE){
+      if(/USDT$/.test(instrument)) tokens.push(instrument.slice(0, -4));
+    } else if(venue === VENUE_GATE){
+      if(/_USDT$/.test(instrument)) tokens.push(instrument.slice(0, -5));
+    } else if(venue === VENUE_COINBASE){
+      tokens.push(instrument.replace(/-(USD|USDT)$/, ''));
+    } else if(venue === VENUE_HL){
+      tokens.push(instrument.replace(/^xyz:/, ''));
+    }
+    const parsed = decodeMarketKey(encodeMarketKey(venue, instrument));
+    const meta = catalogSymbol(parsed.key);
+    if(meta){
+      tokens.push(meta.zh, meta.en, meta.badge, meta.sub);
+    }
+    const group = parsed ? findMarketGroup(parsed) : null;
+    if(group){
+      tokens.push(group.id, group.zh, group.en);
+      if(group.terms) group.terms.forEach(term => tokens.push(term));
+    }
+    return tokens;
+  }
+  function scanVenueCatalog(venue, instruments, q, pushOffer){
+    if(!instruments) return;
+    instruments.forEach(instrument => {
+      const score = offerSearchScore(catalogSearchTokens(venue, instrument), q);
+      if(score > 2) return;
+      pushOffer(venue, instrument, score);
+    });
+  }
   function buildMarketOffers(query){
     const q = String(query || '').trim();
     const offers = [];
     const seen = new Set();
-    const push = (venue, instrument) => {
+    const pushOffer = (venue, instrument, forcedScore) => {
       if(!instrument || MARKET_VENUES.indexOf(venue) < 0) return;
       const block = VENUE_BLOCKLIST[venue];
       if(block && block.has(instrument)) return;
@@ -7570,61 +7600,46 @@ window.addEventListener('resize', () => {
       if(set && !set.has(instrument)) return;
       const key = encodeMarketKey(venue, instrument);
       if(seen.has(key)) return;
+      const score = forcedScore != null ? forcedScore : offerSearchScore(catalogSearchTokens(venue, instrument), q);
+      if(q && score > 2) return;
       seen.add(key);
-      const meta = catalogSymbol(key);
-      const parsed = decodeMarketKey(key);
-      const group = parsed ? findMarketGroup(parsed) : null;
-      const tokens = [instrument, meta && meta.zh, meta && meta.en, group && group.id].concat(group ? group.terms : []);
       offers.push({
         key,
         venue,
         instrument,
-        score: offerSearchScore(tokens, q),
+        score,
         inWatch: watchlistIds.indexOf(key) >= 0
       });
+    };
+    const finish = () => {
+      offers.sort((a, b) => a.score - b.score || a.inWatch - b.inWatch || a.key.localeCompare(b.key));
+      if(!q){
+        const prefer = [
+          encodeMarketKey(VENUE_OKX, 'US500-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:SP500'), encodeMarketKey(VENUE_BITGET, 'SP500USDT'), encodeMarketKey(VENUE_GATE, 'SPX500_USDT'),
+          encodeMarketKey(VENUE_OKX, 'US100-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:XYZ100'), encodeMarketKey(VENUE_BITGET, 'NDX100USDT'), encodeMarketKey(VENUE_GATE, 'NAS100_USDT'),
+          encodeMarketKey(VENUE_OKX, 'BTC-USDT'), encodeMarketKey(VENUE_HL, 'BTC'), encodeMarketKey(VENUE_BITGET, 'BTCUSDT'), encodeMarketKey(VENUE_GATE, 'BTC_USDT'),
+          encodeMarketKey(VENUE_BINANCE, 'BTCUSDT'), encodeMarketKey(VENUE_COINBASE, 'BTC-USD')
+        ];
+        const head = prefer.map(key => offers.find(row => row.key === key)).filter(Boolean);
+        const rest = offers.filter(row => prefer.indexOf(row.key) < 0 && !row.inWatch).slice(0, Math.max(0, 28 - head.length));
+        return head.concat(rest);
+      }
+      return offers.filter(row => row.score < 99).slice(0, 56);
     };
     MARKET_SEARCH_GROUPS.forEach(group => {
       const tokens = [group.id, group.zh, group.en].concat(group.terms || []);
       const score = q ? offerSearchScore(tokens, q) : 0;
       if(q && score > 2) return;
-      if(group.venues) Object.entries(group.venues).forEach(([venue, instrument]) => push(venue, instrument));
+      if(group.venues) Object.entries(group.venues).forEach(([venue, instrument]) => pushOffer(venue, instrument, q ? Math.min(score, offerSearchScore(catalogSearchTokens(venue, instrument), q)) : 0));
     });
-    if(okxSearchList){
-      okxSearchList.forEach(okxId => {
-        const meta = catalogSymbol(encodeMarketKey(VENUE_OKX, okxId));
-        const score = offerSearchScore([okxId, meta && meta.zh, meta && meta.en, meta && meta.badge], q);
-        if(q && score > 2) return;
-        push(VENUE_OKX, okxId);
-        const cross = crossVenuesForOkx(okxId);
-        if(cross) Object.entries(cross).forEach(([venue, instrument]) => {
-          if(venue === VENUE_OKX) return;
-          push(venue, instrument);
-        });
-      });
-    }
-    if(hlInstrumentSet){
-      hlInstrumentSet.forEach(coin => {
-        if(!String(coin).startsWith('xyz:')) return;
-        const meta = catalogSymbol(encodeMarketKey(VENUE_HL, coin));
-        const score = offerSearchScore([coin, meta && meta.zh, meta && meta.en], q);
-        if(q && score > 2) return;
-        const okxGuess = coin.replace(/^xyz:/, '') + '-USDT-SWAP';
-        if(okxInstrumentSet && okxInstrumentSet.has(okxGuess)) return;
-        push(VENUE_HL, coin);
-      });
-    }
-    offers.sort((a, b) => a.score - b.score || a.inWatch - b.inWatch || a.key.localeCompare(b.key));
-    if(!q){
-      const prefer = [
-        encodeMarketKey(VENUE_OKX, 'US500-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:SP500'), encodeMarketKey(VENUE_BITGET, 'SP500USDT'), encodeMarketKey(VENUE_GATE, 'SPX500_USDT'),
-        encodeMarketKey(VENUE_OKX, 'US100-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:XYZ100'), encodeMarketKey(VENUE_BITGET, 'NDX100USDT'), encodeMarketKey(VENUE_GATE, 'NAS100_USDT'),
-        encodeMarketKey(VENUE_OKX, 'BTC-USDT'), encodeMarketKey(VENUE_HL, 'BTC'), encodeMarketKey(VENUE_BITGET, 'BTCUSDT')
-      ];
-      const head = prefer.map(key => offers.find(row => row.key === key)).filter(Boolean);
-      const rest = offers.filter(row => prefer.indexOf(row.key) < 0 && !row.inWatch).slice(0, Math.max(0, 28 - head.length));
-      return head.concat(rest);
-    }
-    return offers.filter(row => row.score < 99).slice(0, 48);
+    if(!q) return finish();
+    scanVenueCatalog(VENUE_OKX, okxInstrumentSet, q, pushOffer);
+    scanVenueCatalog(VENUE_HL, hlInstrumentSet, q, pushOffer);
+    scanVenueCatalog(VENUE_BITGET, bitgetInstrumentSet, q, pushOffer);
+    scanVenueCatalog(VENUE_GATE, gateContractSet, q, pushOffer);
+    scanVenueCatalog(VENUE_BINANCE, binanceSymbolSet, q, pushOffer);
+    scanVenueCatalog(VENUE_COINBASE, coinbaseProductSet, q, pushOffer);
+    return finish();
   }
   function listedSymbols(){ return watchlistIds.map(id => catalogSymbol(id)).filter(Boolean); }
   function saveWatchlist(){
@@ -8549,13 +8564,20 @@ window.addEventListener('resize', () => {
           return;
         }
         if(parsed.venue === VENUE_COINBASE){
-          const row = await (await fetch('https://api.exchange.coinbase.com/products/' + encodeURIComponent(parsed.instrument) + '/ticker', { cache:'no-store' })).json();
+          const pid = encodeURIComponent(parsed.instrument);
+          const [tickerRes, statsRes] = await Promise.all([
+            fetch('https://api.exchange.coinbase.com/products/' + pid + '/ticker', { cache:'no-store' }),
+            fetch('https://api.exchange.coinbase.com/products/' + pid + '/stats', { cache:'no-store' })
+          ]);
+          const row = await tickerRes.json();
+          const stats = await statsRes.json();
           if(!row || row.price == null) return;
+          const open24h = stats && stats.open != null ? Number(stats.open) : Number(row.price);
           quotes[sym.id] = {
             last: Number(row.price),
-            open24h: Number(row.price),
+            open24h: Number.isFinite(open24h) ? open24h : Number(row.price),
             lastText: String(row.price),
-            openText: String(row.price)
+            openText: String(Number.isFinite(open24h) ? open24h : row.price)
           };
         }
       } catch(_){}
@@ -10189,6 +10211,7 @@ window.addEventListener('resize', () => {
     renderChrome();
     if(candles.length) renderQuote(candles[candles.length - 1], false);
   };
+  window.__chartMarket = { ensureMarketSearchData, buildMarketOffers };
 })();
 
 </script>
