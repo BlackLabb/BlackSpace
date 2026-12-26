@@ -9408,6 +9408,7 @@ window.addEventListener('resize', () => {
   const FIB_DOUBLE_MS = 420;
   const FIB_DOUBLE_PX = 22;
   let chartDrawHost = null;
+  let crossDrawPointer = null;
   const DRAW_NEED = { trend:2, ray:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
   const DEFAULT_FIB_LEVEL_DEFS = [
     { value:0, on:true, color:'#787b86' }, { value:0.236, on:true, color:'#5b9cf6' }, { value:0.382, on:true, color:'#2962ff' },
@@ -10180,6 +10181,55 @@ window.addEventListener('resize', () => {
     });
     input.addEventListener('blur', finish);
   }
+  function setVisibleLogicalRangeSafe(from, to){
+    if(!chart || !candles.length) return;
+    const lastIdx = Math.max(0, candles.length - 1);
+    let f = Number(from);
+    let t = Number(to);
+    if(!Number.isFinite(f) || !Number.isFinite(t)){
+      try { chart.timeScale().fitContent(); } catch(_){}
+      return;
+    }
+    t = Math.min(t, lastIdx + 8);
+    if(f > t) f = Math.max(0, t - Math.max(12, lastIdx * 0.5));
+    if(f > t){
+      try {
+        chart.timeScale().resetTimeScale();
+        chart.timeScale().fitContent();
+      } catch(_){}
+      return;
+    }
+    try {
+      chart.timeScale().setVisibleLogicalRange({ from: f, to: t });
+    } catch(_){
+      try {
+        chart.timeScale().resetTimeScale();
+        chart.timeScale().fitContent();
+      } catch(__){}
+    }
+  }
+  function beginDrawDragFromHit(loc, hit, event, captureEl){
+    const item = drawings.find(entry => entry.id === hit.id);
+    if(!item || drawingsLocked) return false;
+    selectedDrawId = hit.id;
+    drawPending = null;
+    const start = dataFrom(loc) || item.points[0];
+    drawDrag = {
+      id: item.id,
+      mode: hit.handle == null ? 'move' : 'handle',
+      handle: hit.handle,
+      start,
+      orig: clonePoints(item.points),
+      origTarget: item.type === 'pos' && item.targetPrice != null ? item.targetPrice : null
+    };
+    try {
+      const cap = captureEl || drawCanvas;
+      if(cap) cap.setPointerCapture(event.pointerId);
+    } catch(_){}
+    syncDrawUi();
+    redrawDrawings();
+    return true;
+  }
   function applyDrawDrag(loc){
     const item = drawings.find(entry => entry.id === drawDrag.id);
     const now = dataFrom(loc);
@@ -10249,6 +10299,7 @@ window.addEventListener('resize', () => {
     const loc = localDrawPoint(event);
     const hit = hitDraw(loc.x, loc.y);
     if(!hit){
+      crossDrawPointer = null;
       if(selectedDrawId != null || drawToolbarId != null){
         selectedDrawId = null;
         drawToolbarId = null;
@@ -10257,8 +10308,43 @@ window.addEventListener('resize', () => {
       }
       return;
     }
+    if(drawingsLocked || drawingsHidden) return;
     if(attemptFibDoubleActivate(loc, hit, event)) return;
-    attemptDrawToolbarDoubleActivate(loc, hit, event);
+    if(attemptDrawToolbarDoubleActivate(loc, hit, event)) return;
+    crossDrawPointer = { hit, startLoc: loc };
+    drawDown = loc;
+    drawMoved = false;
+    try { chartDrawHost?.setPointerCapture(event.pointerId); } catch(_){}
+  }
+  function onChartHostPointerMove(event){
+    if(curView !== 'charts' || drawTool !== 'cross' || !crossDrawPointer) return;
+    if(drawCanvas.style.pointerEvents !== 'none') return;
+    const loc = localDrawPoint(event);
+    if(!drawDrag){
+      const d = Math.hypot(loc.x - crossDrawPointer.startLoc.x, loc.y - crossDrawPointer.startLoc.y);
+      if(d <= 5) return;
+      drawMoved = true;
+      if(!beginDrawDragFromHit(crossDrawPointer.startLoc, crossDrawPointer.hit, event, chartDrawHost)) return;
+    }
+    if(drawDrag && !drawingsLocked){
+      applyDrawDrag(loc);
+      redrawDrawings();
+    }
+  }
+  function onChartHostPointerUp(event){
+    if(curView !== 'charts' || drawTool !== 'cross') return;
+    if(drawDrag && drawDrag.mode !== 'pan'){
+      saveDrawings();
+      drawDrag = null;
+      redrawDrawings();
+    } else if(crossDrawPointer && !drawMoved){
+      selectedDrawId = crossDrawPointer.hit.id;
+      syncDrawUi();
+      redrawDrawings();
+    }
+    crossDrawPointer = null;
+    drawDown = null;
+    try { chartDrawHost?.releasePointerCapture(event.pointerId); } catch(_){}
   }
   function openDrawToolbarFromPointerEvent(event){
     if(curView !== 'charts' || !drawCanvas) return;
@@ -10316,20 +10402,8 @@ window.addEventListener('resize', () => {
     }
     selectedDrawId = hit.id;
     drawPending = null;
-    if(!drawingsLocked && item){
-      const start = dataFrom(loc) || item.points[0];
-      drawDrag = {
-        id: item.id,
-        mode: hit.handle == null ? 'move' : 'handle',
-        handle: hit.handle,
-        start,
-        orig: clonePoints(item.points),
-        origTarget: item.type === 'pos' && item.targetPrice != null ? item.targetPrice : null
-      };
-      try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
-    }
-    syncDrawUi();
-    redrawDrawings();
+    if(!drawingsLocked && item) beginDrawDragFromHit(loc, hit, event, drawCanvas);
+    else { syncDrawUi(); redrawDrawings(); }
     return true;
   }
   function onDrawDown(event){
@@ -10493,6 +10567,9 @@ window.addEventListener('resize', () => {
     chartDrawHost.addEventListener('dblclick', onChartHostDblClick, true);
     chartDrawHost.addEventListener('click', onChartHostClick, true);
     chartDrawHost.addEventListener('pointerdown', onChartHostPointerDown, true);
+    chartDrawHost.addEventListener('pointermove', onChartHostPointerMove, true);
+    chartDrawHost.addEventListener('pointerup', onChartHostPointerUp, true);
+    chartDrawHost.addEventListener('pointercancel', onChartHostPointerUp, true);
     drawCanvas = document.createElement('canvas');
     drawCanvas.id = 'mkt-draw-layer';
     host.appendChild(drawCanvas);
@@ -10572,10 +10649,7 @@ window.addEventListener('resize', () => {
       chart.timeScale().fitContent();
       logical = chart.timeScale().getVisibleLogicalRange();
     }
-    if(logical){
-      const to = Math.min(logical.to, lastIdx + padR);
-      chart.timeScale().setVisibleLogicalRange({ from: logical.from - padL, to });
-    }
+    if(logical) setVisibleLogicalRangeSafe(logical.from - padL, Math.min(logical.to, lastIdx + padR));
     resizeDrawLayer();
     positionPaneTags();
     chartAwaitingFit = false;
@@ -10651,7 +10725,7 @@ window.addEventListener('resize', () => {
       const logical = chart.timeScale().getVisibleLogicalRange();
       const padL = isPhone() ? 10 : 6;
       const padR = 8;
-      if(logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - padL, to: Math.min(logical.to, lastIdx + padR) });
+      if(logical) setVisibleLogicalRangeSafe(logical.from - padL, Math.min(logical.to, lastIdx + padR));
     }
     loadStoredDrawings();
     redrawDrawings();
