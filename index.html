@@ -8283,10 +8283,15 @@ window.addEventListener('resize', () => {
   }
   function bindWatchlistSwipe(wrap, front, symId){
     const reveal = 72;
+    const SWIPE_ACTIVATE_PX = 10;
     let startX = 0;
     let offsetX = 0;
     let active = false;
+    let swiping = false;
+    let suppressClick = false;
     let ptrId = null;
+    let downX = 0;
+    let downY = 0;
     const setSwipeUi = () => {
       wrap.classList.toggle('is-swiping', offsetX < -2);
     };
@@ -8302,27 +8307,53 @@ window.addEventListener('resize', () => {
       setSwipeUi();
     };
     front.addEventListener('pointerdown', event => {
-      if(watchlistIds.length <= 1 || event.pointerType === 'mouse' && event.button !== 0) return;
-      if(event.target.closest('button.mkt-row')){ /* still allow swipe from row */ }
+      if(watchlistIds.length <= 1) return;
+      if(event.pointerType === 'mouse' && event.button !== 0) return;
       active = true;
+      swiping = false;
+      suppressClick = false;
       ptrId = event.pointerId;
+      downX = event.clientX;
+      downY = event.clientY;
       startX = event.clientX - offsetX;
-      front.classList.add('is-dragging');
-      try { front.setPointerCapture(event.pointerId); } catch(_){}
     });
     front.addEventListener('pointermove', event => {
       if(!active || event.pointerId !== ptrId) return;
+      const dx = event.clientX - downX;
+      const dy = event.clientY - downY;
+      if(!swiping){
+        if(Math.abs(dx) < SWIPE_ACTIVATE_PX || Math.abs(dx) < Math.abs(dy)) return;
+        swiping = true;
+        front.classList.add('is-dragging');
+        try { front.setPointerCapture(event.pointerId); } catch(_){}
+      }
       setX(event.clientX - startX);
     });
     const end = (event) => {
       if(!active || event.pointerId !== ptrId) return;
       active = false;
-      try { front.releasePointerCapture(event.pointerId); } catch(_){}
-      if(offsetX <= -reveal * 0.42) removeFromWatchlist(symId);
-      else reset();
+      if(swiping){
+        try { front.releasePointerCapture(event.pointerId); } catch(_){}
+        suppressClick = true;
+        if(offsetX <= -reveal * 0.42) removeFromWatchlist(symId);
+        else reset();
+        swiping = false;
+        window.setTimeout(() => { suppressClick = false; }, 320);
+        return;
+      }
     };
     front.addEventListener('pointerup', end);
     front.addEventListener('pointercancel', end);
+    front.addEventListener('click', event => {
+      if(suppressClick){
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if(event.target.closest('button.mkt-row')) return;
+      const btn = front.querySelector('button.mkt-row');
+      if(btn) btn.click();
+    });
   }
   function watchlistRow(sym){
     const wrap = document.createElement('div');
