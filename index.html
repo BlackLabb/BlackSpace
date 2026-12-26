@@ -7509,6 +7509,10 @@ window.addEventListener('resize', () => {
     menuKind = menuKind === kind ? '' : kind;
     renderMenu();
   }
+  function openFibLevelMenu(){
+    menuKind = 'fibset';
+    renderMenu();
+  }
   function renderMenu(){
     const menu = $('mkt-menu');
     if(!menu) return;
@@ -7977,6 +7981,9 @@ window.addEventListener('resize', () => {
   let drawCanvas = null;
   let drawDown = null;
   let drawMoved = false;
+  let fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
+  const FIB_DOUBLE_MS = 420;
+  const FIB_DOUBLE_PX = 22;
   const DRAW_NEED = { trend:2, ray:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
   const DEFAULT_FIB_LEVEL_DEFS = [
     { value:0, on:true, color:'#787b86' }, { value:0.236, on:true, color:'#5b9cf6' }, { value:0.382, on:true, color:'#2962ff' },
@@ -8099,7 +8106,6 @@ window.addEventListener('resize', () => {
       { id:'vline', label:'垂直線', icon:drawIcon('M12 4v16') },
       { sep:true },
       { id:'fib', label:'斐波那契', icon:drawIcon('M4 7h16M4 12h16M4 17h16') },
-      { id:'fibset', action:true, label:'斐波那契層級', icon:drawIcon('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20h16') },
       { id:'pattern', label:'形態折線', icon:drawIcon('M4 16l4-8 4 5 4-7 4 6') },
       { id:'pos', label:'倉位', icon:drawIcon('M5 8h14v8H5zM5 12h14') },
       { sep:true },
@@ -8615,7 +8621,6 @@ window.addEventListener('resize', () => {
     if(id === 'hide'){ drawingsHidden = !drawingsHidden; syncDrawUi(); redrawDrawings(); return; }
     if(id === 'del'){ deleteSelectedDrawing(); return; }
     if(id === 'delall'){ drawings = []; selectedDrawId = null; saveDrawings(); redrawDrawings(); syncDrawUi(); return; }
-    if(id === 'fibset'){ openMenu('fibset'); return; }
     drawTool = id;
     drawPending = null;
     syncDrawUi();
@@ -8716,6 +8721,45 @@ window.addEventListener('resize', () => {
     }));
     if(item.type === 'pos' && drawDrag.origTarget != null) item.targetPrice = drawDrag.origTarget + dp;
   }
+  function activateFibLevelMenu(fibId){
+    selectedDrawId = fibId;
+    drawPending = null;
+    drawDrag = null;
+    drawDown = null;
+    openFibLevelMenu();
+    syncDrawUi();
+    redrawDrawings();
+  }
+  function attemptFibDoubleActivate(loc, hit, event){
+    if(!hit || hit.handle != null) return false;
+    const item = drawings.find(entry => entry.id === hit.id);
+    if(!item || item.type !== 'fib') return false;
+    const now = Date.now();
+    const isDouble = fibTapMemo.id === hit.id
+      && (now - fibTapMemo.t) < FIB_DOUBLE_MS
+      && Math.hypot(loc.x - fibTapMemo.x, loc.y - fibTapMemo.y) < FIB_DOUBLE_PX;
+    fibTapMemo = { t: now, id: hit.id, x: loc.x, y: loc.y };
+    if(!isDouble) return false;
+    fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
+    activateFibLevelMenu(hit.id);
+    if(event){
+      event.preventDefault();
+      try { drawCanvas.releasePointerCapture(event.pointerId); } catch(_){}
+    }
+    return true;
+  }
+  function onDrawDblClick(event){
+    if(!drawCanvas || curView !== 'charts') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const loc = localDrawPoint(event);
+    const hit = hitDraw(loc.x, loc.y);
+    if(!hit || hit.handle != null) return;
+    const item = drawings.find(entry => entry.id === hit.id);
+    if(!item || item.type !== 'fib') return;
+    fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
+    activateFibLevelMenu(hit.id);
+  }
   function trySelectDrawing(loc, event){
     const hit = hitDraw(loc.x, loc.y);
     if(!hit) return false;
@@ -8748,6 +8792,8 @@ window.addEventListener('resize', () => {
     const loc = localDrawPoint(event);
     drawDown = loc;
     drawMoved = false;
+    const hitFib = hitDraw(loc.x, loc.y);
+    if(attemptFibDoubleActivate(loc, hitFib, event)) return;
     if(drawTool === 'cursor'){
       if(trySelectDrawing(loc, event)) return;
       selectedDrawId = null;
@@ -8857,8 +8903,7 @@ window.addEventListener('resize', () => {
         btn.title = spec.label;
         btn.setAttribute('aria-label', spec.label);
         btn.innerHTML = spec.icon;
-        btn.addEventListener('click', (event) => {
-          if(spec.id === 'fibset') event.stopPropagation();
+        btn.addEventListener('click', () => {
           setDrawTool(spec.id);
           if(!spec.toggle && !spec.action) closeDrawSheet();
         });
@@ -8878,6 +8923,7 @@ window.addEventListener('resize', () => {
     drawCanvas.addEventListener('pointermove', onDrawMove);
     drawCanvas.addEventListener('pointerup', onDrawUp);
     drawCanvas.addEventListener('pointercancel', onDrawUp);
+    drawCanvas.addEventListener('dblclick', onDrawDblClick);
     drawCanvas.addEventListener('wheel', event => {
       if(!chart) return;
       event.preventDefault();
@@ -9226,7 +9272,7 @@ window.addEventListener('resize', () => {
     $('mkt-float-more')?.addEventListener('click', () => openMenu('colors'));
     $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
     document.addEventListener('click', (event) => {
-      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn') && !event.target.closest('[data-draw="fibset"]')) closeMenu();
+      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn')) closeMenu();
       if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
     });
     document.addEventListener('keydown', (event) => {
