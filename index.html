@@ -457,7 +457,8 @@ table{border-collapse:collapse;width:100%}
 .mkt-menu[hidden]{display:none}
 .mkt-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#131722;font-size:13px;font-weight:600}
 .mkt-menu button.active,.mkt-menu button:hover{background:#f0f3fa}
-.mkt-menu.mkt-menu--addsym{z-index:50;padding:8px}
+.mkt-menu.mkt-menu--addsym{z-index:10050;padding:8px}
+body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-sym-search{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #e0e3eb;border-radius:8px;font:600 13px var(--font);color:#131722;background:#fff;margin-bottom:6px}
 .mkt-sym-search::placeholder{color:#b2b5be;font-weight:500}
 .mkt-sym-results{display:flex;flex-direction:column;gap:2px;max-height:min(52vh,360px);overflow-y:auto}
@@ -465,7 +466,9 @@ table{border-collapse:collapse;width:100%}
 .mkt-sym-results .mkt-sym-row-sub{font-size:11px;font-weight:500;color:#787b86;margin-left:auto}
 .mkt-sym-hint{padding:8px 6px;font-size:12px;color:#787b86}
 [data-theme="dark"] #view-charts .mkt-sym-search,
-[data-theme="trader"] #view-charts .mkt-sym-search{background:#000;border-color:#2a2e39;color:#d1d4dc}
+[data-theme="trader"] #view-charts .mkt-sym-search,
+[data-theme="dark"] body > #mkt-menu.mkt-menu--addsym .mkt-sym-search,
+[data-theme="trader"] body > #mkt-menu.mkt-menu--addsym .mkt-sym-search{background:#000;border-color:#2a2e39;color:#d1d4dc}
 .mkt-fib-row{display:flex;align-items:center;gap:8px;padding:5px 8px;font-size:12px;font-weight:600;color:#131722}
 .mkt-fib-row input[type=checkbox]{width:16px;height:16px;flex-shrink:0}
 .mkt-fib-row input[type=color]{width:32px;height:24px;border:1px solid #e0e3eb;border-radius:6px;padding:1px;background:#fff;flex-shrink:0}
@@ -570,13 +573,21 @@ table{border-collapse:collapse;width:100%}
 [data-theme="dark"] #view-charts .mkt-row-chg,
 [data-theme="trader"] #view-charts .mkt-row-chg{color:#787b86}
 [data-theme="dark"] #view-charts .mkt-menu,
-[data-theme="trader"] #view-charts .mkt-menu{background:#000;border:1px solid #2a2e39;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+[data-theme="trader"] #view-charts .mkt-menu,
+[data-theme="dark"] body > #mkt-menu.mkt-menu--addsym,
+[data-theme="trader"] body > #mkt-menu.mkt-menu--addsym{background:#000;border:1px solid #2a2e39;box-shadow:0 8px 24px rgba(0,0,0,.55)}
 [data-theme="dark"] #view-charts .mkt-menu button,
-[data-theme="trader"] #view-charts .mkt-menu button{color:#d1d4dc}
+[data-theme="trader"] #view-charts .mkt-menu button,
+[data-theme="dark"] body > #mkt-menu.mkt-menu--addsym button,
+[data-theme="trader"] body > #mkt-menu.mkt-menu--addsym button{color:#d1d4dc}
 [data-theme="dark"] #view-charts .mkt-menu button.active,
 [data-theme="trader"] #view-charts .mkt-menu button.active,
 [data-theme="dark"] #view-charts .mkt-menu button:hover,
-[data-theme="trader"] #view-charts .mkt-menu button:hover{background:#0a0a0a}
+[data-theme="trader"] #view-charts .mkt-menu button:hover,
+[data-theme="dark"] body > #mkt-menu.mkt-menu--addsym button.active,
+[data-theme="trader"] body > #mkt-menu.mkt-menu--addsym button.active,
+[data-theme="dark"] body > #mkt-menu.mkt-menu--addsym button:hover,
+[data-theme="trader"] body > #mkt-menu.mkt-menu--addsym button:hover{background:#0a0a0a}
 [data-theme="dark"] #view-charts .mkt-color-row,
 [data-theme="trader"] #view-charts .mkt-color-row{color:#d1d4dc}
 [data-theme="dark"] #view-charts .mkt-color-row input[type=color],
@@ -7348,6 +7359,7 @@ window.addEventListener('resize', () => {
   let quotes = {};
   let quoteTimer = null;
   let menuKind = '';
+  let menuHomeParent = null;
   let legendCollapsed = false;
   try { legendCollapsed = localStorage.getItem('bs_mkt_legend_collapsed') === '1'; } catch(_){}
 
@@ -7608,19 +7620,34 @@ window.addEventListener('resize', () => {
     menu.style.minWidth = '';
     menu.style.maxHeight = '';
   }
+  function mountAddSymMenu(){
+    const menu = $('mkt-menu');
+    if(!menu || menu.parentElement === document.body) return;
+    menuHomeParent = menu.parentElement;
+    document.body.appendChild(menu);
+  }
+  function restoreMenuHome(){
+    const menu = $('mkt-menu');
+    if(!menu || !menuHomeParent) return;
+    if(menu.parentElement !== menuHomeParent) menuHomeParent.appendChild(menu);
+    menuHomeParent = null;
+  }
   function closeMenu(){
     menuKind = '';
     const menu = $('mkt-menu');
     if(menu){
       resetMenuChrome(menu);
+      restoreMenuHome();
       menu.hidden = true;
     }
   }
   function openMenu(kind){
+    if(kind !== 'addsym') restoreMenuHome();
     menuKind = menuKind === kind ? '' : kind;
     renderMenu();
   }
   function openFibLevelMenu(){
+    restoreMenuHome();
     menuKind = 'fibset';
     renderMenu();
   }
@@ -7733,6 +7760,7 @@ window.addEventListener('resize', () => {
       return;
     }
     if(menuKind === 'addsym'){
+      mountAddSymMenu();
       menu.classList.add('mkt-menu--addsym');
       const search = document.createElement('input');
       search.type = 'search';
@@ -7920,6 +7948,7 @@ window.addEventListener('resize', () => {
   }
   function openAddSymMenu(anchor){
     menuKind = 'addsym';
+    mountAddSymMenu();
     renderMenu();
     const menu = $('mkt-menu');
     if(!menu || !anchor) return;
