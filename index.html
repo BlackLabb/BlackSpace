@@ -410,6 +410,8 @@ table{border-collapse:collapse;width:100%}
 .mkt-chg{font-size:13px;font-weight:600}
 .mkt-head-ohlc{display:none;width:100%;font-size:11px;color:#787b86;gap:10px;font-family:var(--num-font);font-variant-numeric:tabular-nums}
 .mkt-head-ohlc.is-show{display:flex;flex-wrap:wrap}
+.mkt-head-main.is-cross-ohlc-slot .mkt-head-ohlc{display:flex;flex-wrap:wrap;visibility:hidden;min-height:1.35em}
+.mkt-head-main.is-cross-ohlc-slot .mkt-head-ohlc.is-show{visibility:visible}
 .mkt-plot-legend{position:absolute;left:0;top:0;z-index:4;max-width:min(44%,200px);pointer-events:none}
 .mkt-plot-legend.is-collapsed .mkt-head-ind,.mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:none}
 .mkt-head-ind{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:2px 4px 3px;font-size:11px;line-height:1.4;color:#131722;font-family:var(--num-font);font-variant-numeric:tabular-nums;background:transparent;text-shadow:0 0 3px #fff,0 0 6px #fff,0 1px 0 #fff}
@@ -8324,6 +8326,15 @@ window.addEventListener('resize', () => {
     return (abs / 86400).toFixed(1).replace(/\.0$/, '') + 'd';
   }
   function updateDrawPointer(){
+    const headMain = $('mkt-head-main');
+    if(headMain){
+      const keepSlot = drawTool === 'cross' && !isPhone();
+      if(headMain.classList.contains('is-cross-ohlc-slot') && !keepSlot){
+        hovering = false;
+        if(candles.length) renderQuote(candles[candles.length - 1], false);
+      }
+      headMain.classList.toggle('is-cross-ohlc-slot', keepSlot);
+    }
     if(!drawCanvas) return;
     if(drawTool === 'cross'){
       drawCanvas.style.pointerEvents = 'none';
