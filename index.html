@@ -8397,6 +8397,8 @@ window.addEventListener('resize', () => {
   const CHART_BAR_SPACING_MIN = 0.006;
   const CHART_ZOOM_OUT_POW = 1.1;
   const CHART_ZOOM_SIDE_PAD = 8;
+  const CHART_ZOOM_DATA_FILL = 0.91;
+  const CHART_ZOOM_OUTER_PAD_MAX = 22;
   let loadToken = 0;
   let chartAwaitingFit = false;
   const DEFAULT_RSI_PANE_LAYOUT = { main: 3, rsi: 1 };
@@ -11245,34 +11247,42 @@ window.addEventListener('resize', () => {
     const n = Math.max(1, candles.length);
     return Math.max(n * 80, 500000);
   }
-  function chartZoomMarginBarsMax(lastIdx){
+  function chartSpreadSpanMax(lastIdx){
+    const core = Math.max(2, lastIdx + 1);
+    const pad = CHART_ZOOM_SIDE_PAD;
+    const outer = CHART_ZOOM_OUTER_PAD_MAX;
+    const fillSpan = lastIdx > 0 ? (lastIdx / CHART_ZOOM_DATA_FILL) + pad * 2 : core + pad * 2;
+    const tightSpan = core + outer * 2;
     const chartW = chartTimeScaleWidthPx();
-    const dataCore = lastIdx + 1;
-    if(chartW < 16) return CHART_ZOOM_SIDE_PAD + 96;
-    const spanAtMin = chartW / CHART_BAR_SPACING_MIN;
-    const margin = (spanAtMin - dataCore) / 2;
-    return Math.max(CHART_ZOOM_SIDE_PAD + 8, margin);
+    let maxSpan = Math.min(fillSpan, tightSpan);
+    if(chartW > 16){
+      const spanAtMin = chartW / CHART_BAR_SPACING_MIN;
+      maxSpan = Math.min(maxSpan, spanAtMin);
+    }
+    return Math.max(core + pad, maxSpan);
+  }
+  function chartVisibleRangeSpreadBars(range, lastIdx){
+    if(!range || lastIdx < 1) return 0;
+    const lo = Math.max(0, Math.ceil(range.from));
+    const hi = Math.min(lastIdx, Math.floor(range.to));
+    return Math.max(0, hi - lo + 1);
   }
   function clampChartVisibleRange(from, to){
     const lastIdx = Math.max(0, candles.length - 1);
-    const chartW = chartTimeScaleWidthPx();
-    const marginMax = chartZoomMarginBarsMax(lastIdx);
-    const dataSpan = lastIdx + 1 + CHART_ZOOM_SIDE_PAD * 2;
-    const maxSpan = lastIdx + 1 + marginMax * 2;
+    const maxSpan = chartSpreadSpanMax(lastIdx);
+    const outerMax = CHART_ZOOM_OUTER_PAD_MAX;
     let nextFrom = Number(from);
     let nextTo = Number(to);
     let span = nextTo - nextFrom;
     if(!Number.isFinite(span) || span < 2) return null;
     if(span > maxSpan + 0.5){
-      const mb = Math.max(CHART_ZOOM_SIDE_PAD * 0.5, (maxSpan - (lastIdx + 1)) / 2);
-      nextFrom = -mb;
-      nextTo = lastIdx + mb;
+      const margin = Math.max(CHART_ZOOM_SIDE_PAD * 0.5, (maxSpan - (lastIdx + 1)) / 2);
+      nextFrom = -margin;
+      nextTo = lastIdx + margin;
       span = nextTo - nextFrom;
     }
-    const maxTo = lastIdx + marginMax;
-    const minFrom = -marginMax;
-    if(nextTo > maxTo) nextTo = maxTo;
-    if(nextFrom < minFrom) nextFrom = minFrom;
+    if(nextTo > lastIdx + outerMax) nextTo = lastIdx + outerMax;
+    if(nextFrom < -(outerMax + 1)) nextFrom = -(outerMax + 1);
     if(nextTo - nextFrom < 2) return null;
     return { from: nextFrom, to: nextTo };
   }
@@ -11387,11 +11397,6 @@ window.addEventListener('resize', () => {
     } catch(_){}
     return min;
   }
-  function chartSymmetricMargin(range, lastIdx){
-    const left = Math.max(0, -range.from);
-    const right = Math.max(0, range.to - lastIdx);
-    return Math.max(CHART_ZOOM_SIDE_PAD * 0.35, left, right);
-  }
   function chartZoomOutStep(anchorRatio, pinchAnchored){
     if(!chart || !candles.length) return false;
     const lastIdx = Math.max(0, candles.length - 1);
@@ -11403,8 +11408,9 @@ window.addEventListener('resize', () => {
     let spacingBefore = 6;
     try { spacingBefore = ts.options().barSpacing || spacingBefore; } catch(_){}
     const span0 = Math.max(2, range.to - range.from);
+    const spanCap = chartSpreadSpanMax(lastIdx);
     const pad = CHART_ZOOM_SIDE_PAD;
-    const dataSpan = lastIdx + 1 + pad * 2;
+    const dataSpan = Math.min(spanCap, lastIdx + 1 + pad * 2);
     const visFirst = Math.max(0, Math.ceil(range.from));
     const historyExhausted = chartHistoryExhaustedKey === loadedKey;
     const rightTo = lastIdx + pad;
@@ -11412,64 +11418,37 @@ window.addEventListener('resize', () => {
     let to = range.to;
 
     if(visFirst > 0){
-      let targetSpan = Math.min(dataSpan, span0 * CHART_ZOOM_OUT_POW);
-      targetSpan = Math.max(targetSpan, span0 + 1.5, dataSpan * 0.45);
-      to = rightTo;
+      let targetSpan = Math.min(dataSpan, spanCap, span0 * CHART_ZOOM_OUT_POW);
+      targetSpan = Math.max(targetSpan, span0 + 1.2, Math.min(dataSpan, spanCap) * 0.48);
+      to = Math.min(rightTo, lastIdx + CHART_ZOOM_OUTER_PAD_MAX);
       from = to - targetSpan;
       if(pinchAnchored && Number.isFinite(anchorRatio)){
         const r = Math.max(0.15, Math.min(1, anchorRatio));
         const grow = Math.max(0, targetSpan - span0);
         from = range.from - grow * (1 - r * 0.15);
-        to = range.to + grow * r * 0.12;
+        to = range.to + grow * r * 0.1;
         if(to > rightTo + 0.5){
           from -= to - rightTo;
           to = rightTo;
         }
       }
       from = Math.min(from, visFirst - 0.85);
-      if(from < -pad) from = -pad;
+      if(from < -CHART_ZOOM_OUTER_PAD_MAX) from = -CHART_ZOOM_OUTER_PAD_MAX;
     } else {
-      let marginBars = chartSymmetricMargin(range, lastIdx) * CHART_ZOOM_OUT_POW;
-      if(!historyExhausted) marginBars = Math.min(marginBars, pad + 28);
-      const marginMax = chartZoomMarginBarsMax(lastIdx);
-      marginBars = Math.min(marginBars, marginMax);
-      from = -marginBars;
-      to = lastIdx + marginBars;
+      let targetSpan = Math.min(spanCap, span0 * CHART_ZOOM_OUT_POW);
+      targetSpan = Math.max(targetSpan, span0 + 0.8, lastIdx + 1 + pad);
+      const margin = Math.max(pad * 0.45, (targetSpan - (lastIdx + 1)) / 2);
+      from = -margin;
+      to = lastIdx + margin;
+      if(!historyExhausted && Math.ceil(from) <= CHART_HIST_LOAD_EDGE) void maybeLoadOlderChartHistory();
     }
 
     let next = clampChartVisibleRange(from, to);
     if(!next) return false;
     let span = next.to - next.from;
     let newSpacing = chartW / Math.max(4, span);
-    if(newSpacing < CHART_BAR_SPACING_MIN){
-      const marginMax = chartZoomMarginBarsMax(lastIdx);
-      let marginBars = chartSymmetricMargin(range, lastIdx) * CHART_ZOOM_OUT_POW;
-      if(historyExhausted) marginBars = Math.min(marginMax, marginBars);
-      else marginBars = Math.min(marginBars, pad + 28);
-      marginBars = Math.min(marginBars, marginMax);
-      const useSpan = lastIdx + 1 + marginBars * 2;
-      if(visFirst > 0){
-        from = rightTo - useSpan;
-        from = Math.min(from, visFirst - 0.85);
-        if(from < -pad) from = -pad;
-        next = clampChartVisibleRange(from, rightTo);
-      } else {
-        next = clampChartVisibleRange(-marginBars, lastIdx + marginBars);
-      }
-      if(!next) return false;
-      span = next.to - next.from;
-      newSpacing = chartW / Math.max(4, span);
-      newSpacing = Math.max(CHART_BAR_SPACING_MIN, Math.min(newSpacing, spacingBefore * 0.92));
-    }
-    const spanChanged = Math.abs(span - span0) > 0.04;
-    const spacingChanged = Math.abs(newSpacing - spacingBefore) > 0.0004;
-    if(!spanChanged && !spacingChanged && visFirst <= 0){
-      let marginBars = Math.min(chartZoomMarginBarsMax(lastIdx), chartSymmetricMargin(range, lastIdx) * CHART_ZOOM_OUT_POW * 1.08);
-      next = clampChartVisibleRange(-marginBars, lastIdx + marginBars);
-      if(!next) return false;
-      span = next.to - next.from;
-      newSpacing = Math.max(CHART_BAR_SPACING_MIN, chartW / Math.max(4, span));
-    }
+    newSpacing = Math.max(CHART_BAR_SPACING_MIN, Math.min(newSpacing, spacingBefore * 0.985));
+    if(newSpacing >= spacingBefore * 0.995 && span <= span0 + 0.05 && visFirst <= 0 && historyExhausted) return false;
     try {
       chart.applyOptions({ timeScale: { barSpacing: newSpacing, minBarSpacing: CHART_BAR_SPACING_MIN } });
       ts.setVisibleLogicalRange(next);
@@ -13222,14 +13201,17 @@ window.addEventListener('resize', () => {
       const chartW = chartTimeScaleWidthPx();
       const x0 = (0 - range.from) * (spacing || 0);
       const x1 = (lastIdx - range.from) * (spacing || 0);
+      const spreadPx = Math.max(0, x1 - x0);
       return {
         chartW,
         barSpacing: spacing,
         range,
         xBar0: x0,
         xBarLast: x1,
-        spreadPx: x1 - x0,
-        spreadRatio: chartW > 0 ? (x1 - x0) / chartW : null,
+        spreadPx,
+        spreadRatio: chartW > 0 ? spreadPx / chartW : null,
+        dataFillRatio: chartW > 0 ? spreadPx / chartW : null,
+        spanCap: chartSpreadSpanMax(lastIdx),
         logicalSpan: range.to - range.from,
       };
     },
