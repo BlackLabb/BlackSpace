@@ -8618,7 +8618,11 @@ window.addEventListener('resize', () => {
       resetChartTimeframeToDaily();
     }
     if(changed){
-      closeChartAiPanel();
+      if(chartAiOpen){
+        updateChartAiMeta();
+        renderChartAiPanelLoading();
+        applyChartAiOpenUi();
+      }
       loadedKey = '';
       loadToken += 1;
       chartAwaitingFit = true;
@@ -11568,6 +11572,7 @@ window.addEventListener('resize', () => {
         hideOverlay();
         showOverlay(t('mkt-empty'));
         setLive('error');
+        if(chartAiOpen) renderChartAiPanelError();
         return;
       }
       ensureChart();
@@ -11588,10 +11593,12 @@ window.addEventListener('resize', () => {
       renderQuote(candles[candles.length - 1], false);
       setLive('connecting');
       connectWs();
+      if(chartAiOpen) void fetchChartAiAnalysis();
     } catch(err){
       if(token !== loadToken || paused) return;
       showOverlay(t('mkt-error') + (err && err.message ? ' · ' + err.message : ''));
       setLive('error');
+      if(chartAiOpen) renderChartAiPanelError();
     }
   }
   function ensureUi(){
