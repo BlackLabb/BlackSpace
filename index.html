@@ -7378,6 +7378,7 @@ window.addEventListener('resize', () => {
   let coinbaseSearchLoad = null;
   let hlAllMids = null;
   let hlMidsAt = 0;
+  let chartQuoteSnap = {};
   let hlPollTimer = null;
   let venuePollTimer = null;
   const DEFAULT_WATCHLIST = ['US500-USDT-SWAP','US100-USDT-SWAP','SPY-USDT-SWAP','QQQ-USDT-SWAP','AAPL-USDT-SWAP','BTC-USDT'];
@@ -8436,7 +8437,19 @@ window.addEventListener('resize', () => {
     if(!Number.isFinite(n)) return '—';
     return n.toLocaleString('en-US', { minimumFractionDigits:digits, maximumFractionDigits:digits });
   }
-  function quoteOf(id){ return quotes[id] || null; }
+  function syncChartQuoteSnap(marketKey, bars){
+    if(!marketKey || !Array.isArray(bars) || !bars.length) return;
+    const last = bars[bars.length - 1];
+    const prev = bars.length > 1 ? bars[bars.length - 2] : null;
+    const open24h = prev ? prev.close : last.open;
+    chartQuoteSnap[marketKey] = {
+      last: last.close,
+      open24h,
+      lastText: String(last.close),
+      openText: String(open24h)
+    };
+  }
+  function quoteOf(id){ return quotes[id] || chartQuoteSnap[id] || null; }
   function changeOf(last, base){
     if(!Number.isFinite(last) || !Number.isFinite(base) || base === 0) return null;
     return { diff:last - base, pct:(last - base) / base * 100 };
@@ -9479,14 +9492,37 @@ window.addEventListener('resize', () => {
     renderHeader();
     renderMenu();
   }
+  function hlMidPrice(mids, instrument){
+    if(!mids || !instrument) return null;
+    if(mids[instrument] != null) return mids[instrument];
+    if(instrument.startsWith('xyz:')){
+      const short = instrument.slice(4);
+      if(mids[short] != null) return mids[short];
+    }
+    return null;
+  }
   async function ensureHlMids(){
     const now = Date.now();
     if(hlAllMids && now - hlMidsAt < 12000) return hlAllMids;
-    const res = await fetch(HL_INFO_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body:'{"type":"allMids"}', cache:'no-store' });
-    const json = await res.json();
-    hlAllMids = json && typeof json === 'object' ? json : {};
+    async function fetchHlMidMap(body){
+      try {
+        const res = await fetch(HL_INFO_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), cache:'no-store' });
+        const json = await res.json();
+        return json && typeof json === 'object' ? json : {};
+      } catch(_){ return {}; }
+    }
+    const [main, xyz] = await Promise.all([
+      fetchHlMidMap({ type:'allMids' }),
+      fetchHlMidMap({ type:'allMids', dex:'xyz' })
+    ]);
+    hlAllMids = Object.assign({}, main, xyz);
     hlMidsAt = now;
     return hlAllMids;
+  }
+  function refreshWatchlistIfQuoted(marketKey){
+    if(!marketKey || watchlistIds.indexOf(marketKey) < 0) return;
+    if(!quoteOf(marketKey)) return;
+    renderLists();
   }
   async function refreshQuotes(){
     await Promise.all(listedSymbols().map(async sym => {
@@ -9495,7 +9531,7 @@ window.addEventListener('resize', () => {
       try {
         if(parsed.venue === VENUE_HL){
           const mids = await ensureHlMids();
-          const lastText = mids[parsed.instrument];
+          const lastText = hlMidPrice(mids, parsed.instrument);
           if(lastText == null) return;
           const last = Number(lastText);
           if(!Number.isFinite(last)) return;
@@ -11508,6 +11544,8 @@ window.addEventListener('resize', () => {
       const points = rsiData(14);
       if(points.length) rsiSeries.update(points[points.length - 1]);
     }
+    syncChartQuoteSnap(symbolId, candles);
+    refreshWatchlistIfQuoted(symbolId);
     if(!hovering) renderQuote(candles[candles.length - 1], false);
     redrawDrawings();
   }
@@ -11714,6 +11752,8 @@ window.addEventListener('resize', () => {
       ensureChart();
       resizeChart();
       paint();
+      syncChartQuoteSnap(spec.id, candles);
+      refreshWatchlistIfQuoted(spec.id);
       requestAnimationFrame(() => {
         if(token !== loadToken || !candles.length) return;
         fitChartTimeScale(true);
