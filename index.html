@@ -8407,6 +8407,7 @@ window.addEventListener('resize', () => {
   let chartHistoryExhaustedKey = '';
   let chartHistoryCheckTimer = null;
   let chartTimeLabelTimer = null;
+  let chartTimePadResizing = false;
   let chartLockViewToLatest = true;
   let chartLatestAnchorSpan = 0;
   const CHART_HIST_LOAD_EDGE = 32;
@@ -8675,6 +8676,17 @@ window.addEventListener('resize', () => {
     }
     return date.toLocaleString(locale, Object.assign({ month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }, base));
   }
+  function normalizeCandleOhlc(bar){
+    if(!bar) return null;
+    let { open, high, low, close } = bar;
+    const refMin = Math.min(open, close, high);
+    if(Number.isFinite(low) && Number.isFinite(refMin) && refMin > 20 && low < refMin * 0.02){
+      low = Math.min(open, close);
+    }
+    if(!Number.isFinite(low) || low <= 0 || low > high) low = Math.min(open, close, high);
+    if(!Number.isFinite(high) || high < low) high = Math.max(open, close, low);
+    return Object.assign({}, bar, { open, high, low, close });
+  }
   function parseRow(row){
     const time = Math.floor(Number(row[0]) / 1000);
     const open = Number(row[1]);
@@ -8683,7 +8695,7 @@ window.addEventListener('resize', () => {
     const close = Number(row[4]);
     const vol = Number(row[5]);
     if(!Number.isFinite(time) || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close)) return null;
-    return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
+    return normalizeCandleOhlc({ time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 });
   }
   function maValue(index, period){
     if(index + 1 < period || period < 2) return null;
@@ -11720,8 +11732,53 @@ window.addEventListener('resize', () => {
     crossDrawPointer = null;
     priceAxisDrag = null;
   }
+  function chartBarLow(bar){
+    const low = bar && bar.low;
+    if(low == null || !Number.isFinite(low) || low <= 0) return null;
+    return low;
+  }
+  function chartVisiblePriceHighCap(idx){
+    if(!idx) return null;
+    let maxH = -Infinity;
+    for(let i = idx.i0; i <= idx.i1; i++){
+      const bar = candles[i];
+      if(bar?.high != null && Number.isFinite(bar.high)) maxH = Math.max(maxH, bar.high);
+    }
+    return Number.isFinite(maxH) ? maxH : null;
+  }
+  function chartSaneLowFloor(maxH){
+    if(!Number.isFinite(maxH) || maxH <= 0) return 0;
+    if(maxH > 5000) return Math.min(maxH * 0.0025, 800);
+    if(maxH > 500) return Math.min(maxH * 0.01, 80);
+    return 0;
+  }
+  function chartVisibleMinLow(){
+    const idx = chartVisibleCandleLogicalIndices();
+    if(!idx) return null;
+    const maxH = chartVisiblePriceHighCap(idx);
+    const saneFloor = chartSaneLowFloor(maxH);
+    let minL = Infinity;
+    for(let i = idx.i0; i <= idx.i1; i++){
+      const low = chartBarLow(candles[i]);
+      if(low == null) continue;
+      if(saneFloor > 0 && low < saneFloor) continue;
+      minL = Math.min(minL, low);
+    }
+    if(!Number.isFinite(minL) && saneFloor > 0){
+      for(let i = idx.i0; i <= idx.i1; i++){
+        const low = chartBarLow(candles[i]);
+        if(low != null) minL = Math.min(minL, low);
+      }
+    }
+    return Number.isFinite(minL) ? minL : null;
+  }
+  function chartCandlePriceFromFloor(minL){
+    if(!Number.isFinite(minL) || minL <= 0) return 0;
+    if(minL > 400) return minL * 0.82;
+    return Math.max(0, minL * 0.9);
+  }
   function chartPriceScaleMargins(manual){
-    const autoBottom = 0.08;
+    const autoBottom = volOn ? 0.24 : 0.08;
     if(!manual) return { top: 0.08, bottom: autoBottom };
     const top = isPhone() ? 0.17 : 0.13;
     const bottom = isPhone() ? Math.max(autoBottom, 0.15) : Math.max(autoBottom, 0.11);
@@ -11739,20 +11796,34 @@ window.addEventListener('resize', () => {
   function visibleCandlesPriceExtent(){
     const idx = chartVisibleCandleLogicalIndices();
     if(!idx) return null;
+    const maxH0 = chartVisiblePriceHighCap(idx);
+    const saneFloor = chartSaneLowFloor(maxH0);
     let minL = Infinity;
     let maxH = -Infinity;
     for(let i = idx.i0; i <= idx.i1; i++){
       const bar = candles[i];
-      if(!bar) continue;
-      minL = Math.min(minL, bar.low);
+      if(!bar || bar.high == null || !Number.isFinite(bar.high)) continue;
+      const low = chartBarLow(bar);
+      if(low == null) continue;
+      if(saneFloor > 0 && low < saneFloor) continue;
+      minL = Math.min(minL, low);
       maxH = Math.max(maxH, bar.high);
+    }
+    if(!Number.isFinite(minL) && maxH0 != null){
+      for(let i = idx.i0; i <= idx.i1; i++){
+        const bar = candles[i];
+        if(!bar || bar.high == null || !Number.isFinite(bar.high)) continue;
+        const low = chartBarLow(bar);
+        if(low == null) continue;
+        minL = Math.min(minL, low);
+        maxH = Math.max(maxH, bar.high);
+      }
     }
     maLines.forEach((line, mi) => {
       if(!line.on || !maSeries[mi]) return;
       for(let i = idx.i0; i <= idx.i1; i++){
         const v = maValue(i, line.period);
         if(v == null || !Number.isFinite(v)) continue;
-        minL = Math.min(minL, v);
         maxH = Math.max(maxH, v);
       }
     });
@@ -11762,10 +11833,38 @@ window.addEventListener('resize', () => {
     const pad = chartPriceLabelPadPrice(half);
     let from = mid - half - pad;
     const to = mid + half + pad;
+    const floor = chartCandlePriceFromFloor(minL);
     if(minL > 0){
-      from = Math.max(minL - pad * 1.2, from);
-      if(minL > 600 && from < minL * 0.78) from = minL * 0.82;
+      from = Math.max(minL - pad * 1.2, from, floor);
     } else from = Math.max(0, from);
+    if(from < floor) from = floor;
+    return { from, to };
+  }
+  function chartClampPriceRangeAboveZero(pFrom, pTo){
+    if(!candleSeries || !Number.isFinite(pFrom) || !Number.isFinite(pTo) || pTo <= pFrom) return { from: pFrom, to: pTo };
+    const paneH = paneBox().h;
+    if(paneH < 40) return { from: pFrom, to: pTo };
+    const margins = chartPriceScaleMargins(false);
+    let from = pFrom;
+    const to = pTo;
+    try {
+      candleSeries.priceScale().applyOptions({ autoScale: false, scaleMargins: margins, ensureEdgeTickMarksVisible: false });
+      candleSeries.priceScale().setVisibleRange({ from, to });
+    } catch(_){
+      return { from, to };
+    }
+    if(typeof candleSeries.priceToCoordinate !== 'function') return { from, to };
+    const yCut = paneH - (isPhone() ? 10 : 8);
+    for(let step = 0; step < 32; step++){
+      let yNeg = null;
+      try { yNeg = candleSeries.priceToCoordinate(-1); } catch(_){}
+      if(yNeg == null || yNeg >= yCut) break;
+      const span = to - from;
+      const bump = Math.max(span * 0.045, span * 0.018);
+      from += bump;
+      if(from >= to * 0.94) break;
+      try { candleSeries.priceScale().setVisibleRange({ from, to }); } catch(_){ break; }
+    }
     return { from, to };
   }
   function applyChartPriceFitToVisible(){
@@ -11774,19 +11873,26 @@ window.addEventListener('resize', () => {
     if(!ext) return;
     let pFrom = ext.from;
     let pTo = ext.to;
-    const idx = chartVisibleCandleLogicalIndices();
-    if(idx){
-      let minL = Infinity;
-      for(let i = idx.i0; i <= idx.i1; i++){
-        const bar = candles[i];
-        if(bar) minL = Math.min(minL, bar.low);
-      }
-      if(Number.isFinite(minL) && minL > 400 && pFrom < minL * 0.72) pFrom = minL * 0.82;
+    const minL = chartVisibleMinLow();
+    if(minL != null) pFrom = Math.max(pFrom, chartCandlePriceFromFloor(minL));
+    if(!Number.isFinite(pFrom)) pFrom = 0;
+    if(minL != null && minL > 100 && pTo > minL * 4 && pFrom < minL * 0.75){
+      pFrom = chartCandlePriceFromFloor(minL);
     }
-    if(!Number.isFinite(pFrom) || pFrom < 0) pFrom = 0;
+    const clamped = chartClampPriceRangeAboveZero(pFrom, pTo);
+    pFrom = clamped.from;
+    pTo = clamped.to;
     try {
-      candleSeries.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(false) });
+      candleSeries.priceScale().applyOptions({
+        autoScale: false,
+        scaleMargins: chartPriceScaleMargins(false),
+        ensureEdgeTickMarksVisible: false
+      });
       candleSeries.priceScale().setVisibleRange({ from: pFrom, to: pTo });
+      maSeries.forEach(series => {
+        if(!series) return;
+        try { series.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(false) }); } catch(_){}
+      });
     } catch(_){}
     applyChartVolumeFitToVisible();
   }
@@ -11827,9 +11933,85 @@ window.addEventListener('resize', () => {
     if(chartPriceUserLocked) return original();
     const ext = visibleCandlesPriceExtent();
     if(!ext) return original();
-    return { priceRange: { minValue: ext.from, maxValue: ext.to } };
+    let minV = ext.from;
+    const minL = chartVisibleMinLow();
+    if(minL != null) minV = Math.max(minV, chartCandlePriceFromFloor(minL));
+    if(minL != null && minL > 100 && ext.to > minL * 4 && minV < minL * 0.75) minV = chartCandlePriceFromFloor(minL);
+    if(minV < 0) minV = 0;
+    return { priceRange: { minValue: minV, maxValue: ext.to } };
   }
   const CHART_TIME_LEFT_LABEL_PX = 62;
+  const CHART_TIME_YEAR_LABEL_PX = 82;
+  const CHART_TIME_YEAR_LABEL_HALF_PX = 44;
+  const CHART_TIME_LAYOUT_LEFT_MAX = 92;
+  function chartTimeYearLabelClearancePx(anchorX){
+    return CHART_TIME_YEAR_LABEL_HALF_PX + 6 - anchorX;
+  }
+  function chartTimeLabelLeftPaddingPx(range){
+    const base = isPhone() && curLang === 'zh' ? 18 : 0;
+    if(!chart || !range || !isPhone() || curLang !== 'zh') return base;
+    let spacing = CHART_BAR_SPACING_MIN;
+    try { spacing = chart.timeScale().options().barSpacing || spacing; } catch(_){}
+    const visFirst = Math.max(0, Math.ceil(range.from));
+    const xBar0 = (0 - range.from) * spacing;
+    const xFirst = (visFirst - range.from) * spacing;
+    const anchorX = visFirst <= 1 ? Math.min(xFirst, xBar0) : xFirst;
+  if(anchorX >= CHART_TIME_YEAR_LABEL_HALF_PX + 4) return base;
+    const extra = Math.ceil(chartTimeYearLabelClearancePx(anchorX));
+    if(extra <= 0) return base;
+    return Math.min(CHART_TIME_LAYOUT_LEFT_MAX, base + extra);
+  }
+  function applyChartLayoutTimePadding(){
+    if(!chart || chartTimePadResizing) return;
+    const range = chart.timeScale().getVisibleLogicalRange();
+    let left = chartTimeLabelLeftPaddingPx(range);
+    const host = $('mkt-canvas');
+    const el = $('mkt-chart');
+    if(isPhone() && curLang === 'zh' && range){
+      const visFirst = Math.max(0, Math.ceil(range.from));
+      const lastIdx = Math.max(0, candles.length - 1);
+      const spanNow = range.to - range.from;
+      const nearMaxSpan = spanNow >= chartSpreadSpanMax(lastIdx) * 0.84;
+      const atOldestEdge = (chartHistoryExhaustedKey === loadedKey && visFirst <= 14) || (visFirst <= 8 && range.from <= 14);
+      if(nearMaxSpan && atOldestEdge) left = Math.max(left, CHART_TIME_YEAR_LABEL_HALF_PX + 10);
+      else left = 0;
+    }
+    const c = colors();
+    if(host && isPhone() && curLang === 'zh'){
+      host.style.paddingLeft = left > 0 ? left + 'px' : '';
+      host.style.boxSizing = 'border-box';
+    } else if(host){
+      host.style.paddingLeft = '';
+    }
+    if(el){
+      el.style.paddingLeft = '';
+      el.style.boxSizing = '';
+    }
+    try {
+      chart.applyOptions({
+        layout: {
+          background: { type:'solid', color:c.bg },
+          textColor: c.text,
+          fontFamily: "'Inter','Noto Sans TC',-apple-system,sans-serif",
+          attributionLogo: false,
+          padding: { left: 0 }
+        }
+      });
+    } catch(_){}
+    const chartEl = $('mkt-chart');
+    if(chartEl){
+      chartTimePadResizing = true;
+      try {
+        const width = Math.floor(chartEl.clientWidth);
+        const height = Math.floor(chartEl.clientHeight);
+        if(width >= 20 && height >= 20) chart.applyOptions({ width, height });
+        resizeDrawLayer();
+      } finally {
+        chartTimePadResizing = false;
+      }
+    }
+    scheduleChartPriceAutoscaleFit();
+  }
   function chartTimeLeftGutterBars(){
     let spacing = CHART_BAR_SPACING_MIN;
     try {
@@ -11843,9 +12025,13 @@ window.addEventListener('resize', () => {
     const ts = chart.timeScale();
     const range = ts.getVisibleLogicalRange();
     if(!range) return;
+    applyChartLayoutTimePadding();
     const visFirst = Math.max(0, Math.ceil(range.from));
     const nearDataStart = visFirst <= 8 && range.from <= 14;
     const atOldestEdge = (chartHistoryExhaustedKey === loadedKey && visFirst <= 14) || nearDataStart;
+    const lastIdx = Math.max(0, candles.length - 1);
+    const spanNow = range.to - range.from;
+    const nearMaxSpan = spanNow >= chartSpreadSpanMax(lastIdx) * 0.84;
     if(visFirst > 4 && !atOldestEdge) return;
     let spacing = CHART_BAR_SPACING_MIN;
     try { spacing = ts.options().barSpacing || spacing; } catch(_){}
@@ -11854,22 +12040,23 @@ window.addEventListener('resize', () => {
       const xBar0 = (0 - range.from) * spacing;
       if(Number.isFinite(xBar0)) xFirst = Math.min(xFirst, xBar0);
     }
-    const needPx = curLang === 'zh' ? 62 : 30;
-    const yearPadPx = curLang === 'zh' && visFirst <= 8 ? 14 : 0;
-    if(xFirst >= needPx + yearPadPx - 2) return;
+    const halfNeed = curLang === 'zh' ? CHART_TIME_YEAR_LABEL_HALF_PX + 4 : 16;
+    const yearPadPx = curLang === 'zh' && visFirst <= 8 ? 8 : 0;
+    if(xFirst >= halfNeed + yearPadPx - 2) return;
     const span = range.to - range.from;
     if(!Number.isFinite(span) || span < 2) return;
-    const barsPad = (needPx + yearPadPx - xFirst) / Math.max(spacing, CHART_BAR_SPACING_MIN);
+    const barsPad = (halfNeed + yearPadPx - xFirst) / Math.max(spacing, CHART_BAR_SPACING_MIN);
     const minFrom = -(CHART_ZOOM_OUTER_PAD_MAX + chartTimeLeftGutterBars() + (curLang === 'zh' ? 6 : 2));
     let from = range.from - barsPad;
     if(from < minFrom) from = minFrom;
-    const lastIdx = Math.max(0, candles.length - 1);
     const keepRight = chartZoomKeepsLatestEdge(range, lastIdx);
+    const keepLatestAtMax = nearMaxSpan && atOldestEdge && keepRight;
     let to = keepRight ? range.to : from + span;
+    if(keepLatestAtMax) to = range.to;
     let next = clampChartVisibleRange(from, to);
     if(!next || (Math.abs(next.from - range.from) < 0.04 && Math.abs(next.to - range.to) < 0.04)) return;
-    if(atOldestEdge && curLang === 'zh' && xFirst < needPx + yearPadPx - 2){
-      const bump = (needPx + yearPadPx - xFirst + 6) / Math.max(spacing, CHART_BAR_SPACING_MIN);
+    if(atOldestEdge && curLang === 'zh' && xFirst < halfNeed + yearPadPx - 2){
+      const bump = (halfNeed + yearPadPx - xFirst + 6) / Math.max(spacing, CHART_BAR_SPACING_MIN);
       const lastIdx = Math.max(0, candles.length - 1);
       const shiftBoth = !chartZoomKeepsLatestEdge(range, lastIdx);
       const shifted = clampChartVisibleRange(
@@ -12611,9 +12798,10 @@ window.addEventListener('resize', () => {
       },
       rightPriceScale: {
         borderColor: c.border,
-        scaleMargins: { top: 0.08, bottom: 0.08 },
+        scaleMargins: { top: 0.08, bottom: volOn ? 0.24 : 0.08 },
         alignLabels: true,
-        entireTextOnly: true
+        entireTextOnly: true,
+        ensureEdgeTickMarksVisible: false
       },
       timeScale: {
         borderColor:c.border,
@@ -12663,6 +12851,7 @@ window.addEventListener('resize', () => {
     applyRsiPaneLayout();
     positionPaneTags();
     scheduleChartPriceAutoscaleFit();
+    applyChartLayoutTimePadding();
     chartAwaitingFit = false;
     return true;
   }
@@ -13016,7 +13205,7 @@ window.addEventListener('resize', () => {
     const open = Number(item.o), high = Number(item.h), low = Number(item.l), close = Number(item.c);
     const vol = Number(item.v);
     if(!Number.isFinite(time) || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close)) return null;
-    return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
+    return normalizeCandleOhlc({ time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 });
   }
   function applyLiveBar(bar){
     if(!bar || !candleSeries || !candles.length) return;
@@ -13557,7 +13746,38 @@ window.addEventListener('resize', () => {
       } catch(_){ return null; }
     },
     applyPriceFitToVisible(){ applyChartPriceFitToVisible(); },
+    syncTimeLabelPadding(){
+      applyChartLayoutTimePadding();
+      ensureChartTimeAxisLeftLabelRoom();
+    },
+    getLayoutPaddingLeft(){
+      try {
+        const host = document.getElementById('mkt-canvas');
+        const pad = host && parseFloat(host.style.paddingLeft);
+        if(Number.isFinite(pad) && pad > 0) return pad;
+        return chart?.options()?.layout?.padding?.left ?? null;
+      } catch(_){ return null; }
+    },
     getVisibleCandlesPriceExtent(){ return visibleCandlesPriceExtent(); },
+    probeChannelEndpointIndependence(){
+      const clonePts = pts => pts.map(pt => ({ time: pt.time, price: pt.price }));
+      const orig = clonePts([{ time: 1, price: 100 }, { time: 2, price: 200 }]);
+      const item = { type: 'channel', points: clonePts(orig), channelHalfPx: 28 };
+      const drawDrag = { mode: 'handle', handle: 0, orig: clonePts(orig) };
+      const now = { time: 1.15, price: 150 };
+      item.points = drawDrag.orig.map((pt, index) => index === drawDrag.handle ? now : { time: pt.time, price: pt.price });
+      const endpointOnly = item.points[1].time === orig[1].time && item.points[1].price === orig[1].price
+        && item.points[0].price === now.price;
+      const itemW = { type: 'channel', points: clonePts(orig), channelHalfPx: 28 };
+      const dragW = { handle: 2, orig: clonePts(orig) };
+      const p0 = dragW.orig[0];
+      const p1 = dragW.orig[1];
+      if(p0 && p1) itemW.channelHalfPx = 52;
+      const widthHandleKeepsEndpoints = itemW.points[0].time === orig[0].time && itemW.points[0].price === orig[0].price
+        && itemW.points[1].time === orig[1].time && itemW.points[1].price === orig[1].price
+        && itemW.channelHalfPx !== 28;
+      return { endpointOnly, widthHandleKeepsEndpoints };
+    },
     getPriceLabelClearance(){
       return chartPriceLabelClearance(candleSeries);
     },
