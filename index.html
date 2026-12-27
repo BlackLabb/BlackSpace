@@ -8393,6 +8393,9 @@ window.addEventListener('resize', () => {
   let chartHistoryExhaustedKey = '';
   let chartHistoryCheckTimer = null;
   const CHART_HIST_LOAD_EDGE = 32;
+  const CHART_HIST_FETCH_MAX_FROM = 220;
+  const CHART_BAR_SPACING_MIN = 0.01;
+  const CHART_ZOOM_OUT_POW = 1.1;
   let loadToken = 0;
   let chartAwaitingFit = false;
   const DEFAULT_RSI_PANE_LAYOUT = { main: 3, rsi: 1 };
@@ -11197,7 +11200,7 @@ window.addEventListener('resize', () => {
   function clampVisibleLogicalRange(from, to){
     if(!candles.length) return null;
     const lastIdx = Math.max(0, candles.length - 1);
-    const maxTo = lastIdx + 96;
+    const maxTo = lastIdx + 8000;
     const minFrom = -(lastIdx + 8000);
     let f = Number(from);
     let t = Number(to);
@@ -11233,6 +11236,15 @@ window.addEventListener('resize', () => {
       } catch(__){}
     }
   }
+  function chartTimeScaleWidthPx(){
+    if(!chart) return 0;
+    try {
+      const w = chart.timeScale().width();
+      if(Number.isFinite(w) && w > 0) return w;
+    } catch(_){}
+    const el = $('mkt-chart');
+    return el && el.clientWidth > 0 ? el.clientWidth : 0;
+  }
   function chartTimeZoomLocalX(clientX){
     const chartEl = $('mkt-chart');
     const layerRect = drawCanvas && drawCanvas.clientWidth > 0 ? drawCanvas.getBoundingClientRect() : null;
@@ -11247,7 +11259,7 @@ window.addEventListener('resize', () => {
   }
   function clampChartVisibleRange(from, to){
     const lastIdx = Math.max(0, candles.length - 1);
-    const maxTo = lastIdx + 96;
+    const maxTo = lastIdx + 8000;
     const minFrom = -(lastIdx + 8000);
     let nextFrom = Number(from);
     let nextTo = Number(to);
@@ -11303,7 +11315,9 @@ window.addEventListener('resize', () => {
     const key = loadedKey;
     if(!key || chartHistoryExhaustedKey === key) return;
     const range = chart.timeScale().getVisibleLogicalRange();
-    if(!range || range.from >= CHART_HIST_LOAD_EDGE) return;
+    if(!range) return;
+    const visFrom = Math.floor(range.from);
+    if(visFrom >= CHART_HIST_FETCH_MAX_FROM && visFrom > 0) return;
     chartHistoryLoading = true;
     const prevRange = { from: range.from, to: range.to };
     try {
@@ -11359,12 +11373,94 @@ window.addEventListener('resize', () => {
     return true;
   }
   function chartMinBarSpacing(){
-    let min = 0.25;
+    let min = CHART_BAR_SPACING_MIN;
     try {
       const opt = chart.timeScale().options().minBarSpacing;
       if(Number.isFinite(opt) && opt > 0) min = opt;
     } catch(_){}
     return min;
+  }
+  function chartZoomOutStep(anchorRatio, pinchAnchored){
+    if(!chart || !candles.length) return false;
+    const lastIdx = Math.max(0, candles.length - 1);
+    const chartW = chartTimeScaleWidthPx();
+    if(chartW < 16) return false;
+    const ts = chart.timeScale();
+    const range = ts.getVisibleLogicalRange();
+    if(!range) return false;
+    const span0 = Math.max(2, range.to - range.from);
+    let spacing = 6;
+    try { spacing = ts.options().barSpacing || spacing; } catch(_){}
+    const ratio = pinchAnchored && Number.isFinite(anchorRatio)
+      ? Math.max(0.08, Math.min(1, anchorRatio))
+      : 1;
+    const rightPad = isPhone() ? 10 : 8;
+    const visStart = Math.floor(range.from);
+    const exhausted = chartHistoryExhaustedKey === loadedKey;
+    const rightEdge = lastIdx + rightPad;
+    let targetSpan;
+    let from;
+    let to;
+
+    if(!exhausted || visStart > 0){
+      targetSpan = Math.max(span0 * CHART_ZOOM_OUT_POW, lastIdx + rightPad * 2.5);
+      if(visStart > 0) targetSpan = Math.max(targetSpan, (rightEdge + rightPad) / Math.max(0.15, ratio));
+      let newSpacing = chartW / targetSpan;
+      newSpacing = Math.min(spacing * 0.9, newSpacing);
+      newSpacing = Math.max(CHART_BAR_SPACING_MIN, newSpacing);
+      targetSpan = chartW / newSpacing;
+      if(pinchAnchored){
+        const anchor = lastIdx * ratio + range.from * (1 - ratio);
+        from = anchor - targetSpan * ratio;
+        to = from + targetSpan;
+        if(to > rightEdge + rightPad){ from -= to - rightEdge; to = rightEdge; }
+      } else {
+        to = rightEdge;
+        from = to - targetSpan;
+      }
+    } else {
+      let margin = Math.max(8, (span0 - (lastIdx + 1)) * 0.08);
+      margin *= CHART_ZOOM_OUT_POW;
+      to = lastIdx + margin + rightPad;
+      from = to - Math.max(span0 * CHART_ZOOM_OUT_POW, lastIdx + 1 + margin * 2);
+      targetSpan = to - from;
+      let newSpacing = chartW / targetSpan;
+      newSpacing = Math.min(spacing * 0.9, newSpacing);
+      newSpacing = Math.max(CHART_BAR_SPACING_MIN, newSpacing);
+      targetSpan = chartW / newSpacing;
+      to = lastIdx + margin + rightPad;
+      from = to - targetSpan;
+    }
+
+    const next = clampChartVisibleRange(from, to);
+    if(!next) return false;
+    let newSpacing = chartW / Math.max(2, next.to - next.from);
+    newSpacing = Math.max(CHART_BAR_SPACING_MIN, Math.min(spacing * 0.9, newSpacing));
+    const beforeFrom = range.from;
+    const beforeTo = range.to;
+    try {
+      chart.applyOptions({ timeScale: { barSpacing: newSpacing, minBarSpacing: CHART_BAR_SPACING_MIN } });
+      ts.setVisibleLogicalRange(next);
+    } catch(_){ return false; }
+    let after = null;
+    try { after = ts.getVisibleLogicalRange(); } catch(_){}
+    const afterSpacing = (() => { try { return ts.options().barSpacing; } catch(_){ return newSpacing; } })();
+    const moved = after && (Math.abs(after.from - beforeFrom) > 0.04 || Math.abs(after.to - beforeTo) > 0.04);
+    const thinned = Math.abs(afterSpacing - spacing) > 0.0015;
+    if(!moved && !thinned){
+      newSpacing = Math.max(CHART_BAR_SPACING_MIN * 0.35, Math.min(spacing, afterSpacing) * 0.82);
+      targetSpan = chartW / newSpacing;
+      const n2 = clampChartVisibleRange(rightEdge - targetSpan, rightEdge);
+      if(n2){
+        try {
+          chart.applyOptions({ timeScale: { barSpacing: newSpacing, minBarSpacing: newSpacing * 0.35 } });
+          ts.setVisibleLogicalRange(n2);
+        } catch(_){ return false; }
+      } else return false;
+    }
+    scheduleRedrawDrawings();
+    scheduleChartHistoryCheck();
+    return true;
   }
   function chartZoomTimeScaleLogical(anchor, range, zoomIn){
     if(!chart || !range) return false;
@@ -11389,34 +11485,9 @@ window.addEventListener('resize', () => {
       scheduleRedrawDrawings();
       return true;
     }
-    let liveRange = range;
-    try { liveRange = chart.timeScale().getVisibleLogicalRange() || range; } catch(_){}
-    const width0 = liveRange.to - liveRange.from;
-    let did = false;
-    if(width0 > 1){
-      const newWidth = Math.max(width0 + 10, width0 * 1.45);
-      if(setChartVisibleRangeFromAnchor(anchor, newWidth, liveRange)) did = true;
-    }
-    try { liveRange = chart.timeScale().getVisibleLogicalRange() || liveRange; } catch(_){}
-    let barSpacingNow = barSpacing;
-    try { barSpacingNow = chart.timeScale().options().barSpacing || barSpacingNow; } catch(_){}
-    if(barSpacingNow > minSpacing + 0.02){
-      const next = Math.max(minSpacing, barSpacingNow * 0.88);
-      let beforeS = barSpacingNow;
-      try { beforeS = chart.timeScale().options().barSpacing || beforeS; } catch(_){}
-      try {
-        chart.applyOptions({ timeScale: { barSpacing: next } });
-        let afterS = next;
-        try { afterS = chart.timeScale().options().barSpacing || afterS; } catch(_){}
-        if(Math.abs(afterS - beforeS) > 0.01) did = true;
-      } catch(_){}
-    }
-    if(did){
-      scheduleRedrawDrawings();
-      scheduleChartHistoryCheck();
-      return true;
-    }
-    return false;
+    const width = range.to - range.from;
+    const ratio = width > 0 ? (anchor - range.from) / width : 1;
+    return chartZoomOutStep(Math.max(0.12, Math.min(1, ratio)), true);
   }
   function chartPinchStyleZoomAt(clientX, zoomIn){
     if(!chart || !candles.length) return;
@@ -11434,9 +11505,12 @@ window.addEventListener('resize', () => {
     }
     const width = range.to - range.from;
     const ratio = width > 0 ? (anchor - range.from) / width : 0.5;
-    const pinch = { dist: 100, range: { from: range.from, to: range.to }, anchor, ratio };
-    const factor = zoomIn ? 1.12 : 0.86;
-    applyChartPinchScale(pinch, factor);
+    if(zoomIn){
+      const pinch = { dist: 100, range: { from: range.from, to: range.to }, anchor, ratio };
+      applyChartPinchScale(pinch, 1.12);
+    } else {
+      chartZoomOutStep(Math.max(0.1, Math.min(1, ratio)), true);
+    }
     scheduleChartHistoryCheck();
   }
   function zoomChartTimeScaleAt(event, zoomIn){
@@ -11463,7 +11537,7 @@ window.addEventListener('resize', () => {
       if(chartApplyBarSpacingZoom(pinch.anchor, pinch.range, true)) { /* spacing */ }
       else chartZoomTimeScaleLogical(pinch.anchor, pinch.range, true);
     } else {
-      if(!chartApplyBarSpacingZoom(pinch.anchor, pinch.range, false)){
+      if(!chartZoomOutStep(Math.max(0.08, Math.min(1, pinch.ratio)), true)){
         const width0 = pinch.range.to - pinch.range.from;
         const newWidth = Math.max(2, width0 / scaleFactor);
         setChartVisibleRangeFromAnchor(pinch.anchor, newWidth, pinch.range, pinch.ratio);
@@ -12226,7 +12300,7 @@ window.addEventListener('resize', () => {
         timeVisible: barId !== '1D' && barId !== '1W',
         secondsVisible:false,
         rightOffset:10,
-        minBarSpacing:0.25,
+        minBarSpacing:CHART_BAR_SPACING_MIN,
         fixLeftEdge:false,
         fixRightEdge:false
       },
