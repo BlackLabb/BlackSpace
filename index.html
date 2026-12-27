@@ -2416,13 +2416,13 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="M8 16V9"></path><path d="M8 9V7"></path><path d="M8 16v2"></path><rect x="6.5" y="9" width="3" height="7" rx=".4"></rect><path d="M13 14V8"></path><path d="M13 8V6"></path><path d="M13 14v3"></path><rect x="11.5" y="8" width="3" height="6" rx=".4"></rect><path d="M18 12V7"></path><path d="M18 7V5"></path><path d="M18 12v4"></path><rect x="16.5" y="7" width="3" height="5" rx=".4"></rect></svg>
       <span class="nav-btn-label" data-i18n="title-charts">圖表</span>
     </button>
-    <button class="nav-btn" data-view="fundflow" data-tip="資金流向">
-      <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 15 3-4 3 2 5-7"></path><path d="m15 6 3 0 0 3"></path></svg>
-      <span class="nav-btn-label" data-i18n="title-fundflow">資金流向</span>
-    </button>
     <button class="nav-btn" data-view="calendar" data-tip="財經日曆">
       <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
       <span class="nav-btn-label" data-i18n="title-calendar">財經日曆</span>
+    </button>
+    <button class="nav-btn" data-view="fundflow" data-tip="資金流向">
+      <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 15 3-4 3 2 5-7"></path><path d="m15 6 3 0 0 3"></path></svg>
+      <span class="nav-btn-label" data-i18n="title-fundflow">資金流向</span>
     </button>
     <button class="nav-btn" data-view="news" data-tip="股票新聞">
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z"></path><path d="M8 8h7"></path><path d="M8 12h8"></path><path d="M8 16h5"></path></svg>
@@ -2439,8 +2439,8 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
       </button>
       <div class="mini-apps-menu" id="mini-apps-menu" role="menu" aria-hidden="true">
         <button class="mini-app-item" type="button" data-mini-view="charts" role="menuitem"><span data-i18n="title-charts">圖表</span></button>
-        <button class="mini-app-item" type="button" data-mini-view="fundflow" role="menuitem"><span data-i18n="title-fundflow">資金流向</span></button>
         <button class="mini-app-item" type="button" data-mini-view="calendar" role="menuitem"><span data-i18n="title-calendar">財經日曆</span></button>
+        <button class="mini-app-item" type="button" data-mini-view="fundflow" role="menuitem"><span data-i18n="title-fundflow">資金流向</span></button>
         <button class="mini-app-item" type="button" data-mini-view="news" role="menuitem"><span data-i18n="title-news">股票新聞</span></button>
         <button class="mini-app-item" type="button" data-mini-view="stockresearch" role="menuitem"><span data-i18n="title-stockresearch">股票研究</span></button>
       </div>
@@ -2739,7 +2739,6 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
               <aside class="mkt-ai-panel" id="mkt-ai-panel" hidden aria-label="AI 分析">
                 <div class="mkt-ai-panel-head">
                   <h3 class="mkt-ai-panel-title" data-mkt-ai="title">AI 分析</h3>
-                  <span class="mkt-ai-panel-pill">GLM 5.3 Flash</span>
                   <button type="button" class="mkt-ai-panel-close" id="mkt-ai-close" aria-label="Close">×</button>
                 </div>
                 <div class="mkt-ai-panel-meta" id="mkt-ai-meta"></div>
@@ -10311,7 +10310,7 @@ window.addEventListener('resize', () => {
       if(preview.preview && preview.points.length && preview.preview === preview.points[preview.points.length - 1]) preview.preview = null;
       drawOne(ctx, preview, true);
     }
-    if(drawPlacementCrosshair && drawTool !== 'cursor' && drawTool !== 'cross'){
+    if(drawPlacementCrosshair){
       ctx.save();
       ctx.strokeStyle = 'rgba(120,123,134,.9)';
       ctx.lineWidth = 1;
@@ -10410,7 +10409,6 @@ window.addEventListener('resize', () => {
   function setDrawTool(id){
     id = coerceDrawTool(id);
     if(id === 'ai'){ toggleChartAiPanel(); return; }
-    if(chartAiOpen) closeChartAiPanel();
     if(id === 'lock'){ drawingsLocked = !drawingsLocked; syncDrawUi(); redrawDrawings(); return; }
     if(id === 'hide'){ drawingsHidden = !drawingsHidden; syncDrawUi(); redrawDrawings(); return; }
     if(id === 'delall'){ drawings = []; selectedDrawId = null; drawToolbarId = null; saveDrawings(); redrawDrawings(); syncDrawUi(); return; }
@@ -10801,14 +10799,9 @@ window.addEventListener('resize', () => {
   function onDrawMove(event){
     const loc = localDrawPoint(event);
     if(!drawDown && !drawDrag && !drawPending){
-      if(drawTool !== 'cursor' && drawTool !== 'cross'){
-        drawPlacementCrosshair = { x: loc.x, y: loc.y };
-        updateHoverFromChartXY(loc.x, loc.y);
-        redrawDrawings();
-        return;
-      }
-      drawPlacementCrosshair = null;
+      drawPlacementCrosshair = { x: loc.x, y: loc.y };
       updateHoverFromChartXY(loc.x, loc.y);
+      redrawDrawings();
       return;
     }
     if(drawDown && Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > 5) drawMoved = true;
@@ -10946,7 +10939,9 @@ window.addEventListener('resize', () => {
     drawCanvas.addEventListener('pointercancel', onDrawUp);
     drawCanvas.addEventListener('pointerleave', () => {
       if(drawDown || drawDrag || drawPending) return;
+      drawPlacementCrosshair = null;
       hovering = false;
+      redrawDrawings();
       if(candles.length) renderQuote(candles[candles.length - 1], false);
     });
     drawCanvas.addEventListener('dblclick', onDrawDblClick);
@@ -11624,7 +11619,7 @@ window.addEventListener('resize', () => {
       const tag = event.target && event.target.tagName;
       if(tag === 'INPUT' || tag === 'TEXTAREA') return;
       if((event.key === 'Delete' || event.key === 'Backspace') && selectedDrawId){ deleteSelectedDrawing(); event.preventDefault(); }
-      if(event.key === 'Escape'){ if(chartAiOpen){ closeChartAiPanel(); event.preventDefault(); return; } closeMktColorPicker(); cancelDrawing(); }
+      if(event.key === 'Escape'){ closeMktColorPicker(); cancelDrawing(); }
     });
     renderDrawTools();
     loadStoredDrawings();
