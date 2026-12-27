@@ -8394,8 +8394,8 @@ window.addEventListener('resize', () => {
   let chartHistoryCheckTimer = null;
   const CHART_HIST_LOAD_EDGE = 32;
   const CHART_HIST_FETCH_MAX_FROM = 220;
-  const CHART_BAR_SPACING_MIN = 0.02;
-  const CHART_ZOOM_OUT_POW = 1.12;
+  const CHART_BAR_SPACING_MIN = 0.006;
+  const CHART_ZOOM_OUT_POW = 1.1;
   const CHART_ZOOM_SIDE_PAD = 8;
   let loadToken = 0;
   let chartAwaitingFit = false;
@@ -11245,23 +11245,32 @@ window.addEventListener('resize', () => {
     const n = Math.max(1, candles.length);
     return Math.max(n * 80, 500000);
   }
+  function chartZoomMarginBarsMax(lastIdx){
+    const chartW = chartTimeScaleWidthPx();
+    const dataCore = lastIdx + 1;
+    if(chartW < 16) return CHART_ZOOM_SIDE_PAD + 96;
+    const spanAtMin = chartW / CHART_BAR_SPACING_MIN;
+    const margin = (spanAtMin - dataCore) / 2;
+    return Math.max(CHART_ZOOM_SIDE_PAD + 8, margin);
+  }
   function clampChartVisibleRange(from, to){
     const lastIdx = Math.max(0, candles.length - 1);
     const chartW = chartTimeScaleWidthPx();
+    const marginMax = chartZoomMarginBarsMax(lastIdx);
     const dataSpan = lastIdx + 1 + CHART_ZOOM_SIDE_PAD * 2;
-    const maxSpan = dataSpan + Math.max(80, chartW > 0 ? chartW / CHART_BAR_SPACING_MIN * 0.35 : 80);
+    const maxSpan = lastIdx + 1 + marginMax * 2;
     let nextFrom = Number(from);
     let nextTo = Number(to);
     let span = nextTo - nextFrom;
     if(!Number.isFinite(span) || span < 2) return null;
-    if(span > maxSpan){
+    if(span > maxSpan + 0.5){
       const mb = Math.max(CHART_ZOOM_SIDE_PAD * 0.5, (maxSpan - (lastIdx + 1)) / 2);
       nextFrom = -mb;
       nextTo = lastIdx + mb;
       span = nextTo - nextFrom;
     }
-    const maxTo = lastIdx + CHART_ZOOM_SIDE_PAD + 48;
-    const minFrom = -64;
+    const maxTo = lastIdx + marginMax;
+    const minFrom = -marginMax;
     if(nextTo > maxTo) nextTo = maxTo;
     if(nextFrom < minFrom) nextFrom = minFrom;
     if(nextTo - nextFrom < 2) return null;
@@ -11314,7 +11323,7 @@ window.addEventListener('resize', () => {
     const range = chart.timeScale().getVisibleLogicalRange();
     if(!range) return;
     const visFirst = Math.max(0, Math.ceil(range.from));
-    if(visFirst > CHART_HIST_LOAD_EDGE && range.from > CHART_HIST_LOAD_EDGE) return;
+    if(range.from > CHART_HIST_FETCH_MAX_FROM && visFirst > CHART_HIST_LOAD_EDGE) return;
     chartHistoryLoading = true;
     const prevRange = { from: range.from, to: range.to };
     try {
@@ -11323,6 +11332,7 @@ window.addEventListener('resize', () => {
       if(loadedKey !== key) return;
       if(!result.candles.length){
         if(result.exhausted) chartHistoryExhaustedKey = key;
+        else scheduleChartHistoryCheck();
         return;
       }
       const added = prependHistoricalCandles(result.candles);
@@ -11377,6 +11387,11 @@ window.addEventListener('resize', () => {
     } catch(_){}
     return min;
   }
+  function chartSymmetricMargin(range, lastIdx){
+    const left = Math.max(0, -range.from);
+    const right = Math.max(0, range.to - lastIdx);
+    return Math.max(CHART_ZOOM_SIDE_PAD * 0.35, left, right);
+  }
   function chartZoomOutStep(anchorRatio, pinchAnchored){
     if(!chart || !candles.length) return false;
     const lastIdx = Math.max(0, candles.length - 1);
@@ -11385,11 +11400,13 @@ window.addEventListener('resize', () => {
     const ts = chart.timeScale();
     const range = ts.getVisibleLogicalRange();
     if(!range) return false;
+    let spacingBefore = 6;
+    try { spacingBefore = ts.options().barSpacing || spacingBefore; } catch(_){}
+    const span0 = Math.max(2, range.to - range.from);
     const pad = CHART_ZOOM_SIDE_PAD;
     const dataSpan = lastIdx + 1 + pad * 2;
-    const span0 = Math.max(2, range.to - range.from);
     const visFirst = Math.max(0, Math.ceil(range.from));
-    const exhausted = chartHistoryExhaustedKey === loadedKey;
+    const historyExhausted = chartHistoryExhaustedKey === loadedKey;
     const rightTo = lastIdx + pad;
     let from = range.from;
     let to = range.to;
@@ -11412,10 +11429,10 @@ window.addEventListener('resize', () => {
       from = Math.min(from, visFirst - 0.85);
       if(from < -pad) from = -pad;
     } else {
-      let marginBars = Math.max(pad * 0.5, (-range.from + pad * 0.5), (range.to - lastIdx + pad * 0.5));
-      marginBars *= CHART_ZOOM_OUT_POW;
-      if(!exhausted) marginBars = Math.min(marginBars, pad + 20);
-      else marginBars = Math.min(marginBars, pad + 140);
+      let marginBars = chartSymmetricMargin(range, lastIdx) * CHART_ZOOM_OUT_POW;
+      if(!historyExhausted) marginBars = Math.min(marginBars, pad + 28);
+      const marginMax = chartZoomMarginBarsMax(lastIdx);
+      marginBars = Math.min(marginBars, marginMax);
       from = -marginBars;
       to = lastIdx + marginBars;
     }
@@ -11425,17 +11442,30 @@ window.addEventListener('resize', () => {
     let span = next.to - next.from;
     let newSpacing = chartW / Math.max(4, span);
     if(newSpacing < CHART_BAR_SPACING_MIN){
-      const capSpan = chartW / CHART_BAR_SPACING_MIN;
-      const useSpan = Math.min(capSpan, dataSpan + (exhausted ? 180 : 36));
+      const marginMax = chartZoomMarginBarsMax(lastIdx);
+      let marginBars = chartSymmetricMargin(range, lastIdx) * CHART_ZOOM_OUT_POW;
+      if(historyExhausted) marginBars = Math.min(marginMax, marginBars);
+      else marginBars = Math.min(marginBars, pad + 28);
+      marginBars = Math.min(marginBars, marginMax);
+      const useSpan = lastIdx + 1 + marginBars * 2;
       if(visFirst > 0){
         from = rightTo - useSpan;
         from = Math.min(from, visFirst - 0.85);
         if(from < -pad) from = -pad;
         next = clampChartVisibleRange(from, rightTo);
       } else {
-        const mb = Math.max(pad * 0.4, (useSpan - (lastIdx + 1)) / 2);
-        next = clampChartVisibleRange(-mb, lastIdx + mb);
+        next = clampChartVisibleRange(-marginBars, lastIdx + marginBars);
       }
+      if(!next) return false;
+      span = next.to - next.from;
+      newSpacing = chartW / Math.max(4, span);
+      newSpacing = Math.max(CHART_BAR_SPACING_MIN, Math.min(newSpacing, spacingBefore * 0.92));
+    }
+    const spanChanged = Math.abs(span - span0) > 0.04;
+    const spacingChanged = Math.abs(newSpacing - spacingBefore) > 0.0004;
+    if(!spanChanged && !spacingChanged && visFirst <= 0){
+      let marginBars = Math.min(chartZoomMarginBarsMax(lastIdx), chartSymmetricMargin(range, lastIdx) * CHART_ZOOM_OUT_POW * 1.08);
+      next = clampChartVisibleRange(-marginBars, lastIdx + marginBars);
       if(!next) return false;
       span = next.to - next.from;
       newSpacing = Math.max(CHART_BAR_SPACING_MIN, chartW / Math.max(4, span));
@@ -12705,40 +12735,62 @@ window.addEventListener('resize', () => {
     });
     return [...weeks.values()].sort((a, b) => a.time - b.time);
   }
-  async function fetchOkxCandlesOlder(instId, bar, oldestTimeSec){
+  async function fetchOkxOkxCandlePages(endpoint, instId, bar, afterMs, maxPages){
     const rows = [];
-    let maxDecimals = 0;
-    let after = String(Math.floor(oldestTimeSec * 1000));
-    const maxPages = bar === '1D' ? 14 : 6;
+    let after = afterMs;
+    const limit = endpoint === 'history-candles' ? 100 : 300;
+    let tailPartial = false;
     for(let page = 0; page < maxPages; page++){
-      const url = new URL('https://www.okx.com/api/v5/market/candles');
+      const url = new URL('https://www.okx.com/api/v5/market/' + endpoint);
       url.searchParams.set('instId', instId);
       url.searchParams.set('bar', bar);
-      url.searchParams.set('limit', '300');
+      url.searchParams.set('limit', String(limit));
       url.searchParams.set('after', after);
       const res = await fetch(url.toString(), { cache:'no-store' });
       if(!res.ok) throw new Error('HTTP ' + res.status);
       const json = await res.json();
       if(String(json.code) !== '0') throw new Error(json.msg || ('OKX ' + json.code));
       const batch = Array.isArray(json.data) ? json.data : [];
-      if(!batch.length) break;
-      batch.forEach(row => {
-        [1, 2, 3, 4].forEach(index => {
-          const text = String(row[index] ?? '');
-          const dot = text.indexOf('.');
-          if(dot >= 0) maxDecimals = Math.max(maxDecimals, text.length - dot - 1);
-        });
-      });
+      if(!batch.length){
+        tailPartial = true;
+        break;
+      }
       rows.push(...batch);
       after = batch[batch.length - 1][0];
-      if(batch.length < 300) break;
+      if(batch.length < limit){
+        tailPartial = true;
+        break;
+      }
     }
+    return { rows, exhausted: tailPartial };
+  }
+  async function fetchOkxCandlesOlder(instId, bar, oldestTimeSec){
+    let maxDecimals = 0;
+    const afterMs = String(Math.floor(oldestTimeSec * 1000));
+    const recentPages = bar === '1D' ? 14 : 6;
+    const histPages = bar === '1D' ? 10 : 4;
+    let recent = await fetchOkxOkxCandlePages('candles', instId, bar, afterMs, recentPages);
+    let rows = recent.rows;
+    let exhausted = recent.exhausted;
+    if(!rows.length){
+      const hist = await fetchOkxOkxCandlePages('history-candles', instId, bar, afterMs, histPages);
+      rows = hist.rows;
+      exhausted = hist.exhausted;
+    }
+    rows.forEach(row => {
+      [1, 2, 3, 4].forEach(index => {
+        const text = String(row[index] ?? '');
+        const dot = text.indexOf('.');
+        if(dot >= 0) maxDecimals = Math.max(maxDecimals, text.length - dot - 1);
+      });
+    });
     const map = new Map();
     rows.forEach(row => {
       const parsed = parseRow(row);
       if(parsed && !map.has(parsed.time)) map.set(parsed.time, parsed);
     });
-    return { candles:[...map.values()].sort((a, b) => a.time - b.time), precision:Math.min(4, maxDecimals) };
+    const candles = [...map.values()].sort((a, b) => a.time - b.time);
+    return { candles, precision:Math.min(4, maxDecimals), exhausted };
   }
   async function fetchBinanceCandlesBefore(symbol, bar, beforeSec){
     const interval = BINANCE_BAR_MAP[bar] || '1d';
@@ -12787,7 +12839,8 @@ window.addEventListener('resize', () => {
       if(parsed.venue === VENUE_OKX){
         const r = await fetchOkxCandlesOlder(parsed.instrument, bar, oldestTimeSec);
         const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
-        return { candles: older, exhausted: older.length < 80 };
+        const exhausted = !!r.exhausted && older.length < 40;
+        return { candles: older, exhausted };
       }
       if(parsed.venue === VENUE_BINANCE){
         const r = await fetchBinanceCandlesBefore(parsed.instrument, bar, oldestTimeSec);
