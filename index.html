@@ -607,6 +607,13 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-swipe-wrap.is-wl-reordering{z-index:6;position:relative;touch-action:none}
 .mkt-swipe-wrap.is-wl-reordering .mkt-swipe-front{box-shadow:0 6px 20px rgba(19,23,34,.14);touch-action:none}
 .mkt-swipe-wrap.is-wl-reordering,.mkt-swipe-wrap.is-wl-reordering *{user-select:none;-webkit-user-select:none;touch-action:none}
+#view-charts .mkt-rows .mkt-swipe-wrap,
+#view-charts .mkt-rows .mkt-swipe-wrap *,
+#view-charts .mkt-watch .mkt-swipe-wrap,
+#view-charts .mkt-watch .mkt-swipe-wrap *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mkt-swipe-front.is-wl-pressing,
+.mkt-swipe-front.is-wl-pressing *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+.mkt-wl-cols{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mkt-wl-row.active .mkt-wl-cols{background:#f8f9fd}
 .mkt-wl-cols{padding:5px 10px}
 .mkt-wl-sym{display:flex;align-items:center;gap:6px;min-width:0}
@@ -9484,6 +9491,7 @@ window.addEventListener('resize', () => {
       reordering = true;
       suppressClick = true;
       active = true;
+      clearRowTextSelection();
       wrap.classList.add('is-wl-reordering');
       resetSwipe();
       if(!watchlistReorderListeners){
@@ -9515,6 +9523,7 @@ window.addEventListener('resize', () => {
       if(watchlistIds.length < 2) return false;
       swiping = true;
       suppressClick = true;
+      clearRowTextSelection();
       front.classList.add('is-dragging');
       rowTouchBlockOn();
       try { front.setPointerCapture(event.pointerId); } catch(_){}
@@ -9551,6 +9560,21 @@ window.addEventListener('resize', () => {
       wrap.style.zIndex = '';
       if(!swiping) front.style.transform = '';
     };
+    const clearRowTextSelection = () => {
+      try {
+        const sel = window.getSelection();
+        if(sel && !sel.isCollapsed) sel.removeAllRanges();
+      } catch(_){}
+    };
+    const setRowPressing = (on) => {
+      front.classList.toggle('is-wl-pressing', !!on);
+    };
+    front.addEventListener('selectstart', event => {
+      event.preventDefault();
+    });
+    front.addEventListener('dragstart', event => {
+      if(event.target.closest('.mkt-wl-row')) event.preventDefault();
+    });
     front.addEventListener('pointerdown', event => {
       if(event.target.closest('.mkt-wl-move')) return;
       if(event.pointerType === 'mouse' && event.button !== 0) return;
@@ -9562,6 +9586,8 @@ window.addEventListener('resize', () => {
       downX = event.clientX;
       downY = event.clientY;
       startX = event.clientX - offsetX;
+      setRowPressing(true);
+      clearRowTextSelection();
     });
     const onFrontMove = event => {
       if(!active || event.pointerId !== ptrId) return;
@@ -9574,9 +9600,11 @@ window.addEventListener('resize', () => {
         const ay = Math.abs(dy);
         if(canSwipe && ax > 4 && ax > ay){
           rowTouchBlockOn();
+          clearRowTextSelection();
           if(event.cancelable) event.preventDefault();
         } else if(canReorder && ay > 4 && ay > ax){
           rowTouchBlockOn();
+          clearRowTextSelection();
           if(event.cancelable) event.preventDefault();
         }
       }
@@ -9585,6 +9613,7 @@ window.addEventListener('resize', () => {
           beginSwipe(event);
         } else if(canReorder && Math.abs(dy) >= REORDER_ACTIVATE_PX && Math.abs(dy) > Math.abs(dx)){
           beginReorder(event);
+          clearRowTextSelection();
         } else return;
       }
       if(swiping){
@@ -9606,6 +9635,8 @@ window.addEventListener('resize', () => {
       if(!swiping) return;
       if(event.touches && event.touches.length > 0) return;
       active = false;
+      setRowPressing(false);
+      clearRowTextSelection();
       finishSwipeGesture(true);
     };
     const endReorderFromTouch = event => {
@@ -9614,6 +9645,8 @@ window.addEventListener('resize', () => {
       const touch = event.changedTouches && event.changedTouches[0];
       if(touch) watchlistReorderSession.lastY = touch.clientY;
       active = false;
+      setRowPressing(false);
+      clearRowTextSelection();
       finishWatchlistReorderSession(event);
       reordering = false;
     };
@@ -9628,6 +9661,8 @@ window.addEventListener('resize', () => {
     const end = (event) => {
       if(!active || event.pointerId !== ptrId) return;
       active = false;
+      setRowPressing(false);
+      clearRowTextSelection();
       if(!reordering && !swiping) rowTouchBlockOff();
       if(reordering){
         if(watchlistReorderSession && watchlistReorderSession.wrap === wrap){
