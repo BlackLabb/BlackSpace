@@ -7392,6 +7392,8 @@ window.addEventListener('resize', () => {
   let coinbaseSearchLoad = null;
   let hlAllMids = null;
   let hlMidsAt = 0;
+  let hlPrevDayMap = null;
+  let hlPrevDayAt = 0;
   let chartQuoteSnap = {};
   let hlPollTimer = null;
   let venuePollTimer = null;
@@ -9348,6 +9350,27 @@ window.addEventListener('resize', () => {
     if(ordered.length < 2) return;
     applyWatchlistOrder(listMeta, ordered);
   }
+  let watchlistReorderSession = null;
+  let watchlistReorderListeners = false;
+  function finishWatchlistReorderSession(event){
+    const sess = watchlistReorderSession;
+    if(!sess) return;
+    if(event && event.pointerId != null && sess.ptrId !== event.pointerId) return;
+    watchlistReorderSession = null;
+    window.removeEventListener('pointerup', finishWatchlistReorderSession, true);
+    window.removeEventListener('pointercancel', finishWatchlistReorderSession, true);
+    if(sess.committed) return;
+    sess.committed = true;
+    try { sess.wrap.releasePointerCapture(sess.ptrId); } catch(_){}
+    try { sess.front.releasePointerCapture(sess.ptrId); } catch(_){}
+    dropWatchlistRowAt(sess.wrap, sess.lastY);
+    commitWatchlistOrderFromParent(sess.listMeta, sess.wrap.parentElement);
+    sess.wrap.classList.remove('is-wl-reordering');
+    sess.wrap.style.transform = '';
+    sess.wrap.style.zIndex = '';
+    sess.front.style.transform = '';
+    if(typeof sess.afterCommit === 'function') sess.afterCommit();
+  }
   function dropWatchlistRowAt(wrap, clientY){
     const listId = wrap.dataset.wlList;
     const parent = wrap.parentElement;
@@ -9427,6 +9450,24 @@ window.addEventListener('resize', () => {
           suppressClick = true;
           wrap.classList.add('is-wl-reordering');
           resetSwipe();
+          if(!watchlistReorderListeners){
+            watchlistReorderListeners = true;
+            window.addEventListener('pointerup', finishWatchlistReorderSession, true);
+            window.addEventListener('pointercancel', finishWatchlistReorderSession, true);
+          }
+          watchlistReorderSession = {
+            ptrId: event.pointerId,
+            wrap,
+            front,
+            listMeta,
+            lastY: event.clientY,
+            committed: false,
+            afterCommit(){
+              renderLists();
+              window.setTimeout(() => { suppressClick = false; }, 280);
+            }
+          };
+          try { wrap.setPointerCapture(event.pointerId); } catch(_){}
           try { front.setPointerCapture(event.pointerId); } catch(_){}
         } else return;
       }
@@ -9439,19 +9480,20 @@ window.addEventListener('resize', () => {
         event.preventDefault();
         wrap.style.transform = 'translateY(' + dy + 'px)';
         dropWatchlistRowAt(wrap, event.clientY);
+        if(watchlistReorderSession && watchlistReorderSession.wrap === wrap){
+          watchlistReorderSession.lastY = event.clientY;
+        }
       }
     });
     const end = (event) => {
       if(!active || event.pointerId !== ptrId) return;
       active = false;
       if(reordering){
-        try { front.releasePointerCapture(event.pointerId); } catch(_){}
-        dropWatchlistRowAt(wrap, event.clientY);
-        commitWatchlistOrderFromParent(listMeta, wrap.parentElement);
-        resetReorderVisual();
+        if(watchlistReorderSession && watchlistReorderSession.wrap === wrap){
+          watchlistReorderSession.lastY = event.clientY;
+        }
+        finishWatchlistReorderSession(event);
         reordering = false;
-        renderLists();
-        window.setTimeout(() => { suppressClick = false; }, 280);
         return;
       }
       if(swiping){
@@ -9692,6 +9734,44 @@ window.addEventListener('resize', () => {
     }
     return null;
   }
+  async function ensureHlPrevDayMap(){
+    const now = Date.now();
+    if(hlPrevDayMap && now - hlPrevDayAt < 120000) return hlPrevDayMap;
+    async function fetchPrevDayMap(body){
+      try {
+        const res = await fetch(HL_INFO_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), cache:'no-store' });
+        const json = await res.json();
+        const out = {};
+        if(Array.isArray(json) && json.length >= 2){
+          const uni = json[0] && json[0].universe ? json[0].universe : [];
+          const ctxs = Array.isArray(json[1]) ? json[1] : [];
+          uni.forEach((row, index) => {
+            const name = row && row.name;
+            const ctx = ctxs[index];
+            const prev = ctx && ctx.prevDayPx != null ? Number(ctx.prevDayPx) : null;
+            if(name && Number.isFinite(prev)) out[name] = prev;
+          });
+        }
+        return out;
+      } catch(_){ return {}; }
+    }
+    const [main, xyz] = await Promise.all([
+      fetchPrevDayMap({ type:'metaAndAssetCtxs' }),
+      fetchPrevDayMap({ type:'metaAndAssetCtxs', dex:'xyz' })
+    ]);
+    hlPrevDayMap = Object.assign({}, main, xyz);
+    hlPrevDayAt = now;
+    return hlPrevDayMap;
+  }
+  function hlPrevDayPrice(map, instrument){
+    if(!map || !instrument) return null;
+    if(map[instrument] != null) return map[instrument];
+    if(instrument.startsWith('xyz:')){
+      const short = instrument.slice(4);
+      if(map[short] != null) return map[short];
+    }
+    return null;
+  }
   async function ensureHlMids(){
     const now = Date.now();
     if(hlAllMids && now - hlMidsAt < 12000) return hlAllMids;
@@ -9722,16 +9802,18 @@ window.addEventListener('resize', () => {
       try {
         if(parsed.venue === VENUE_HL){
           const mids = await ensureHlMids();
+          const prevMap = await ensureHlPrevDayMap();
           const lastText = hlMidPrice(mids, parsed.instrument);
           if(lastText == null) return;
           const last = Number(lastText);
           if(!Number.isFinite(last)) return;
-          const prev = quotes[sym.id] || {};
+          const prevDay = hlPrevDayPrice(prevMap, parsed.instrument);
+          const open24h = Number.isFinite(prevDay) ? prevDay : last;
           quotes[sym.id] = {
             last,
-            open24h: Number.isFinite(prev.open24h) ? prev.open24h : last,
+            open24h,
             lastText: String(lastText),
-            openText: String(prev.openText || lastText)
+            openText: String(open24h)
           };
           return;
         }
@@ -10300,13 +10382,39 @@ window.addEventListener('resize', () => {
   }
   function computeChannelHalfPx(p0, p1, loc){
     const p0xy = toXY(p0), p1xy = toXY(p1);
-    if(!p0xy || !p1xy || !loc) return 24;
-    return Math.max(8, distSeg(loc.x, loc.y, p0xy.x, p0xy.y, p1xy.x, p1xy.y, false));
+    if(!p0xy || !p1xy || !loc) return 0;
+    return distSeg(loc.x, loc.y, p0xy.x, p0xy.y, p1xy.x, p1xy.y, false);
+  }
+  function defaultChannelHalfPx(p0, p1){
+    const box = paneBox();
+    const paneH = box.h || 400;
+    const y0 = p0 && Number.isFinite(p0.price) ? priceToY(p0.price) : null;
+    const y1 = p1 && Number.isFinite(p1.price) ? priceToY(p1.price) : null;
+    if(y0 != null && y1 != null){
+      const span = Math.abs(y0 - y1);
+      return Math.max(28, Math.min(paneH * 0.16, span * 0.42 + 32));
+    }
+    return Math.max(28, Math.round(paneH * 0.12));
+  }
+  function resolveChannelHalfPx(p0, p1, loc, fromDrag){
+    const half = loc ? computeChannelHalfPx(p0, p1, loc) : 0;
+    if(fromDrag && half >= 14) return Math.max(14, half);
+    return defaultChannelHalfPx(p0, p1);
   }
   function updateChannelHalfFromPointer(drawItem, loc){
     if(!drawItem || drawItem.type !== 'channel' || drawItem.points.length < 1) return;
     const end = drawItem.preview || drawItem.points[drawItem.points.length - 1];
-    drawItem.channelHalfPx = computeChannelHalfPx(drawItem.points[0], end, loc);
+    const half = computeChannelHalfPx(drawItem.points[0], end, loc);
+    if(half >= 14) drawItem.channelHalfPx = half;
+    else if(!Number.isFinite(drawItem.channelHalfPx)) drawItem.channelHalfPx = defaultChannelHalfPx(drawItem.points[0], end);
+  }
+  function channelWidthHandleXY(item, pts){
+    if(!pts || pts.length < 2) return null;
+    const { nx, ny, half } = channelLineOffsets(item, pts);
+    return {
+      x: (pts[0].x + pts[1].x) / 2 + nx * half,
+      y: (pts[0].y + pts[1].y) / 2 + ny * half
+    };
   }
   function formatDuration(sec){
     if(sec == null || !Number.isFinite(sec)) return '';
@@ -10379,6 +10487,10 @@ window.addEventListener('resize', () => {
           const ty = priceToY(posTargetPrice(item));
           const hx = (pts[0].x + pts[1].x) / 2;
           if(ty != null && Math.hypot(x - hx, y - ty) <= 8) return { id: item.id, handle: 2 };
+        }
+        if(item.type === 'channel' && pts.length > 1){
+          const hw = channelWidthHandleXY(item, pts);
+          if(hw && Math.hypot(x - hw.x, y - hw.y) <= 9) return { id: item.id, handle: 2 };
         }
       }
       let near = false;
@@ -10564,6 +10676,10 @@ window.addEventListener('resize', () => {
         const ty = priceToY(tp);
         const hx = (pts[0].x + pts[1].x) / 2;
         if(ty != null) strokeHandle(ctx, { x: hx, y: ty });
+      }
+      if(item.type === 'channel' && pts.length > 1){
+        const hw = channelWidthHandleXY(item, pts);
+        if(hw) strokeHandle(ctx, hw);
       }
     }
     ctx.restore();
@@ -10777,7 +10893,13 @@ window.addEventListener('resize', () => {
     }
     if((DRAW_NEED[item.type] || 1) <= item.points.length){
       const drawing = normalizeDrawing({ id: uidDraw(), type: item.type, points: item.points.slice(), color:'#2962ff', width:2, dash:0 });
-      if(item.type === 'channel') drawing.channelHalfPx = item.channelHalfPx;
+      if(item.type === 'channel'){
+        const p0 = item.points[0];
+        const p1 = item.points[item.points.length - 1];
+        drawing.channelHalfPx = Number.isFinite(item.channelHalfPx) && item.channelHalfPx >= 14
+          ? item.channelHalfPx
+          : defaultChannelHalfPx(p0, p1);
+      }
       if(item.type === 'fib') drawing.fibLevels = cloneFibPrefs(fibLevelPrefs);
       if(item.type === 'icon'){
         const marks = ['▲','▼','●','★'];
@@ -10867,47 +10989,47 @@ window.addEventListener('resize', () => {
     }
   }
   function zoomChartTimeScaleAt(event, zoomIn){
-    if(!chart) return;
+    if(!chart || !candles.length) return;
     const ts = chart.timeScale();
     const range = ts.getVisibleLogicalRange();
     if(!range) return;
-    const rect = drawCanvas ? drawCanvas.getBoundingClientRect() : null;
-    const x = rect ? event.clientX - rect.left : null;
-    let anchor = (range.from + range.to) / 2;
-    if(x != null && typeof ts.coordinateToLogical === 'function'){
-      const logical = ts.coordinateToLogical(x);
+    const from0 = range.from;
+    const to0 = range.to;
+    const width = to0 - from0;
+    if(width <= 2) return;
+    const chartEl = $('mkt-chart');
+    const layerRect = drawCanvas && drawCanvas.clientWidth > 0 ? drawCanvas.getBoundingClientRect() : null;
+    const hostRect = chartEl ? chartEl.getBoundingClientRect() : null;
+    const rect = layerRect && layerRect.width > 0 ? layerRect : hostRect;
+    const localX = rect && rect.width > 0 ? Math.max(0, Math.min(rect.width, event.clientX - rect.left)) : rect.width / 2;
+    let anchor = (from0 + to0) / 2;
+    if(rect && typeof ts.coordinateToLogical === 'function'){
+      const logical = ts.coordinateToLogical(localX);
       if(logical != null && Number.isFinite(logical)) anchor = logical;
     }
-    const scale = zoomIn ? 0.87 : 1.15;
-    const width = range.to - range.from;
-    const newWidth = Math.max(4, width * scale);
-    const ratio = width > 0 ? (anchor - range.from) / width : 0.5;
-    const next = clampVisibleLogicalRange(anchor - newWidth * ratio, anchor + newWidth * (1 - ratio));
-    if(next){
-      const before = ts.getVisibleLogicalRange();
-      setVisibleLogicalRangeSafe(next.from, next.to);
-      const after = ts.getVisibleLogicalRange();
-      if(zoomIn && before && after && Math.abs((after.to - after.from) - (before.to - before.from)) < 0.35){
-        let spacing = 8, minSp = 4;
-        try {
-          const opts = ts.options();
-          spacing = opts.barSpacing || spacing;
-          minSp = opts.minBarSpacing || minSp;
-        } catch(_){}
-        const newSp = Math.max(minSp, spacing * 0.9);
-        if(newSp < spacing - 0.01){
-          try { ts.applyOptions({ barSpacing: newSp }); } catch(_){}
-        }
-      } else if(!zoomIn && before && after && Math.abs((after.to - after.from) - (before.to - before.from)) < 0.35){
-        let spacing = 8;
-        try { spacing = ts.options().barSpacing || spacing; } catch(_){}
-        const newSp = Math.min(80, spacing * 1.1);
-        if(newSp > spacing + 0.01){
-          try { ts.applyOptions({ barSpacing: newSp }); } catch(_){}
-        }
-      }
-      scheduleRedrawDrawings();
+    const lastIdx = Math.max(0, candles.length - 1);
+    const maxWidth = Math.max(12, lastIdx + 14);
+    const scale = zoomIn ? 0.86 : 1.14;
+    let newWidth = Math.max(8, Math.min(maxWidth, width * scale));
+    const ratio = width > 0 ? (anchor - from0) / width : 0.5;
+    let nextFrom = anchor - newWidth * ratio;
+    let nextTo = nextFrom + newWidth;
+    if(nextTo > lastIdx + 6){
+      nextTo = lastIdx + 6;
+      nextFrom = nextTo - newWidth;
     }
+    if(nextFrom < 0){
+      nextFrom = 0;
+      nextTo = newWidth;
+    }
+    if(nextTo > lastIdx + 6){
+      nextTo = lastIdx + 6;
+      nextFrom = Math.max(0, nextTo - newWidth);
+    }
+    if(nextTo - nextFrom < 6) return;
+    if(Math.abs(nextFrom - from0) < 0.02 && Math.abs(nextTo - to0) < 0.02) return;
+    try { ts.setVisibleLogicalRange({ from: nextFrom, to: nextTo }); } catch(_){ return; }
+    scheduleRedrawDrawings();
   }
   function chartTouchPairDist(touches){
     return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
@@ -10971,6 +11093,12 @@ window.addEventListener('resize', () => {
     if(drawDrag.mode === 'handle'){
       if(item.type === 'pos' && drawDrag.handle === 2){
         item.targetPrice = now.price;
+        return;
+      }
+      if(item.type === 'channel' && drawDrag.handle === 2){
+        const p0 = drawDrag.orig[0];
+        const p1 = drawDrag.orig[1] || item.points[1];
+        if(p0 && p1) item.channelHalfPx = resolveChannelHalfPx(p0, p1, loc, true);
         return;
       }
       item.points = drawDrag.orig.map((pt, index) => index === drawDrag.handle ? now : { time: pt.time, price: pt.price });
@@ -11198,7 +11326,9 @@ window.addEventListener('resize', () => {
       drawPending.points.push(pt);
       if(drawPending.points.length >= DRAW_NEED[drawTool]) commitDrawing();
     } else if(drawPending && drawPending.type === drawTool && DRAW_NEED[drawTool] === 2 && drawPending.points.length === 1){
-      if(drawTool === 'channel') updateChannelHalfFromPointer(drawPending, loc);
+      if(drawTool === 'channel'){
+        drawPending.channelHalfPx = resolveChannelHalfPx(drawPending.points[0], pt, loc, false);
+      }
       drawPending.points.push(pt);
       commitDrawing();
     } else drawPending = { type: drawTool, points:[pt], preview: pt };
@@ -11389,14 +11519,14 @@ window.addEventListener('resize', () => {
       crosshair: { mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0 },
       localization: { timeFormatter: formatTime },
       handleScroll: {
-        mouseWheel: true,
+        mouseWheel: false,
         pressedMouseMove: true,
         horzTouchDrag: true,
         vertTouchDrag: true
       },
       handleScale: {
-        mouseWheel: true,
-        pinch: true,
+        mouseWheel: false,
+        pinch: false,
         axisPressedMouseMove: { time: true, price: true }
       }
     };
@@ -12100,7 +12230,39 @@ window.addEventListener('resize', () => {
     renderChrome();
     if(candles.length) renderQuote(candles[candles.length - 1], false);
   };
-  window.__chartMarket = { ensureMarketSearchData, buildMarketOffers };
+  window.__chartMarket = {
+    ensureMarketSearchData,
+    buildMarketOffers,
+    getTimeScaleSnapshot(){
+      if(!chart) return null;
+      const ts = chart.timeScale();
+      let barSpacing = null;
+      try { barSpacing = ts.options().barSpacing; } catch(_){}
+      let range = null;
+      try { range = ts.getVisibleLogicalRange(); } catch(_){}
+      return { barSpacing, range };
+    },
+    getWatchlistOrder(){
+      try { return JSON.parse(localStorage.getItem('bs_mkt_watchlist') || '[]'); } catch(_){ return []; }
+    },
+    getStoredDrawings(id){
+      try { return JSON.parse(localStorage.getItem('bs_draw_' + (id || symbolId)) || '[]'); } catch(_){ return []; }
+    },
+    getRsiPaneLayout(){
+      try { return JSON.parse(localStorage.getItem(RSI_PANE_LAYOUT_KEY) || 'null'); } catch(_){ return null; }
+    },
+    zoomWheelAt(clientX, clientY, zoomIn){
+      const before = window.__chartMarket.getTimeScaleSnapshot();
+      zoomChartTimeScaleAt({ clientX, clientY }, !!zoomIn);
+      const after = window.__chartMarket.getTimeScaleSnapshot();
+      return { before, after, candles: candles.length };
+    },
+    setLogicalRange(from, to){
+      if(!chart) return null;
+      try { chart.timeScale().setVisibleLogicalRange({ from, to }); } catch(e) { return { error: String(e) }; }
+      return window.__chartMarket.getTimeScaleSnapshot();
+    }
+  };
 })();
 
 </script>
