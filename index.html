@@ -530,7 +530,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-ai-panel-body{padding:0 12px;display:grid;gap:14px;flex:1}
 .mkt-ai-section strong{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#2962ff;margin-bottom:5px}
 .mkt-ai-section p{margin:0;font-size:13px;line-height:1.5;color:#131722}
-.mkt-ai-state{padding:12px;font-size:13px;color:#787b86;line-height:1.45}
+.mkt-ai-state{padding:0 0 4px;font-size:13px;color:#787b86;line-height:1.45}
 .mkt-ai-note{margin:10px 12px 0;font-size:11px;line-height:1.45;color:#787b86}
 [data-theme="dark"] #view-charts .mkt-ai-panel,
 [data-theme="trader"] #view-charts .mkt-ai-panel{background:#000;border-left-color:#2a2e39}
@@ -9601,7 +9601,7 @@ window.addEventListener('resize', () => {
   const FIB_DOUBLE_PX = 22;
   let chartDrawHost = null;
   let crossDrawPointer = null;
-  const DRAW_NEED = { trend:2, ray:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
+  const DRAW_NEED = { trend:2, ray:2, channel:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
   const DEFAULT_FIB_LEVEL_DEFS = [
     { value:0, on:true, color:'#787b86' }, { value:0.236, on:true, color:'#5b9cf6' }, { value:0.382, on:true, color:'#2962ff' },
     { value:0.5, on:true, color:'#089981' }, { value:0.618, on:true, color:'#f23645' }, { value:0.786, on:true, color:'#ab47bc' }, { value:1, on:true, color:'#787b86' }
@@ -9712,7 +9712,7 @@ window.addEventListener('resize', () => {
   });
 
   const CHART_AI_API = 'https://blackspace.markchanchun.workers.dev/chart-ai-analysis';
-  const DRAW_SPEC_VER = 'tv-20261227';
+  const DRAW_SPEC_VER = 'tv-20261227-ch';
   let chartAiOpen = false;
   let chartAiToken = 0;
   const CHART_AI_I18N = {
@@ -9840,6 +9840,7 @@ window.addEventListener('resize', () => {
       { id:'ai', action:'ai', label:'AI', icon:'<span class="mkt-tool-ai-lbl">AI</span>' },
       { id:'trend', label:'趨勢線', icon:drawSvg('<path d="M5 19 19 5" stroke="currentColor" stroke-width="1.55"></path>' + drawNode(5, 19) + drawNode(19, 5)) },
       { id:'ray', label:'射線', icon:drawSvg('<path d="M5 19 18 6" stroke="currentColor" stroke-width="1.55"></path><path d="M14 6h4v4" stroke="currentColor" stroke-width="1.55"></path>' + drawNode(5, 19)) },
+      { id:'channel', label:'通道線', icon:drawSvg('<path d="M5 18 19 8" stroke="currentColor" stroke-width="1.55"></path><path d="M5 14 19 4" stroke="currentColor" stroke-width="1.55"></path><path d="M5 16 19 6" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 3"></path>') },
       { id:'hline', label:'水平線', icon:drawSvg('<path d="M4 12h16" stroke="currentColor" stroke-width="1.55"></path>' + drawNode(4, 12) + drawNode(20, 12)) },
       { id:'vline', label:'垂直線', icon:drawSvg('<path d="M12 4v16" stroke="currentColor" stroke-width="1.55"></path>' + drawNode(12, 4) + drawNode(12, 20)) },
       { id:'fib', label:'斐波那契', icon:drawSvg('<path d="M4 8h16M4 12h16M4 16h16" stroke="currentColor" stroke-width="1.55"></path>' + drawNode(4, 8) + drawNode(20, 16)) },
@@ -10042,7 +10043,34 @@ window.addEventListener('resize', () => {
     if(!item.color) item.color = '#2962ff';
     if(!item.width) item.width = 2;
     if(item.dash == null) item.dash = 0;
+    if(item.type === 'channel'){
+      if(!Number.isFinite(item.channelHalfPx) || item.channelHalfPx < 4) item.channelHalfPx = 24;
+      if(item.channelMid == null) item.channelMid = true;
+    }
     return item;
+  }
+  function channelLineOffsets(item, pts){
+    const half = item && Number.isFinite(item.channelHalfPx) ? item.channelHalfPx : 24;
+    const dx = pts[1].x - pts[0].x, dy = pts[1].y - pts[0].y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    return { nx, ny, half };
+  }
+  function lineAcrossPane(ax, ay, bx, by, w, h){
+    const dx = bx - ax, dy = by - ay;
+    const back = rayEnd({ x: ax, y: ay }, { x: ax - dx, y: ay - dy }, w, h);
+    const fwd = rayEnd({ x: ax, y: ay }, { x: bx, y: by }, w, h);
+    return { a: back || { x: ax, y: ay }, b: fwd || { x: bx, y: by } };
+  }
+  function computeChannelHalfPx(p0, p1, loc){
+    const p0xy = toXY(p0), p1xy = toXY(p1);
+    if(!p0xy || !p1xy || !loc) return 24;
+    return Math.max(8, distSeg(loc.x, loc.y, p0xy.x, p0xy.y, p1xy.x, p1xy.y, false));
+  }
+  function updateChannelHalfFromPointer(drawItem, loc){
+    if(!drawItem || drawItem.type !== 'channel' || drawItem.points.length < 1) return;
+    const end = drawItem.preview || drawItem.points[drawItem.points.length - 1];
+    drawItem.channelHalfPx = computeChannelHalfPx(drawItem.points[0], end, loc);
   }
   function formatDuration(sec){
     if(sec == null || !Number.isFinite(sec)) return '';
@@ -10135,7 +10163,15 @@ window.addEventListener('resize', () => {
           if(yy != null && Math.abs(y - yy) <= 6 && x >= Math.min(pts[0].x, pts[1].x) - 4 && x <= box.w) near = true;
         });
       } else if(item.type === 'ray' && pts.length > 1) near = distSeg(x, y, pts[0].x, pts[0].y, pts[1].x, pts[1].y, true) <= 6;
-      else {
+      else if(item.type === 'channel' && pts.length > 1){
+        const box = paneBox();
+        const { nx, ny, half } = channelLineOffsets(item, pts);
+        [-1, 0, 1].forEach(sign => {
+          const ox = nx * half * sign, oy = ny * half * sign;
+          const seg = lineAcrossPane(pts[0].x + ox, pts[0].y + oy, pts[1].x + ox, pts[1].y + oy, box.w, box.h);
+          if(distSeg(x, y, seg.a.x, seg.a.y, seg.b.x, seg.b.y, false) <= 6) near = true;
+        });
+      } else {
         for(let p = 1; p < pts.length; p++) if(distSeg(x, y, pts[p - 1].x, pts[p - 1].y, pts[p].x, pts[p].y, false) <= 6) near = true;
       }
       if(near) return { id: item.id, handle: null };
@@ -10171,7 +10207,7 @@ window.addEventListener('resize', () => {
     if(item.preview) raw.push(item.preview);
     const pts = raw.map(toXY);
     if(pts.some(pt => !pt)) return;
-    if(['ray','rect','measure','ellipse','fib','pos'].indexOf(item.type) >= 0 && pts.length < 2) return;
+    if(['ray','channel','rect','measure','ellipse','fib','pos'].indexOf(item.type) >= 0 && pts.length < 2) return;
     ctx.save();
     const lw = item.width || 2;
     ctx.lineWidth = item.id && item.id === selectedDrawId ? lw + 0.8 : lw;
@@ -10189,6 +10225,20 @@ window.addEventListener('resize', () => {
     } else if(item.type === 'ray' && pts.length > 1){
       const end = rayEnd(pts[0], pts[1], box.w, box.h);
       ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(end.x, end.y); ctx.stroke();
+    } else if(item.type === 'channel' && pts.length > 1){
+      const { nx, ny, half } = channelLineOffsets(item, pts);
+      const rails = [{ sign: 1, dash: false }, { sign: -1, dash: false }];
+      if(item.channelMid !== false) rails.splice(1, 0, { sign: 0, dash: true });
+      rails.forEach(row => {
+        const ox = nx * half * row.sign, oy = ny * half * row.sign;
+        const seg = lineAcrossPane(pts[0].x + ox, pts[0].y + oy, pts[1].x + ox, pts[1].y + oy, box.w, box.h);
+        ctx.setLineDash(row.dash ? [7, 5] : []);
+        ctx.beginPath();
+        ctx.moveTo(seg.a.x, seg.a.y);
+        ctx.lineTo(seg.b.x, seg.b.y);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
     } else if(item.type === 'rect' || item.type === 'measure'){
       const x = Math.min(pts[0].x, pts[1].x), y = Math.min(pts[0].y, pts[1].y);
       const w = Math.abs(pts[1].x - pts[0].x), h = Math.abs(pts[1].y - pts[0].y);
@@ -10311,6 +10361,10 @@ window.addEventListener('resize', () => {
     drawings.forEach(item => drawOne(ctx, item, false));
     if(drawPending && drawPending.points.length){
       const preview = { type: drawPending.type, points: drawPending.points.slice(), preview: drawPending.preview, color:'#2962ff', width:2, dash:0 };
+      if(drawPending.type === 'channel'){
+        preview.channelHalfPx = drawPending.channelHalfPx;
+        preview.channelMid = true;
+      }
       if(preview.preview && preview.points.length && preview.preview === preview.points[preview.points.length - 1]) preview.preview = null;
       drawOne(ctx, preview, true);
     }
@@ -10339,7 +10393,7 @@ window.addEventListener('resize', () => {
     tb.id = 'mkt-draw-toolbar';
     tb.className = 'mkt-draw-toolbar';
     tb.hidden = true;
-    tb.innerHTML = '<span id="mkt-draw-tb-color-wrap"></span><select id="mkt-draw-tb-width" aria-label="Width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
+    tb.innerHTML = '<span id="mkt-draw-tb-color-wrap"></span><select id="mkt-draw-tb-width" aria-label="Width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><select id="mkt-draw-tb-channel-mid" aria-label="Channel mid" hidden><option value="1">中線</option><option value="0">無中線</option></select><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
     host.appendChild(tb);
     const colorWrap = $('mkt-draw-tb-color-wrap');
     if(colorWrap){
@@ -10371,6 +10425,13 @@ window.addEventListener('resize', () => {
       saveDrawings();
       redrawDrawings();
     });
+    $('mkt-draw-tb-channel-mid')?.addEventListener('change', e => {
+      const item = drawings.find(d => d.id === selectedDrawId);
+      if(!item || item.type !== 'channel') return;
+      item.channelMid = parseInt(e.target.value, 10) !== 0;
+      saveDrawings();
+      redrawDrawings();
+    });
     $('mkt-draw-tb-del')?.addEventListener('click', () => deleteSelectedDrawing());
   }
   function positionDrawToolbar(){
@@ -10394,9 +10455,15 @@ window.addEventListener('resize', () => {
     const color = $('mkt-draw-tb-color');
     const width = $('mkt-draw-tb-width');
     const dash = $('mkt-draw-tb-dash');
+    const channelMid = $('mkt-draw-tb-channel-mid');
     if(color) color.style.background = chartColorCss(item.color || '#2962ff', '#2962ff');
     if(width) width.value = String(item.width || 2);
     if(dash) dash.value = String(item.dash ? 1 : 0);
+    if(channelMid){
+      const isChannel = item.type === 'channel';
+      channelMid.hidden = !isChannel;
+      if(isChannel) channelMid.value = item.channelMid !== false ? '1' : '0';
+    }
   }
   function syncDrawUi(){
     document.querySelectorAll('[data-draw]').forEach(btn => {
@@ -10472,6 +10539,7 @@ window.addEventListener('resize', () => {
     }
     if((DRAW_NEED[item.type] || 1) <= item.points.length){
       const drawing = normalizeDrawing({ id: uidDraw(), type: item.type, points: item.points.slice(), color:'#2962ff', width:2, dash:0 });
+      if(item.type === 'channel') drawing.channelHalfPx = item.channelHalfPx;
       if(item.type === 'fib') drawing.fibLevels = cloneFibPrefs(fibLevelPrefs);
       if(item.type === 'icon'){
         const marks = ['▲','▼','●','★'];
@@ -10510,18 +10578,41 @@ window.addEventListener('resize', () => {
     });
     input.addEventListener('blur', finish);
   }
-  function setVisibleLogicalRangeSafe(from, to){
-    if(!chart || !candles.length) return;
+  function clampVisibleLogicalRange(from, to){
+    if(!candles.length) return null;
     const lastIdx = Math.max(0, candles.length - 1);
+    const maxTo = lastIdx + 8;
     let f = Number(from);
     let t = Number(to);
-    if(!Number.isFinite(f) || !Number.isFinite(t)){
+    if(!Number.isFinite(f) || !Number.isFinite(t)) return null;
+    let width = t - f;
+    if(width <= 1) return null;
+    if(t > maxTo){
+      const shift = t - maxTo;
+      f -= shift;
+      t = maxTo;
+    }
+    if(f < 0){
+      const shift = -f;
+      t += shift;
+      f = 0;
+      if(t > maxTo){
+        f -= (t - maxTo);
+        t = maxTo;
+      }
+    }
+    width = t - f;
+    if(width <= 1) return null;
+    return { from: f, to: t };
+  }
+  function setVisibleLogicalRangeSafe(from, to){
+    if(!chart || !candles.length) return;
+    const clamped = clampVisibleLogicalRange(from, to);
+    if(!clamped){
       try { chart.timeScale().fitContent(); } catch(_){}
       return;
     }
-    t = Math.min(t, lastIdx + 8);
-    if(f > t) f = Math.max(0, t - Math.max(12, lastIdx * 0.5));
-    if(f > t){
+    if(clamped.from > clamped.to){
       try {
         chart.timeScale().resetTimeScale();
         chart.timeScale().fitContent();
@@ -10529,12 +10620,55 @@ window.addEventListener('resize', () => {
       return;
     }
     try {
-      chart.timeScale().setVisibleLogicalRange({ from: f, to: t });
+      chart.timeScale().setVisibleLogicalRange(clamped);
     } catch(_){
       try {
         chart.timeScale().resetTimeScale();
         chart.timeScale().fitContent();
       } catch(__){}
+    }
+  }
+  function zoomChartTimeScaleAt(event, zoomIn){
+    if(!chart) return;
+    const ts = chart.timeScale();
+    const range = ts.getVisibleLogicalRange();
+    if(!range) return;
+    const rect = drawCanvas ? drawCanvas.getBoundingClientRect() : null;
+    const x = rect ? event.clientX - rect.left : null;
+    let anchor = (range.from + range.to) / 2;
+    if(x != null && typeof ts.coordinateToLogical === 'function'){
+      const logical = ts.coordinateToLogical(x);
+      if(logical != null && Number.isFinite(logical)) anchor = logical;
+    }
+    const scale = zoomIn ? 0.87 : 1.15;
+    const width = range.to - range.from;
+    const newWidth = Math.max(4, width * scale);
+    const ratio = width > 0 ? (anchor - range.from) / width : 0.5;
+    const next = clampVisibleLogicalRange(anchor - newWidth * ratio, anchor + newWidth * (1 - ratio));
+    if(next){
+      const before = ts.getVisibleLogicalRange();
+      setVisibleLogicalRangeSafe(next.from, next.to);
+      const after = ts.getVisibleLogicalRange();
+      if(zoomIn && before && after && Math.abs((after.to - after.from) - (before.to - before.from)) < 0.35){
+        let spacing = 8, minSp = 4;
+        try {
+          const opts = ts.options();
+          spacing = opts.barSpacing || spacing;
+          minSp = opts.minBarSpacing || minSp;
+        } catch(_){}
+        const newSp = Math.max(minSp, spacing * 0.9);
+        if(newSp < spacing - 0.01){
+          try { ts.applyOptions({ barSpacing: newSp }); } catch(_){}
+        }
+      } else if(!zoomIn && before && after && Math.abs((after.to - after.from) - (before.to - before.from)) < 0.35){
+        let spacing = 8;
+        try { spacing = ts.options().barSpacing || spacing; } catch(_){}
+        const newSp = Math.min(80, spacing * 1.1);
+        if(newSp > spacing + 0.01){
+          try { ts.applyOptions({ barSpacing: newSp }); } catch(_){}
+        }
+      }
+      scheduleRedrawDrawings();
     }
   }
   function beginDrawDragFromHit(loc, hit, event, captureEl){
@@ -10794,6 +10928,7 @@ window.addEventListener('resize', () => {
       drawPending.points.push(pt);
       if(drawPending.points.length >= DRAW_NEED[drawTool]) commitDrawing();
     } else if(drawPending && drawPending.type === drawTool && DRAW_NEED[drawTool] === 2 && drawPending.points.length === 1){
+      if(drawTool === 'channel') updateChannelHalfFromPointer(drawPending, loc);
       drawPending.points.push(pt);
       commitDrawing();
     } else drawPending = { type: drawTool, points:[pt], preview: pt };
@@ -10848,7 +10983,10 @@ window.addEventListener('resize', () => {
       const last = drawPending.points[drawPending.points.length - 1];
       const a = toXY(last), b = toXY(pt);
       if(a && b && Math.hypot(a.x - b.x, a.y - b.y) >= 3 && drawPending.points.length < 500) drawPending.points.push(pt);
-    } else if((DRAW_NEED[drawPending.type] || 1) >= 2 && drawPending.points.length === 1) drawPending.preview = pt;
+    } else if((DRAW_NEED[drawPending.type] || 1) >= 2 && drawPending.points.length === 1){
+      drawPending.preview = pt;
+      if(drawPending.type === 'channel') updateChannelHalfFromPointer(drawPending, loc);
+    }
     redrawDrawings();
   }
   function onDrawUp(event){
@@ -10887,7 +11025,10 @@ window.addEventListener('resize', () => {
       drawPending = null;
     } else if(drawPending && DRAW_NEED[drawPending.type] === 2 && drawPending.points.length === 1 && drawMoved){
       const pt = dataFrom(loc);
-      if(pt) drawPending.points.push(pt);
+      if(pt){
+        if(drawPending.type === 'channel') updateChannelHalfFromPointer(drawPending, loc);
+        drawPending.points.push(pt);
+      }
       commitDrawing();
     } else if(drawPending && DRAW_NEED[drawPending.type] === 1 && drawPending.type !== 'text'){
       commitDrawing();
@@ -10952,12 +11093,7 @@ window.addEventListener('resize', () => {
     drawCanvas.addEventListener('wheel', event => {
       if(!chart) return;
       event.preventDefault();
-      const range = chart.timeScale().getVisibleLogicalRange();
-      if(!range) return;
-      const scale = event.deltaY > 0 ? 1.15 : 0.87;
-      const center = (range.from + range.to) / 2;
-      const half = (range.to - range.from) / 2 * scale;
-      chart.timeScale().setVisibleLogicalRange({ from: center - half, to: center + half });
+      zoomChartTimeScaleAt(event, event.deltaY < 0);
     }, { passive:false });
     resizeDrawLayer();
     updateDrawPointer(false);
