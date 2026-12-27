@@ -12257,6 +12257,16 @@ window.addEventListener('resize', () => {
     if(tickMarkType === T.DayOfMonth) return String(date.getUTCDate());
     return null;
   }
+  function chartPhoneTimeAxisHtmlYears(){
+    if(!chart || !isPhone()) return false;
+    let range;
+    try { range = chart.timeScale().getVisibleLogicalRange(); } catch(_){ return false; }
+    if(!range) return false;
+    const span = range.to - range.from;
+    if(barId === '1D' || barId === '1W') return span > 120;
+    if(barId === '1H') return span > 96;
+    return span > 72;
+  }
   function chartSkipLeadingPartialYearOnLeft(year, range){
     if(!candles.length || !range) return false;
     const i0 = Math.max(0, Math.floor(range.from));
@@ -12264,6 +12274,34 @@ window.addEventListener('resize', () => {
     const by = new Date(bar.time * 1000).getUTCFullYear();
     const bm = new Date(bar.time * 1000).getUTCMonth();
     return year === by && bm >= 6;
+  }
+  function chartTimeTickCoordX(time, tSec){
+    if(!chart) return null;
+    let x = null;
+    try { x = chart.timeScale().timeToCoordinate(time); } catch(_){}
+    if((x == null || !Number.isFinite(x)) && tSec != null){
+      try { x = chart.timeScale().timeToCoordinate(tSec); } catch(_){}
+    }
+    return x != null && Number.isFinite(x) ? x : null;
+  }
+  function chartTimeTickFitsAxis(x, half, edgePad){
+    const bounds = chartTimeAxisLabelBounds();
+    if(bounds.tsW < 40) return true;
+    const pad = edgePad != null ? edgePad : 6;
+    return x - half >= bounds.leftMin + pad && x + half <= bounds.rightMax - pad;
+  }
+  function chartTimeYearTickX(year, i0, i1){
+    let tSec = Math.floor(Date.UTC(year, 0, 1) / 1000);
+    let x = chartTimeTickCoordX({ year, month: 1, day: 1 }, tSec);
+    if(x == null){
+      for(let i = i0; i <= i1; i++){
+        if(new Date(candles[i].time * 1000).getUTCFullYear() !== year) continue;
+        tSec = candles[i].time;
+        x = chartTimeTickCoordX(tSec, tSec);
+        break;
+      }
+    }
+    return { x, tSec };
   }
   function refreshChartPhoneTimeAxisLabels(){
     const layer = $('mkt-time-axis-labels');
@@ -12278,40 +12316,42 @@ window.addEventListener('resize', () => {
     const i1 = Math.min(candles.length - 1, Math.ceil(range.to));
     const years = new Set();
     for(let i = i0; i <= i1; i++) years.add(new Date(candles[i].time * 1000).getUTCFullYear());
+    const edgePad = 8;
+    const labelGap = 12;
+    const candidates = [];
     [...years].sort((a, b) => a - b).forEach(year => {
       const label = curLang === 'zh' ? (String(year) + '年') : String(year);
-      let tSec = Math.floor(Date.UTC(year, 0, 1) / 1000);
-      let x = null;
-      try { x = chart.timeScale().timeToCoordinate(tSec); } catch(_){}
-      if(x == null || !Number.isFinite(x)){
-        for(let i = i0; i <= i1; i++){
-          if(new Date(candles[i].time * 1000).getUTCFullYear() !== year) continue;
-          tSec = candles[i].time;
-          try { x = chart.timeScale().timeToCoordinate(tSec); } catch(_){}
-          break;
-        }
-      }
-      if(x == null || !Number.isFinite(x)) return;
       const half = Math.max(CHART_TIME_YEAR_LABEL_HALF_PX, chartTimeLabelHalfWidthPx(label));
-      const edgePad = 8;
-      const fits = x - half >= bounds.leftMin + edgePad && x + half <= bounds.rightMax - edgePad;
-      if(!fits){
-        if(x - half < bounds.leftMin + edgePad){
-          if(chartSkipLeadingPartialYearOnLeft(year, range)) return;
-          const pick = chartTimeEdgeOverlays.left;
-          if(!pick || x < pick.x) chartTimeEdgeOverlays.left = { text: label, x };
-        } else if(x + half > bounds.rightMax - edgePad){
-          const pick = chartTimeEdgeOverlays.right;
-          if(!pick || x > pick.x) chartTimeEdgeOverlays.right = { text: label, x };
-        }
-        return;
+      const pos = chartTimeYearTickX(year, i0, i1);
+      if(pos.x == null) return;
+      candidates.push({ year, label, half, x: pos.x });
+    });
+    let leftEdge = null;
+    let rightEdge = null;
+    candidates.forEach(c => {
+      if(chartTimeTickFitsAxis(c.x, c.half, edgePad)) return;
+      if(c.x - c.half < bounds.leftMin + edgePad){
+        if(chartSkipLeadingPartialYearOnLeft(c.year, range)) return;
+        if(!leftEdge || c.x < leftEdge.x) leftEdge = c;
+      } else if(c.x + c.half > bounds.rightMax - edgePad){
+        if(!rightEdge || c.x > rightEdge.x) rightEdge = c;
       }
-      const cx = chartLayoutPadLeft + x;
-      if(x + half > bounds.tsW - bounds.rightInset - edgePad || x - half < bounds.leftMin + edgePad) return;
+    });
+    if(leftEdge) chartTimeEdgeOverlays.left = { text: leftEdge.label, x: leftEdge.x };
+    if(rightEdge) chartTimeEdgeOverlays.right = { text: rightEdge.label, x: rightEdge.x };
+    const placed = [];
+    candidates.forEach(c => {
+      if(leftEdge && c.year === leftEdge.year) return;
+      if(rightEdge && c.year === rightEdge.year) return;
+      if(!chartTimeTickFitsAxis(c.x, c.half, edgePad)) return;
+      const a = c.x - c.half;
+      const b = c.x + c.half;
+      if(placed.some(p => b > p.a - labelGap && a < p.b + labelGap)) return;
+      placed.push({ a, b });
       const span = document.createElement('span');
       span.className = 'mkt-time-axis-lbl';
-      span.textContent = label;
-      span.style.left = cx + 'px';
+      span.textContent = c.label;
+      span.style.left = (chartLayoutPadLeft + c.x) + 'px';
       span.style.transform = 'translateX(-50%)';
       layer.appendChild(span);
     });
@@ -12322,11 +12362,10 @@ window.addEventListener('resize', () => {
     const rightEl = $('mkt-time-edge-year-r');
     const L = chartTimeEdgeOverlays.left;
     const R = chartTimeEdgeOverlays.right;
-    const bounds = chartTimeAxisLabelBounds();
+    const inset = chartRightPriceScaleWidthPx() + 4;
     if(leftEl){
       if(L){
-        const cx = Math.max(chartLayoutPadLeft + bounds.leftMin, chartLayoutPadLeft + L.x);
-        leftEl.style.left = cx + 'px';
+        leftEl.style.left = '6px';
         leftEl.style.right = 'auto';
         leftEl.style.transform = 'none';
         leftEl.textContent = L.text;
@@ -12335,12 +12374,9 @@ window.addEventListener('resize', () => {
     }
     if(rightEl){
       if(R){
-        const anchor = chartLayoutPadLeft + R.x;
-        const maxCx = bounds.tsW - bounds.rightInset - 4;
-        const cx = Math.min(maxCx, anchor);
-        rightEl.style.left = cx + 'px';
-        rightEl.style.right = 'auto';
-        rightEl.style.transform = 'translateX(-100%)';
+        rightEl.style.left = 'auto';
+        rightEl.style.right = inset + 'px';
+        rightEl.style.transform = 'none';
         rightEl.textContent = R.text;
         rightEl.hidden = false;
       } else { rightEl.textContent = ''; rightEl.hidden = true; }
@@ -12367,14 +12403,19 @@ window.addEventListener('resize', () => {
         }
       });
     } catch(_){}
+    const htmlYears = chartPhoneTimeAxisHtmlYears();
+    const layer = $('mkt-time-axis-labels');
+    if(layer) layer.innerHTML = '';
     try {
       chart.timeScale().applyOptions({
         tickMarkFormatter: chartTimeTickMarkFormatter,
-        ticksVisible: !isPhone()
+        ticksVisible: !isPhone() || !htmlYears
       });
     } catch(_){}
-    if(isPhone()) refreshChartPhoneTimeAxisLabels();
-    else syncChartTimeEdgeOverlays();
+    if(isPhone() && htmlYears) refreshChartPhoneTimeAxisLabels();
+    else if(isPhone()){
+      requestAnimationFrame(() => syncChartTimeEdgeOverlays());
+    }
   }
   function chartTimeLeftGutterBars(){
     let spacing = CHART_BAR_SPACING_MIN;
@@ -13093,11 +13134,48 @@ window.addEventListener('resize', () => {
   function chartTimeTickMarkFormatter(time, tickMarkType, locale){
     const LC = window.LightweightCharts;
     const T = LC && LC.TickMarkType ? LC.TickMarkType : {};
-    if(isPhone()){
+    if(isPhone() && chartPhoneTimeAxisHtmlYears()){
       if(tickMarkType === T.Year || tickMarkType === T.Month || tickMarkType === T.DayOfMonth) return '';
+      return null;
+    }
+    if(isPhone() && !chartPhoneTimeAxisHtmlYears() && (tickMarkType === T.Month || tickMarkType === T.DayOfMonth)){
+      const mLabel = chartFormatTickMarkLabel(time, tickMarkType);
+      if(mLabel == null) return null;
+      const mSec = chartCoerceTickTimeSec(time);
+      const mx = chartTimeTickCoordX(time, mSec);
+      if(mx == null) return mLabel;
+      const mHalf = chartTimeLabelHalfWidthPx(mLabel);
+      return chartTimeTickFitsAxis(mx, mHalf, 4) ? mLabel : '';
+    }
+    if(isPhone() && tickMarkType === T.Year && curLang === 'zh'){
+      let year = null;
+      let tSec = chartCoerceTickTimeSec(time);
+      if(tSec != null) year = new Date(tSec * 1000).getUTCFullYear();
+      else if(time && typeof time === 'object' && Number.isFinite(time.year)) year = time.year;
+      if(year == null) return null;
+      const label = String(year) + '年';
+      const half = Math.max(CHART_TIME_YEAR_LABEL_HALF_PX, chartTimeLabelHalfWidthPx(label));
+      const x = chartTimeTickCoordX(time, tSec);
+      if(x == null) return label;
+      if(chartTimeTickFitsAxis(x, half, 6)) return label;
+      if(x - half < chartTimeAxisLabelBounds().leftMin + 6){
+        const pick = chartTimeEdgeOverlays.left;
+        if(!pick || x < pick.x) chartTimeEdgeOverlays.left = { text: label, x };
+      } else if(x + half > chartTimeAxisLabelBounds().rightMax - 6){
+        const pick = chartTimeEdgeOverlays.right;
+        if(!pick || x > pick.x) chartTimeEdgeOverlays.right = { text: label, x };
+      }
+      return '';
     }
     const label = chartFormatTickMarkLabel(time, tickMarkType);
     if(label == null) return null;
+    if(isPhone()){
+      const tSec = chartCoerceTickTimeSec(time);
+      const half = chartTimeLabelHalfWidthPx(label);
+      const x = chartTimeTickCoordX(time, tSec);
+      if(x == null) return label;
+      return chartTimeTickFitsAxis(x, half, 4) ? label : '';
+    }
     return label;
   }
   function chartOptions(){
@@ -13131,7 +13209,7 @@ window.addEventListener('resize', () => {
         minBarSpacing:CHART_BAR_SPACING_MIN,
         fixLeftEdge:false,
         fixRightEdge:false,
-        ticksVisible: !phone,
+        ticksVisible: phone ? false : true,
         tickMarkFormatter: chartTimeTickMarkFormatter
       },
       crosshair: { mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0 },
@@ -14090,7 +14168,10 @@ window.addEventListener('resize', () => {
     probeTimeEdgeYear(){
       const left = document.getElementById('mkt-time-edge-year');
       const right = document.getElementById('mkt-time-edge-year-r');
+      const layer = document.getElementById('mkt-time-axis-labels');
       return {
+        htmlYears: chartPhoneTimeAxisHtmlYears(),
+        axisLabelCount: layer ? layer.querySelectorAll('.mkt-time-axis-lbl').length : 0,
         leftText: left?.hidden ? '' : (left?.textContent || ''),
         rightText: right?.hidden ? '' : (right?.textContent || ''),
         bounds: chartTimeAxisLabelBounds(),
