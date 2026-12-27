@@ -8787,6 +8787,7 @@ window.addEventListener('resize', () => {
   }
   function resetChartPriceScale(){
     if(!chart || !candleSeries) return;
+    chartPriceUserLocked = false;
     try {
       candleSeries.priceScale().applyOptions({ autoScale: true, scaleMargins: chartPriceScaleMargins(false) });
     } catch(_){}
@@ -10090,6 +10091,8 @@ window.addEventListener('resize', () => {
   let drawPending = null;
   let drawDrag = null;
   let priceAxisDrag = null;
+  let chartPriceUserLocked = false;
+  let chartPriceFitTimer = null;
   let drawCanvas = null;
   let drawDown = null;
   let drawMoved = false;
@@ -11250,6 +11253,7 @@ window.addEventListener('resize', () => {
     }
     try {
       chart.timeScale().setVisibleLogicalRange(clamped);
+      ensureChartTimeAxisLeftLabelRoom();
     } catch(_){
       try {
         chart.timeScale().resetTimeScale();
@@ -11430,6 +11434,7 @@ window.addEventListener('resize', () => {
   }
   function chartZoomOutStep(anchorRatio, pinchAnchored){
     if(!chart || !candles.length) return false;
+    releaseChartPriceScaleForTimeZoom();
     const lastIdx = Math.max(0, candles.length - 1);
     const chartW = chartTimeScaleWidthPx();
     if(chartW < 16) return false;
@@ -11483,6 +11488,7 @@ window.addEventListener('resize', () => {
     try {
       chart.applyOptions({ timeScale: { barSpacing: newSpacing, minBarSpacing: CHART_BAR_SPACING_MIN } });
       ts.setVisibleLogicalRange(next);
+      ensureChartTimeAxisLeftLabelRoom();
     } catch(_){ return false; }
     scheduleRedrawDrawings();
     scheduleChartHistoryCheck();
@@ -11499,6 +11505,7 @@ window.addEventListener('resize', () => {
   }
   function chartApplyBarSpacingZoom(anchor, range, zoomIn){
     if(!chart || !range) return false;
+    if(zoomIn) releaseChartPriceScaleForTimeZoom();
     const ts = chart.timeScale();
     const minSpacing = chartMinBarSpacing();
     let barSpacing = 6;
@@ -11542,6 +11549,7 @@ window.addEventListener('resize', () => {
   }
   function zoomChartTimeScaleAt(event, zoomIn){
     if(!chart || !candles.length) return;
+    releaseChartPriceScaleForTimeZoom();
     const ts = chart.timeScale();
     const range = ts.getVisibleLogicalRange();
     if(!range) return;
@@ -11593,6 +11601,93 @@ window.addEventListener('resize', () => {
     const top = isPhone() ? 0.17 : 0.13;
     const bottom = isPhone() ? Math.max(autoBottom, 0.15) : Math.max(autoBottom, 0.11);
     return { top, bottom };
+  }
+  function chartVisibleCandleLogicalIndices(){
+    if(!chart || !candles.length) return null;
+    const range = chart.timeScale().getVisibleLogicalRange();
+    if(!range) return null;
+    const i0 = Math.max(0, Math.floor(range.from));
+    const i1 = Math.min(candles.length - 1, Math.ceil(range.to));
+    if(i1 < i0) return null;
+    return { i0, i1 };
+  }
+  function visibleCandlesPriceExtent(){
+    const idx = chartVisibleCandleLogicalIndices();
+    if(!idx) return null;
+    let minL = Infinity;
+    let maxH = -Infinity;
+    for(let i = idx.i0; i <= idx.i1; i++){
+      const bar = candles[i];
+      if(!bar) continue;
+      minL = Math.min(minL, bar.low);
+      maxH = Math.max(maxH, bar.high);
+    }
+    maLines.forEach((line, mi) => {
+      if(!line.on || !maSeries[mi]) return;
+      for(let i = idx.i0; i <= idx.i1; i++){
+        const v = maValue(i, line.period);
+        if(v == null || !Number.isFinite(v)) continue;
+        minL = Math.min(minL, v);
+        maxH = Math.max(maxH, v);
+      }
+    });
+    if(!Number.isFinite(minL) || !Number.isFinite(maxH) || maxH <= minL) return null;
+    const half = (maxH - minL) / 2;
+    const mid = (maxH + minL) / 2;
+    const pad = chartPriceLabelPadPrice(half);
+    let from = mid - half - pad;
+    const to = mid + half + pad;
+    if(minL >= 0) from = Math.max(0, from);
+    return { from, to };
+  }
+  function scheduleChartPriceAutoscaleFit(){
+    if(chartPriceFitTimer) clearTimeout(chartPriceFitTimer);
+    chartPriceFitTimer = setTimeout(() => {
+      chartPriceFitTimer = null;
+      if(chartPriceUserLocked || !chart || !candleSeries) return;
+      try {
+        candleSeries.priceScale().applyOptions({ autoScale: true, scaleMargins: chartPriceScaleMargins(false) });
+      } catch(_){}
+    }, 40);
+  }
+  function releaseChartPriceScaleForTimeZoom(){
+    chartPriceUserLocked = false;
+    scheduleChartPriceAutoscaleFit();
+  }
+  function candleAutoscaleInfoProvider(original){
+    if(chartPriceUserLocked) return original();
+    const ext = visibleCandlesPriceExtent();
+    if(!ext) return original();
+    return { priceRange: { minValue: ext.from, maxValue: ext.to } };
+  }
+  const CHART_TIME_LEFT_LABEL_PX = 44;
+  function chartTimeLeftGutterBars(){
+    let spacing = CHART_BAR_SPACING_MIN;
+    try {
+      spacing = chart.timeScale().options().barSpacing || spacing;
+    } catch(_){}
+    const px = isPhone() ? (curLang === 'zh' ? CHART_TIME_LEFT_LABEL_PX : 30) : 24;
+    return px / Math.max(spacing, CHART_BAR_SPACING_MIN);
+  }
+  function ensureChartTimeAxisLeftLabelRoom(){
+    if(!chart || !candles.length || !isPhone()) return;
+    const ts = chart.timeScale();
+    let range = ts.getVisibleLogicalRange();
+    if(!range) return;
+    const gutter = chartTimeLeftGutterBars();
+    const minFrom = -(CHART_ZOOM_OUTER_PAD_MAX + gutter + 2);
+    if(range.from > -gutter + 0.2){
+      const delta = range.from + gutter;
+      let from = range.from - delta;
+      let to = range.to - delta;
+      if(from < minFrom){
+        const slip = minFrom - from;
+        from = minFrom;
+        to += slip;
+      }
+      const next = clampChartVisibleRange(from, to);
+      if(next) try { ts.setVisibleLogicalRange(next); } catch(_){}
+    }
   }
   function chartPriceLabelPadPrice(halfSpan){
     if(!Number.isFinite(halfSpan) || halfSpan <= 0) return 0;
@@ -11670,6 +11765,7 @@ window.addEventListener('resize', () => {
       event.stopPropagation();
       clearDrawPointerGestureState();
       try { hit.series.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) }); } catch(_){}
+      chartPriceUserLocked = true;
       priceAxisDrag = {
         ptrId: event.pointerId,
         series: hit.series,
@@ -12041,6 +12137,7 @@ window.addEventListener('resize', () => {
           event.preventDefault();
           event.stopPropagation();
           clearDrawPointerGestureState();
+          chartPriceUserLocked = true;
           try { hit.series.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) }); } catch(_){}
           const half0 = (range.to - range.from) / 2;
           priceAxisDrag = {
@@ -12069,12 +12166,7 @@ window.addEventListener('resize', () => {
       selectedDrawId = null;
       drawToolbarId = null;
       const range = chart && chart.timeScale().getVisibleLogicalRange();
-      let priceRange = null;
-      try {
-        const ps = candleSeries && candleSeries.priceScale();
-        if(ps && ps.getVisibleRange) priceRange = ps.getVisibleRange();
-      } catch(_){}
-      if(range) drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range, priceRange, chartH: drawCanvas.clientHeight || 1, scaleUnlocked: true };
+      if(range) drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range };
       try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
       syncDrawUi();
       redrawDrawings();
@@ -12088,12 +12180,7 @@ window.addEventListener('resize', () => {
         syncDrawUi();
         redrawDrawings();
         const range = chart && chart.timeScale().getVisibleLogicalRange();
-        let priceRange = null;
-        try {
-          const ps = candleSeries && candleSeries.priceScale();
-          if(ps && ps.getVisibleRange) priceRange = ps.getVisibleRange();
-        } catch(_){}
-        if(range) drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range, priceRange, chartH: drawCanvas.clientHeight || 1, scaleUnlocked: true };
+        if(range) drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range };
         try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
         return;
       }
@@ -12158,23 +12245,11 @@ window.addEventListener('resize', () => {
     }
     if(drawDrag && drawDrag.mode !== 'pan') event.preventDefault();
     if(drawDrag && drawDrag.mode === 'pan' && drawDrag.range && chart){
-      if(drawMoved && drawDrag.scaleUnlocked && candleSeries){
-        drawDrag.scaleUnlocked = false;
-        try { candleSeries.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) }); } catch(_){}
-      }
       let spacing = 8;
       try { spacing = chart.timeScale().options().barSpacing || 8; } catch(_){}
       const bars = (loc.x - drawDrag.startX) / spacing;
-      chart.timeScale().setVisibleLogicalRange({ from: drawDrag.range.from - bars, to: drawDrag.range.to - bars });
+      setVisibleLogicalRangeSafe(drawDrag.range.from - bars, drawDrag.range.to - bars);
       scheduleChartHistoryCheck();
-      if(drawDrag.priceRange && drawDrag.priceRange.from != null && candleSeries){
-        const dy = loc.y - drawDrag.startY;
-        const span = drawDrag.priceRange.to - drawDrag.priceRange.from;
-        const half = span / 2;
-        const mid0 = (drawDrag.priceRange.from + drawDrag.priceRange.to) / 2;
-        const shift = (dy / (drawDrag.chartH || 1)) * span;
-        setChartPriceVisibleRange(candleSeries, mid0 + shift, half);
-      }
       scheduleRedrawDrawings();
       return;
     }
@@ -12310,9 +12385,20 @@ window.addEventListener('resize', () => {
     updateDrawPointer();
   }
 
+  function chartTimeTickMarkFormatter(time, tickMarkType, locale){
+    const LC = window.LightweightCharts;
+    const yearType = LC && LC.TickMarkType ? LC.TickMarkType.Year : 0;
+    if(tickMarkType !== yearType || curLang !== 'zh') return null;
+    let year = null;
+    if(typeof time === 'number' && Number.isFinite(time)) year = new Date(time * 1000).getUTCFullYear();
+    else if(time && typeof time === 'object' && Number.isFinite(time.year)) year = time.year;
+    if(year != null) return String(year) + '年';
+    return null;
+  }
   function chartOptions(){
     const c = colors();
     const LC = window.LightweightCharts;
+    const phone = isPhone();
     return {
       layout: {
         background: { type:'solid', color:c.bg },
@@ -12332,7 +12418,8 @@ window.addEventListener('resize', () => {
         rightOffset:10,
         minBarSpacing:CHART_BAR_SPACING_MIN,
         fixLeftEdge:false,
-        fixRightEdge:false
+        fixRightEdge:false,
+        tickMarkFormatter: chartTimeTickMarkFormatter
       },
       crosshair: { mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0 },
       localization: { timeFormatter: formatTime },
@@ -12340,7 +12427,7 @@ window.addEventListener('resize', () => {
         mouseWheel: false,
         pressedMouseMove: true,
         horzTouchDrag: true,
-        vertTouchDrag: true
+        vertTouchDrag: !phone
       },
       handleScale: {
         mouseWheel: false,
@@ -12371,6 +12458,7 @@ window.addEventListener('resize', () => {
       logical = chart.timeScale().getVisibleLogicalRange();
     }
     if(logical) setVisibleLogicalRangeSafe(logical.from - padL, Math.min(logical.to, lastIdx + padR));
+    ensureChartTimeAxisLeftLabelRoom();
     resizeDrawLayer();
     applyRsiPaneLayout();
     positionPaneTags();
@@ -12496,7 +12584,8 @@ window.addEventListener('resize', () => {
       upColor:c.up, downColor:c.down, borderVisible:true,
       borderUpColor:c.upBorder, borderDownColor:c.downBorder,
       wickUpColor:c.upBorder || c.up, wickDownColor:c.downBorder || c.down,
-      priceFormat: priceFormat()
+      priceFormat: priceFormat(),
+      autoscaleInfoProvider: candleAutoscaleInfoProvider
     });
     volumeSeries = chart.addCustomSeries(volCustomPaneView, {
       priceScaleId: 'volume',
@@ -12525,7 +12614,10 @@ window.addEventListener('resize', () => {
     applyVolumeVisibility();
     applyChartGrid();
     chart.subscribeCrosshairMove(onCrosshair);
-    chart.timeScale().subscribeVisibleLogicalRangeChange(() => scheduleRedrawDrawings());
+    chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+      scheduleRedrawDrawings();
+      scheduleChartPriceAutoscaleFit();
+    });
     installDrawScaleSync();
     installRsiPaneLayoutSync();
     initDrawLayer();
@@ -13224,6 +13316,13 @@ window.addEventListener('resize', () => {
         return r && Number.isFinite(r.from) && Number.isFinite(r.to) ? r.to - r.from : null;
       } catch(_){ return null; }
     },
+    getCandlePriceRange(){
+      if(!candleSeries) return null;
+      try {
+        return candleSeries.priceScale().getVisibleRange();
+      } catch(_){ return null; }
+    },
+    getVisibleCandlesPriceExtent(){ return visibleCandlesPriceExtent(); },
     getPriceLabelClearance(){
       return chartPriceLabelClearance(candleSeries);
     },
