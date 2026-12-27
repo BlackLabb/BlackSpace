@@ -594,7 +594,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-wl-row-wrap:hover .mkt-wl-move,.mkt-wl-row-wrap:focus-within .mkt-wl-move{opacity:1}
 .mkt-wl-move:hover{background:#f0f3fa;color:#2962ff}
 .mkt-wl-chev{width:14px;color:#787b86;font-size:11px;flex-shrink:0}
-.mkt-wl-row{display:block;width:100%;padding:0;border:0;border-bottom:1px solid #eceff3;background:#fff;text-align:left;color:#131722;cursor:grab;touch-action:pan-x}
+.mkt-wl-row{display:block;width:100%;padding:0;border:0;border-bottom:1px solid #eceff3;background:#fff;text-align:left;color:#131722;cursor:grab;touch-action:pan-y}
 .mkt-swipe-wrap.is-wl-reordering .mkt-wl-row{cursor:grabbing;touch-action:none}
 .mkt-swipe-wrap.is-wl-reordering{z-index:6;position:relative;touch-action:none}
 .mkt-swipe-wrap.is-wl-reordering .mkt-swipe-front{box-shadow:0 6px 20px rgba(19,23,34,.14);touch-action:none}
@@ -610,7 +610,8 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-swipe-wrap{position:relative;overflow:hidden;background:#fff;border-bottom:1px solid #eceff3;isolation:isolate}
 .mkt-swipe-delete{position:absolute;right:0;top:0;bottom:0;width:72px;background:#f23645;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:700;line-height:1;pointer-events:none;opacity:0;visibility:hidden}
 .mkt-swipe-wrap.is-swiping .mkt-swipe-delete{opacity:1;visibility:visible}
-.mkt-swipe-front{position:relative;z-index:2;width:100%;box-sizing:border-box;background:#fff;touch-action:pan-x;will-change:transform}
+.mkt-swipe-front{position:relative;z-index:2;width:100%;box-sizing:border-box;background:#fff;touch-action:pan-y;will-change:transform}
+.mkt-swipe-front.is-dragging,.mkt-swipe-front.is-dragging .mkt-wl-row{touch-action:none}
 .mkt-swipe-front.is-dragging{transition:none}
 .mkt-swipe-front:not(.is-dragging){transition:transform .18s ease}
 .mkt-swipe-front .mkt-row{width:100%;border-bottom:0}
@@ -8816,6 +8817,7 @@ window.addEventListener('resize', () => {
     try { localStorage.setItem('bs_mkt_symbol', symbolId); } catch(_){}
     saveWatchlist();
     loadStoredDrawings();
+    renderLists();
     renderChrome();
     refreshQuotes();
     if(!isPhone() || phoneChart) bootChart();
@@ -9352,26 +9354,34 @@ window.addEventListener('resize', () => {
   }
   let watchlistReorderSession = null;
   let watchlistReorderListeners = false;
-  let watchlistReorderTouchBlock = null;
-  function watchlistReorderSetTouchBlock(on){
-    if(on){
-      if(watchlistReorderTouchBlock) return;
-      watchlistReorderTouchBlock = event => {
-        if(watchlistReorderSession) event.preventDefault();
-      };
-      document.addEventListener('touchmove', watchlistReorderTouchBlock, { passive: false, capture: true });
+  let watchlistTouchBlock = null;
+  let watchlistTouchBlockDepth = 0;
+  function watchlistTouchBlockSync(){
+    if(watchlistTouchBlockDepth > 0){
+      if(watchlistTouchBlock) return;
+      watchlistTouchBlock = event => { event.preventDefault(); };
+      document.addEventListener('touchmove', watchlistTouchBlock, { passive: false, capture: true });
       return;
     }
-    if(!watchlistReorderTouchBlock) return;
-    document.removeEventListener('touchmove', watchlistReorderTouchBlock, { capture: true });
-    watchlistReorderTouchBlock = null;
+    if(!watchlistTouchBlock) return;
+    document.removeEventListener('touchmove', watchlistTouchBlock, { capture: true });
+    watchlistTouchBlock = null;
+  }
+  function watchlistTouchBlockAcquire(){
+    watchlistTouchBlockDepth += 1;
+    watchlistTouchBlockSync();
+  }
+  function watchlistTouchBlockRelease(){
+    watchlistTouchBlockDepth = Math.max(0, watchlistTouchBlockDepth - 1);
+    watchlistTouchBlockSync();
   }
   function finishWatchlistReorderSession(event){
     const sess = watchlistReorderSession;
     if(!sess) return;
     if(event && event.pointerId != null && sess.ptrId !== event.pointerId) return;
     watchlistReorderSession = null;
-    watchlistReorderSetTouchBlock(false);
+    if(typeof sess.rowTouchBlockOff === 'function') sess.rowTouchBlockOff();
+    else watchlistTouchBlockRelease();
     window.removeEventListener('pointerup', finishWatchlistReorderSession, true);
     window.removeEventListener('pointercancel', finishWatchlistReorderSession, true);
     if(sess.committed) return;
@@ -9416,6 +9426,17 @@ window.addEventListener('resize', () => {
     let ptrId = null;
     let downX = 0;
     let downY = 0;
+    let rowTouchBlock = false;
+    const rowTouchBlockOn = () => {
+      if(rowTouchBlock) return;
+      rowTouchBlock = true;
+      watchlistTouchBlockAcquire();
+    };
+    const rowTouchBlockOff = () => {
+      if(!rowTouchBlock) return;
+      rowTouchBlock = false;
+      watchlistTouchBlockRelease();
+    };
     const listArr = () => watchlistArrayFor(listMeta);
     const beginReorder = (event) => {
       if(reordering) return true;
@@ -9437,16 +9458,38 @@ window.addEventListener('resize', () => {
         listMeta,
         lastY: event.clientY,
         committed: false,
+        rowTouchBlockOff,
         afterCommit(){
           renderLists();
           window.setTimeout(() => { suppressClick = false; }, 280);
         }
       };
-      watchlistReorderSetTouchBlock(true);
+      rowTouchBlockOn();
       try { wrap.setPointerCapture(event.pointerId); } catch(_){}
       try { front.setPointerCapture(event.pointerId); } catch(_){}
       if(event.cancelable) event.preventDefault();
       return true;
+    };
+    const beginSwipe = (event) => {
+      if(swiping) return true;
+      if(watchlistIds.length < 2) return false;
+      swiping = true;
+      suppressClick = true;
+      front.classList.add('is-dragging');
+      rowTouchBlockOn();
+      try { front.setPointerCapture(event.pointerId); } catch(_){}
+      if(event.cancelable) event.preventDefault();
+      return true;
+    };
+    const finishSwipeGesture = (deleteIfPastThreshold) => {
+      if(!swiping) return;
+      try { front.releasePointerCapture(ptrId); } catch(_){}
+      suppressClick = true;
+      if(deleteIfPastThreshold && offsetX <= -reveal * 0.42) removeFromWatchlist(symId);
+      else resetSwipe();
+      swiping = false;
+      rowTouchBlockOff();
+      window.setTimeout(() => { suppressClick = false; }, 320);
     };
     const setSwipeUi = () => {
       wrap.classList.toggle('is-swiping', offsetX < -2);
@@ -9484,13 +9527,22 @@ window.addEventListener('resize', () => {
       if(!active || event.pointerId !== ptrId) return;
       const dx = event.clientX - downX;
       const dy = event.clientY - downY;
+      const canSwipe = watchlistIds.length > 1;
+      const canReorder = listArr() && listArr().length > 1;
+      if(event.pointerType === 'touch' && !swiping && !reordering){
+        const ax = Math.abs(dx);
+        const ay = Math.abs(dy);
+        if(canSwipe && ax > 4 && ax > ay){
+          rowTouchBlockOn();
+          if(event.cancelable) event.preventDefault();
+        } else if(canReorder && ay > 4 && ay > ax){
+          rowTouchBlockOn();
+          if(event.cancelable) event.preventDefault();
+        }
+      }
       if(!swiping && !reordering){
-        const canSwipe = watchlistIds.length > 1;
-        const canReorder = listArr() && listArr().length > 1;
         if(canSwipe && Math.abs(dx) >= SWIPE_ACTIVATE_PX && Math.abs(dx) > Math.abs(dy)){
-          swiping = true;
-          front.classList.add('is-dragging');
-          try { front.setPointerCapture(event.pointerId); } catch(_){}
+          beginSwipe(event);
         } else if(canReorder && Math.abs(dy) >= REORDER_ACTIVATE_PX && Math.abs(dy) > Math.abs(dx)){
           beginReorder(event);
         } else return;
@@ -9510,9 +9562,33 @@ window.addEventListener('resize', () => {
       }
     };
     front.addEventListener('pointermove', onFrontMove, { passive: false });
+    const endSwipeFromTouch = event => {
+      if(!swiping) return;
+      if(event.touches && event.touches.length > 0) return;
+      active = false;
+      finishSwipeGesture(true);
+    };
+    const endReorderFromTouch = event => {
+      if(!reordering || !watchlistReorderSession || watchlistReorderSession.wrap !== wrap) return;
+      if(event.touches && event.touches.length > 0) return;
+      const touch = event.changedTouches && event.changedTouches[0];
+      if(touch) watchlistReorderSession.lastY = touch.clientY;
+      active = false;
+      finishWatchlistReorderSession(event);
+      reordering = false;
+    };
+    front.addEventListener('touchend', event => {
+      endReorderFromTouch(event);
+      endSwipeFromTouch(event);
+    });
+    front.addEventListener('touchcancel', event => {
+      endReorderFromTouch(event);
+      endSwipeFromTouch(event);
+    });
     const end = (event) => {
       if(!active || event.pointerId !== ptrId) return;
       active = false;
+      if(!reordering && !swiping) rowTouchBlockOff();
       if(reordering){
         if(watchlistReorderSession && watchlistReorderSession.wrap === wrap){
           watchlistReorderSession.lastY = event.clientY;
@@ -9522,12 +9598,7 @@ window.addEventListener('resize', () => {
         return;
       }
       if(swiping){
-        try { front.releasePointerCapture(event.pointerId); } catch(_){}
-        suppressClick = true;
-        if(offsetX <= -reveal * 0.42) removeFromWatchlist(symId);
-        else resetSwipe();
-        swiping = false;
-        window.setTimeout(() => { suppressClick = false; }, 320);
+        finishSwipeGesture(true);
         return;
       }
     };
@@ -9536,7 +9607,14 @@ window.addEventListener('resize', () => {
       if(!active || event.pointerId !== ptrId) return;
       const dx = event.clientX - downX;
       const dy = event.clientY - downY;
-      if(!reordering && Math.abs(dy) >= REORDER_ACTIVATE_PX && Math.abs(dy) > Math.abs(dx) && listArr() && listArr().length > 1){
+      if(!reordering && !swiping && watchlistIds.length > 1 && Math.abs(dx) >= SWIPE_ACTIVATE_PX && Math.abs(dx) > Math.abs(dy)){
+        beginSwipe(event);
+        setX(event.clientX - startX);
+        active = false;
+        finishSwipeGesture(true);
+        return;
+      }
+      if(!reordering && !swiping && Math.abs(dy) >= REORDER_ACTIVATE_PX && Math.abs(dy) > Math.abs(dx) && listArr() && listArr().length > 1){
         beginReorder(event);
         wrap.style.transform = 'translateY(' + dy + 'px)';
         dropWatchlistRowAt(wrap, event.clientY);
