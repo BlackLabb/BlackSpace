@@ -1204,17 +1204,21 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   body:has(#view-charts.active.is-chart) .mkt-shell{flex:1;min-height:0;max-height:100%;overflow:hidden}
   #view-charts.is-list .mkt-list{display:flex}
   #view-charts.is-chart .mkt-stage{display:flex;flex:1;min-height:0;max-height:100%;overflow:hidden}
-  #view-charts.is-chart .mkt-back{display:flex}
+  #view-charts.is-chart .mkt-topbar .mkt-back{display:none !important}
+  #view-charts.is-chart .mkt-float-dock{display:flex}
   #view-charts.is-chart .mkt-tf-btn{display:none}
   #view-charts.is-chart .mkt-desk-tfs,#view-charts.is-chart .mkt-tools,#view-charts.is-chart .mkt-watch{display:none}
-  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;padding-left:calc(8px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(8px + max(12px, env(safe-area-inset-right,0px)));align-items:center}
-  #view-charts.is-chart .mkt-back{flex-shrink:0}
+  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;padding-left:calc(10px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(10px + max(12px, env(safe-area-inset-right,0px)));align-items:center;justify-content:flex-start;gap:8px}
+  #view-charts.is-chart .mkt-head-main{justify-content:flex-start;width:100%}
   #view-charts.is-chart .mkt-head-price{flex-wrap:nowrap}
   #view-charts.is-chart .mkt-last,#view-charts.is-chart .mkt-chg,#view-charts.is-chart .mkt-top-name{font-size:15px}
   #view-charts.mkt-ai-open .mkt-ai-panel{display:flex!important;position:absolute;top:0;right:0;bottom:var(--mkt-float-stack,78px);z-index:12;width:min(92vw,340px);max-width:none;box-shadow:-8px 0 24px rgba(0,0,0,.45)}
   #view-charts.is-chart .mkt-ind-btn,#view-charts.is-chart #mkt-style-btn{display:none}
   #view-charts.is-chart .mkt-workspace{padding-bottom:var(--mkt-float-stack,78px)}
-  .mkt-float{display:flex;position:absolute;left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));height:52px;padding:6px;align-items:center;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);z-index:6}
+  .mkt-float-dock{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:center;gap:8px;max-width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));pointer-events:none}
+  .mkt-float-dock .mkt-back,.mkt-float-dock .mkt-float{pointer-events:auto}
+  #view-charts.is-chart .mkt-float-dock .mkt-back{display:flex;width:44px;height:44px;margin-top:0;flex-shrink:0;box-shadow:0 10px 28px rgba(19,23,34,.12)}
+  .mkt-float{display:flex;position:relative;left:auto;right:auto;bottom:auto;width:max-content;max-width:min(360px, calc(100vw - 88px));height:52px;padding:6px;align-items:center;justify-content:center;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);flex-shrink:1;min-width:0}
   .mkt-float-symbol{display:flex;align-items:center;gap:8px;min-width:0;padding:0 8px 0 4px;border:0;background:transparent;color:#131722;font-weight:700}
   .mkt-float-symbol .mkt-badge{width:28px;height:28px;font-size:10px}
   .mkt-float-tf,.mkt-float-icon{height:36px;border:0;border-radius:12px;background:#f0f3fa;color:#131722;font-weight:700}
@@ -2708,7 +2712,6 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
           </section>
           <section class="mkt-stage" id="mkt-stage">
             <header class="mkt-topbar">
-              <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單">‹</button>
               <div class="mkt-head-main" id="mkt-head-main">
                 <div class="mkt-head-line mkt-head-symrow">
                   <button type="button" class="mkt-sym-btn" id="mkt-sym-btn">
@@ -2756,12 +2759,15 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
             </div>
             <div class="mkt-draw-sheet" id="mkt-draw-sheet" hidden></div>
             <div id="mkt-color-popup" class="mkt-color-popup" hidden role="dialog" aria-label="Color"></div>
-            <div class="mkt-float" id="mkt-float">
-              <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
-              <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
-              <button type="button" class="mkt-float-icon" id="mkt-float-draw" aria-label="繪圖"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"></path><path d="m13 7 4 4"></path></svg></button>
-              <button type="button" class="mkt-float-icon" id="mkt-float-ind" aria-label="指標"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 4-5 3 3 5-7"></path></svg></button>
-              <button type="button" class="mkt-float-icon" id="mkt-float-more" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="18" cy="12" r="1"></circle></svg></button>
+            <div class="mkt-float-dock" id="mkt-float-dock">
+              <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單">‹</button>
+              <div class="mkt-float" id="mkt-float">
+                <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
+                <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
+                <button type="button" class="mkt-float-icon" id="mkt-float-draw" aria-label="繪圖"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"></path><path d="m13 7 4 4"></path></svg></button>
+                <button type="button" class="mkt-float-icon" id="mkt-float-ind" aria-label="指標"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 4-5 3 3 5-7"></path></svg></button>
+                <button type="button" class="mkt-float-icon" id="mkt-float-more" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="18" cy="12" r="1"></circle></svg></button>
+              </div>
             </div>
           </section>
         </div>
@@ -10017,6 +10023,7 @@ window.addEventListener('resize', () => {
   let drawingsLocked = false;
   let drawPending = null;
   let drawDrag = null;
+  let priceAxisDrag = null;
   let drawCanvas = null;
   let drawDown = null;
   let drawMoved = false;
@@ -11111,13 +11118,23 @@ window.addEventListener('resize', () => {
     if(!rect || rect.width <= 0) return { rect, localX: 0 };
     return { rect, localX: Math.max(0, Math.min(rect.width, clientX - rect.left)) };
   }
+  function chartLogicalSpanMax(){
+    const lastIdx = Math.max(0, candles.length - 1);
+    return Math.max(24, lastIdx + Math.max(24, Math.ceil(candles.length * 0.08)));
+  }
   function clampChartVisibleRange(from, to, width){
     const lastIdx = Math.max(0, candles.length - 1);
-    const maxTo = lastIdx + 6;
+    const maxTo = lastIdx + Math.max(16, Math.ceil(candles.length * 0.06));
+    const maxSpan = chartLogicalSpanMax();
     let nextFrom = from;
     let nextTo = to;
-  const span = nextTo - nextFrom;
-    if(!Number.isFinite(span) || span < 6) return null;
+    const span = nextTo - nextFrom;
+    if(!Number.isFinite(span) || span < 4) return null;
+    if(span > maxSpan){
+      const mid = (nextFrom + nextTo) / 2;
+      nextFrom = mid - maxSpan / 2;
+      nextTo = mid + maxSpan / 2;
+    }
     if(nextTo > maxTo){
       const shift = nextTo - maxTo;
       nextTo -= shift;
@@ -11134,12 +11151,12 @@ window.addEventListener('resize', () => {
       nextFrom -= shift;
     }
     if(nextFrom < 0) nextFrom = 0;
-    if(nextTo - nextFrom < 6) return null;
+    if(nextTo - nextFrom < 4) return null;
     return { from: nextFrom, to: nextTo };
   }
   function setChartVisibleRangeFromAnchor(anchor, newWidth, range, fixedRatio){
     const width = range.to - range.from;
-    if(width <= 2 || !Number.isFinite(newWidth) || newWidth < 6) return false;
+    if(width <= 2 || !Number.isFinite(newWidth) || newWidth < 4) return false;
     const clampedAnchor = Number.isFinite(anchor)
       ? Math.max(range.from, Math.min(range.to, anchor))
       : (range.from + range.to) / 2;
@@ -11152,7 +11169,11 @@ window.addEventListener('resize', () => {
       newWidth
     );
     if(!next) return false;
-    if(Math.abs(next.from - range.from) < 0.02 && Math.abs(next.to - range.to) < 0.02) return false;
+    const cur = chart.timeScale().getVisibleLogicalRange();
+    const ref = cur || range;
+    const refSpan = ref.to - ref.from;
+    const nextSpan = next.to - next.from;
+    if(Math.abs(nextSpan - refSpan) < 0.08 && Math.abs(next.from - ref.from) < 0.25) return false;
     try { chart.timeScale().setVisibleLogicalRange(next); } catch(_){ return false; }
     scheduleRedrawDrawings();
     return true;
@@ -11170,20 +11191,22 @@ window.addEventListener('resize', () => {
       const logical = ts.coordinateToLogical(localX);
       if(logical != null && Number.isFinite(logical)) anchor = logical;
     }
-    const lastIdx = Math.max(0, candles.length - 1);
-    const maxWidth = Math.max(12, lastIdx + 14);
+    const maxWidth = chartLogicalSpanMax();
     const scale = zoomIn ? 0.86 : 1.14;
-    const newWidth = Math.max(8, Math.min(maxWidth, width * scale));
+    const newWidth = Math.max(4, Math.min(maxWidth, width * scale));
     setChartVisibleRangeFromAnchor(anchor, newWidth, range);
   }
   function applyChartPinchScale(pinch, scaleFactor){
     if(!chart || !candles.length || !pinch || !Number.isFinite(scaleFactor) || scaleFactor <= 0) return;
     const width0 = pinch.range.to - pinch.range.from;
     if(width0 <= 2) return;
-    const lastIdx = Math.max(0, candles.length - 1);
-    const maxWidth = Math.max(12, lastIdx + 14);
-    const newWidth = Math.max(8, Math.min(maxWidth, width0 / scaleFactor));
-    setChartVisibleRangeFromAnchor(pinch.anchor, newWidth, pinch.range, pinch.ratio);
+    const maxWidth = chartLogicalSpanMax();
+    const newWidth = Math.max(4, Math.min(maxWidth, width0 / scaleFactor));
+    if(!setChartVisibleRangeFromAnchor(pinch.anchor, newWidth, pinch.range, pinch.ratio)) return;
+    try {
+      const live = chart.timeScale().getVisibleLogicalRange();
+      if(live) pinch.range = { from: live.from, to: live.to };
+    } catch(_){}
   }
   function chartPointerPairDist(points){
     if(!points || points.length < 2) return 0;
@@ -11198,6 +11221,84 @@ window.addEventListener('resize', () => {
     drawPending = null;
     drawMoved = false;
     crossDrawPointer = null;
+    priceAxisDrag = null;
+  }
+  function chartSeriesForPriceAxis(clientY){
+    const plot = drawCanvas && drawCanvas.getBoundingClientRect();
+    if(!plot) return candleSeries ? { series: candleSeries } : null;
+    if(rsiOn && rsiSeries && clientY > plot.bottom + 8) return { series: rsiSeries };
+    if(clientY <= plot.bottom + 6) return candleSeries ? { series: candleSeries } : null;
+    return null;
+  }
+  function chartHitPriceAxis(clientX, clientY){
+    const host = $('mkt-chart');
+    const plot = drawCanvas && drawCanvas.getBoundingClientRect();
+    const hostR = host && host.getBoundingClientRect();
+    if(!hostR || !plot || plot.width < 20) return null;
+    const gutter = Math.max(0, hostR.right - plot.right);
+    const stripW = Math.max(44, gutter > 4 ? gutter + 10 : Math.min(hostR.width * 0.2, plot.width * 0.16));
+    let inStrip = clientX >= hostR.right - stripW && clientX <= hostR.right + 4;
+    if(!inStrip) inStrip = clientX >= plot.right - Math.min(28, plot.width * 0.12) && clientX <= hostR.right + 4;
+    if(!inStrip) return null;
+    const target = chartSeriesForPriceAxis(clientY);
+    if(!target || !target.series) return null;
+    return target;
+  }
+  function bindChartPriceAxisTouch(host){
+    if(!host || host.dataset.priceAxisTouchBound) return;
+    host.dataset.priceAxisTouchBound = '1';
+    const onDown = event => {
+      if(!chart || curView !== 'charts') return;
+      const hit = chartHitPriceAxis(event.clientX, event.clientY);
+      if(!hit) return;
+      let range = null;
+      try {
+        const ps = hit.series.priceScale();
+        if(ps && ps.getVisibleRange) range = ps.getVisibleRange();
+      } catch(_){}
+      if(!range || !Number.isFinite(range.from) || !Number.isFinite(range.to)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      clearDrawPointerGestureState();
+      try { hit.series.priceScale().applyOptions({ autoScale: false }); } catch(_){}
+      priceAxisDrag = {
+        ptrId: event.pointerId,
+        series: hit.series,
+        from: range.from,
+        to: range.to,
+        startY: event.clientY
+      };
+      try { host.setPointerCapture(event.pointerId); } catch(_){}
+    };
+    const onMove = event => {
+      if(!priceAxisDrag || event.pointerId !== priceAxisDrag.ptrId) return;
+      event.preventDefault();
+      const dy = event.clientY - priceAxisDrag.startY;
+      const baseSpan = priceAxisDrag.to - priceAxisDrag.from;
+      if(!Number.isFinite(baseSpan) || baseSpan <= 0) return;
+      const factor = Math.pow(1.0075, dy);
+      const mid = (priceAxisDrag.from + priceAxisDrag.to) / 2;
+      const half = Math.max(baseSpan * 0.015, (baseSpan / 2) * factor);
+      try {
+        priceAxisDrag.series.priceScale().setVisibleRange({ from: mid - half, to: mid + half });
+        const r = priceAxisDrag.series.priceScale().getVisibleRange();
+        if(r && Number.isFinite(r.from) && Number.isFinite(r.to)){
+          priceAxisDrag.from = r.from;
+          priceAxisDrag.to = r.to;
+          priceAxisDrag.startY = event.clientY;
+        }
+      } catch(_){}
+      scheduleRedrawDrawings();
+    };
+    const onUp = event => {
+      if(!priceAxisDrag || event.pointerId !== priceAxisDrag.ptrId) return;
+      try { host.releasePointerCapture(event.pointerId); } catch(_){}
+      priceAxisDrag = null;
+    };
+    host.addEventListener('pointerdown', onDown, true);
+    host.addEventListener('pointermove', onMove, { passive: false, capture: true });
+    host.addEventListener('pointerup', onUp, true);
+    host.addEventListener('pointercancel', onUp, true);
   }
   function beginChartPinchFromPointers(pointerMap){
     if(!chart || !pointerMap || pointerMap.size < 2) return null;
@@ -11512,6 +11613,33 @@ window.addEventListener('resize', () => {
   }
   function onDrawDown(event){
     if(!drawCanvas) return;
+    if(priceAxisDrag) return;
+    if(chartHitPriceAxis(event.clientX, event.clientY)){
+      const hit = chartHitPriceAxis(event.clientX, event.clientY);
+      if(hit && hit.series){
+        let range = null;
+        try {
+          const ps = hit.series.priceScale();
+          if(ps && ps.getVisibleRange) range = ps.getVisibleRange();
+        } catch(_){}
+        if(range && Number.isFinite(range.from) && Number.isFinite(range.to)){
+          event.preventDefault();
+          event.stopPropagation();
+          clearDrawPointerGestureState();
+          try { hit.series.priceScale().applyOptions({ autoScale: false }); } catch(_){}
+          priceAxisDrag = {
+            ptrId: event.pointerId,
+            series: hit.series,
+            from: range.from,
+            to: range.to,
+            startY: event.clientY
+          };
+          try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+          try { chartDrawHost?.setPointerCapture(event.pointerId); } catch(_){}
+        }
+      }
+      if(priceAxisDrag) return;
+    }
     event.preventDefault();
     const loc = localDrawPoint(event);
     drawDown = loc;
@@ -11577,6 +11705,27 @@ window.addEventListener('resize', () => {
     redrawDrawings();
   }
   function onDrawMove(event){
+    if(priceAxisDrag && event.pointerId === priceAxisDrag.ptrId){
+      event.preventDefault();
+      const dy = event.clientY - priceAxisDrag.startY;
+      const baseSpan = priceAxisDrag.to - priceAxisDrag.from;
+      if(Number.isFinite(baseSpan) && baseSpan > 0){
+        const factor = Math.pow(1.0075, dy);
+        const mid = (priceAxisDrag.from + priceAxisDrag.to) / 2;
+        const half = Math.max(baseSpan * 0.015, (baseSpan / 2) * factor);
+        try {
+          priceAxisDrag.series.priceScale().setVisibleRange({ from: mid - half, to: mid + half });
+          const r = priceAxisDrag.series.priceScale().getVisibleRange();
+          if(r && Number.isFinite(r.from) && Number.isFinite(r.to)){
+            priceAxisDrag.from = r.from;
+            priceAxisDrag.to = r.to;
+            priceAxisDrag.startY = event.clientY;
+          }
+        } catch(_){}
+        scheduleRedrawDrawings();
+      }
+      return;
+    }
     const loc = localDrawPoint(event);
     if(!drawDown && !drawDrag && !drawPending){
       drawPlacementCrosshair = { x: loc.x, y: loc.y };
@@ -11631,6 +11780,12 @@ window.addEventListener('resize', () => {
     redrawDrawings();
   }
   function onDrawUp(event){
+    if(priceAxisDrag && event.pointerId === priceAxisDrag.ptrId){
+      try { drawCanvas.releasePointerCapture(event.pointerId); } catch(_){}
+      try { chartDrawHost?.releasePointerCapture(event.pointerId); } catch(_){}
+      priceAxisDrag = null;
+      return;
+    }
     const loc = localDrawPoint(event);
     if(drawDrag){
       const panning = drawDrag.mode === 'pan';
@@ -11716,6 +11871,7 @@ window.addEventListener('resize', () => {
     chartDrawHost.addEventListener('pointermove', onChartHostPointerMove, true);
     chartDrawHost.addEventListener('pointerup', onChartHostPointerUp, true);
     chartDrawHost.addEventListener('pointercancel', onChartHostPointerUp, true);
+    bindChartPriceAxisTouch(chartDrawHost);
     drawCanvas = document.createElement('canvas');
     drawCanvas.id = 'mkt-draw-layer';
     host.appendChild(drawCanvas);
@@ -11756,7 +11912,7 @@ window.addEventListener('resize', () => {
         horzLines: { color:c.grid, visible: chartGridOn }
       },
       rightPriceScale: { borderColor:c.border },
-      timeScale: { borderColor:c.border, timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false, rightOffset:10, minBarSpacing:4 },
+      timeScale: { borderColor:c.border, timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false, rightOffset:10, minBarSpacing:2 },
       crosshair: { mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0 },
       localization: { timeFormatter: formatTime },
       handleScroll: {
@@ -12492,6 +12648,14 @@ window.addEventListener('resize', () => {
     getRsiPaneLayout(){
       try { return JSON.parse(localStorage.getItem(RSI_PANE_LAYOUT_KEY) || 'null'); } catch(_){ return null; }
     },
+    getMainPriceSpan(){
+      if(!candleSeries) return null;
+      try {
+        const r = candleSeries.priceScale().getVisibleRange();
+        return r && Number.isFinite(r.from) && Number.isFinite(r.to) ? r.to - r.from : null;
+      } catch(_){ return null; }
+    },
+    chartLogicalSpanMax(){ return chart ? chartLogicalSpanMax() : null; },
     zoomWheelAt(clientX, clientY, zoomIn){
       const before = window.__chartMarket.getTimeScaleSnapshot();
       zoomChartTimeScaleAt({ clientX, clientY }, !!zoomIn);
