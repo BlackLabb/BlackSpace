@@ -459,7 +459,11 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-tool-sep{width:20px;height:1px;background:#eceff3;margin:3px 0;flex:0 0 auto}
 .mkt-canvas{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .mkt-chart{position:relative;flex:1;min-height:0;width:100%;overflow:hidden}
-.mkt-time-edge-year{position:absolute;left:6px;bottom:22px;z-index:24;font-size:11px;line-height:1;color:#787b86;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;pointer-events:none;white-space:nowrap}
+.mkt-time-axis-labels{position:absolute;left:0;right:0;bottom:18px;height:18px;z-index:23;pointer-events:none;overflow:visible}
+.mkt-time-axis-lbl{position:absolute;bottom:0;font-size:11px;line-height:1;color:#787b86;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;white-space:nowrap}
+.mkt-time-edge-year,.mkt-time-edge-year-r{position:absolute;bottom:18px;z-index:24;font-size:11px;line-height:1;color:#787b86;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;pointer-events:none;white-space:nowrap;max-width:46%}
+.mkt-time-edge-year{left:6px;text-align:left}
+.mkt-time-edge-year-r{text-align:right}
 .mkt-draw-sheet{position:absolute;left:10px;right:10px;bottom:78px;z-index:7;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px;background:#fff;border:1px solid #e0e3eb;border-radius:16px;box-shadow:0 12px 32px rgba(19,23,34,.16);max-height:52vh;overflow:auto}
 .mkt-draw-sheet[hidden]{display:none !important}
 .mkt-draw-sheet .mkt-tool{width:100%;height:42px}
@@ -2771,7 +2775,9 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
                   </div>
                   <span class="mkt-pane-tag mkt-pane-tag-rsi" id="mkt-rsi-tag" hidden>RSI</span>
                   <div class="mkt-overlay" id="mkt-overlay"></div>
+                  <div class="mkt-time-axis-labels" id="mkt-time-axis-labels" aria-hidden="true"></div>
                   <span class="mkt-time-edge-year" id="mkt-time-edge-year" hidden></span>
+                  <span class="mkt-time-edge-year-r" id="mkt-time-edge-year-r" hidden></span>
                 </div>
                 <div class="mkt-menu" id="mkt-menu" hidden></div>
               </div>
@@ -8527,8 +8533,7 @@ window.addEventListener('resize', () => {
   let wlTickerLive = false;
   let wlTickerAuxTimer = null;
   let chartLayoutPadLeft = 18;
-  let chartEdgeYearOverlayX = null;
-  let chartEdgeYearOverlayText = '';
+  let chartTimeEdgeOverlays = { left: null, right: null };
   let menuKind = '';
   let menuHomeParent = null;
   let addSymTargetGroupId = null;
@@ -11565,6 +11570,7 @@ window.addEventListener('resize', () => {
     }
     try {
       chart.timeScale().setVisibleLogicalRange(clamped);
+      scheduleChartTimeLabelRoom();
     } catch(_){
       try {
         chart.timeScale().resetTimeScale();
@@ -11761,6 +11767,7 @@ window.addEventListener('resize', () => {
     if(!after || (Math.abs(after.from - before.from) < 0.08 && Math.abs(after.to - before.to) < 0.08)) return false;
     scheduleRedrawDrawings();
     scheduleChartHistoryCheck();
+    scheduleChartTimeLabelRoom();
     return true;
   }
   function chartMinBarSpacing(){
@@ -11896,6 +11903,7 @@ window.addEventListener('resize', () => {
         chart.applyOptions({ timeScale: { barSpacing: next } });
       } catch(_){ return false; }
       scheduleRedrawDrawings();
+      scheduleChartTimeLabelRoom();
       return true;
     }
     const width = range.to - range.from;
@@ -12185,34 +12193,163 @@ window.addEventListener('resize', () => {
     const xFirst = (visFirst - range.from) * spacing;
     return visFirst <= 1 ? Math.min(xFirst, xBar0) : xFirst;
   }
-  function chartTimeLeftEdgeYearClipActive(range){
-    if(!chart || !range || !isPhone() || curLang !== 'zh' || !candles.length) return false;
-    const lastIdx = Math.max(0, candles.length - 1);
-    const visFirst = Math.max(0, Math.ceil(range.from));
-    const spanNow = range.to - range.from;
-    const atOldestEdge = (chartHistoryExhaustedKey === loadedKey && visFirst <= 14)
-      || (visFirst <= 8 && range.from <= 14);
-    return atOldestEdge && spanNow >= chartSpreadSpanMax(lastIdx) * 0.84;
-  }
   function chartTimeLabelLayoutLeftPx(range){
     return isPhone() && curLang === 'zh' ? 18 : 0;
   }
-  function syncChartTimeEdgeYearOverlay(){
-    const el = $('mkt-time-edge-year');
-    if(!el) return;
-    if(chartEdgeYearOverlayText){
-      el.textContent = chartEdgeYearOverlayText;
-      el.hidden = false;
-      return;
+  function chartCoerceTickTimeSec(time){
+    if(typeof time === 'number' && Number.isFinite(time)) return time;
+    if(time && typeof time === 'object' && Number.isFinite(time.year)){
+      const mo = Number.isFinite(time.month) ? time.month : 1;
+      const dy = Number.isFinite(time.day) ? time.day : 1;
+      return Math.floor(Date.UTC(time.year, mo - 1, dy) / 1000);
     }
-    el.textContent = '';
-    el.hidden = true;
+    return null;
+  }
+  function chartTimeLabelHalfWidthPx(label){
+    if(!label) return CHART_TIME_YEAR_LABEL_HALF_PX;
+    let px = 0;
+    for(let i = 0; i < label.length; i++){
+      px += label.charCodeAt(i) > 127 ? 7.2 : 5.2;
+    }
+    return Math.max(14, px / 2 + 4);
+  }
+  function chartRightPriceScaleWidthPx(){
+    const fallback = isPhone() ? 58 : 44;
+    if(!chart) return fallback;
+    try {
+      if(candleSeries){
+        const w = candleSeries.priceScale().width();
+        if(Number.isFinite(w) && w > 8) return Math.max(fallback, w);
+      }
+    } catch(_){}
+    return fallback;
+  }
+  function chartTimeAxisLabelBounds(){
+    const leftMin = 2;
+    let tsW = 0;
+    try {
+      const w = chart.timeScale().width();
+      if(Number.isFinite(w) && w > 0) tsW = w;
+    } catch(_){}
+    if(tsW < 30) tsW = chartTimeScaleWidthPx();
+    if(tsW < 30){
+      const el = $('mkt-chart');
+      if(el && el.clientWidth > 0) tsW = el.clientWidth;
+    }
+    const rightInset = chartRightPriceScaleWidthPx() + 4;
+    const rightMax = Math.max(leftMin + 48, tsW - rightInset);
+    return { tsW, leftMin, rightMax, rightInset };
+  }
+  function chartFormatTickMarkLabel(time, tickMarkType){
+    const LC = window.LightweightCharts;
+    const T = LC && LC.TickMarkType ? LC.TickMarkType : {};
+    const tSec = chartCoerceTickTimeSec(time);
+    if(tSec == null) return null;
+    const date = new Date(tSec * 1000);
+    if(tickMarkType === T.Year){
+      const y = date.getUTCFullYear();
+      return curLang === 'zh' ? (String(y) + '年') : String(y);
+    }
+    if(tickMarkType === T.Month){
+      const locale = curLang === 'zh' ? 'zh-HK' : 'en-GB';
+      return date.toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' });
+    }
+    if(tickMarkType === T.DayOfMonth) return String(date.getUTCDate());
+    return null;
+  }
+  function chartSkipLeadingPartialYearOnLeft(year, range){
+    if(!candles.length || !range) return false;
+    const i0 = Math.max(0, Math.floor(range.from));
+    const bar = candles[i0] || candles[0];
+    const by = new Date(bar.time * 1000).getUTCFullYear();
+    const bm = new Date(bar.time * 1000).getUTCMonth();
+    return year === by && bm >= 6;
+  }
+  function refreshChartPhoneTimeAxisLabels(){
+    const layer = $('mkt-time-axis-labels');
+    if(!layer || !chart || !isPhone() || !candles.length) return;
+    layer.innerHTML = '';
+    chartTimeEdgeOverlays = { left: null, right: null };
+    const range = chart.timeScale().getVisibleLogicalRange();
+    if(!range) return;
+    const bounds = chartTimeAxisLabelBounds();
+    if(bounds.tsW < 40) return;
+    const i0 = Math.max(0, Math.floor(range.from));
+    const i1 = Math.min(candles.length - 1, Math.ceil(range.to));
+    const years = new Set();
+    for(let i = i0; i <= i1; i++) years.add(new Date(candles[i].time * 1000).getUTCFullYear());
+    [...years].sort((a, b) => a - b).forEach(year => {
+      const label = curLang === 'zh' ? (String(year) + '年') : String(year);
+      let tSec = Math.floor(Date.UTC(year, 0, 1) / 1000);
+      let x = null;
+      try { x = chart.timeScale().timeToCoordinate(tSec); } catch(_){}
+      if(x == null || !Number.isFinite(x)){
+        for(let i = i0; i <= i1; i++){
+          if(new Date(candles[i].time * 1000).getUTCFullYear() !== year) continue;
+          tSec = candles[i].time;
+          try { x = chart.timeScale().timeToCoordinate(tSec); } catch(_){}
+          break;
+        }
+      }
+      if(x == null || !Number.isFinite(x)) return;
+      const half = Math.max(CHART_TIME_YEAR_LABEL_HALF_PX, chartTimeLabelHalfWidthPx(label));
+      const edgePad = 8;
+      const fits = x - half >= bounds.leftMin + edgePad && x + half <= bounds.rightMax - edgePad;
+      if(!fits){
+        if(x - half < bounds.leftMin + edgePad){
+          if(chartSkipLeadingPartialYearOnLeft(year, range)) return;
+          const pick = chartTimeEdgeOverlays.left;
+          if(!pick || x < pick.x) chartTimeEdgeOverlays.left = { text: label, x };
+        } else if(x + half > bounds.rightMax - edgePad){
+          const pick = chartTimeEdgeOverlays.right;
+          if(!pick || x > pick.x) chartTimeEdgeOverlays.right = { text: label, x };
+        }
+        return;
+      }
+      const cx = chartLayoutPadLeft + x;
+      if(x + half > bounds.tsW - bounds.rightInset - edgePad || x - half < bounds.leftMin + edgePad) return;
+      const span = document.createElement('span');
+      span.className = 'mkt-time-axis-lbl';
+      span.textContent = label;
+      span.style.left = cx + 'px';
+      span.style.transform = 'translateX(-50%)';
+      layer.appendChild(span);
+    });
+    syncChartTimeEdgeOverlays();
+  }
+  function syncChartTimeEdgeOverlays(){
+    const leftEl = $('mkt-time-edge-year');
+    const rightEl = $('mkt-time-edge-year-r');
+    const L = chartTimeEdgeOverlays.left;
+    const R = chartTimeEdgeOverlays.right;
+    const bounds = chartTimeAxisLabelBounds();
+    if(leftEl){
+      if(L){
+        const cx = Math.max(chartLayoutPadLeft + bounds.leftMin, chartLayoutPadLeft + L.x);
+        leftEl.style.left = cx + 'px';
+        leftEl.style.right = 'auto';
+        leftEl.style.transform = 'none';
+        leftEl.textContent = L.text;
+        leftEl.hidden = false;
+      } else { leftEl.textContent = ''; leftEl.hidden = true; }
+    }
+    if(rightEl){
+      if(R){
+        const anchor = chartLayoutPadLeft + R.x;
+        const maxCx = bounds.tsW - bounds.rightInset - 4;
+        const cx = Math.min(maxCx, anchor);
+        rightEl.style.left = cx + 'px';
+        rightEl.style.right = 'auto';
+        rightEl.style.transform = 'translateX(-100%)';
+        rightEl.textContent = R.text;
+        rightEl.hidden = false;
+      } else { rightEl.textContent = ''; rightEl.hidden = true; }
+    }
   }
   function applyChartLayoutTimePadding(){
     if(!chart) return;
     const range = chart.timeScale().getVisibleLogicalRange();
-    chartEdgeYearOverlayX = null;
-    chartEdgeYearOverlayText = '';
+    chartTimeEdgeOverlays = { left: null, right: null };
     chartLayoutPadLeft = chartTimeLabelLayoutLeftPx(range);
     const host = $('mkt-canvas');
     const wrap = $('mkt-chart');
@@ -12230,8 +12367,14 @@ window.addEventListener('resize', () => {
         }
       });
     } catch(_){}
-    try { chart.timeScale().applyOptions({ tickMarkFormatter: chartTimeTickMarkFormatter }); } catch(_){}
-    requestAnimationFrame(() => syncChartTimeEdgeYearOverlay());
+    try {
+      chart.timeScale().applyOptions({
+        tickMarkFormatter: chartTimeTickMarkFormatter,
+        ticksVisible: !isPhone()
+      });
+    } catch(_){}
+    if(isPhone()) refreshChartPhoneTimeAxisLabels();
+    else syncChartTimeEdgeOverlays();
   }
   function chartTimeLeftGutterBars(){
     let spacing = CHART_BAR_SPACING_MIN;
@@ -12949,43 +13092,12 @@ window.addEventListener('resize', () => {
 
   function chartTimeTickMarkFormatter(time, tickMarkType, locale){
     const LC = window.LightweightCharts;
-    const yearType = LC && LC.TickMarkType ? LC.TickMarkType.Year : 0;
-    if(tickMarkType !== yearType || curLang !== 'zh') return null;
-    let year = null;
-    let tSec = null;
-    if(typeof time === 'number' && Number.isFinite(time)){
-      tSec = time;
-      year = new Date(time * 1000).getUTCFullYear();
-    } else if(time && typeof time === 'object' && Number.isFinite(time.year)){
-      year = time.year;
-      if(Number.isFinite(time.month) && Number.isFinite(time.day)){
-        tSec = Math.floor(Date.UTC(time.year, time.month - 1, time.day) / 1000);
-      }
+    const T = LC && LC.TickMarkType ? LC.TickMarkType : {};
+    if(isPhone()){
+      if(tickMarkType === T.Year || tickMarkType === T.Month || tickMarkType === T.DayOfMonth) return '';
     }
-    if(year == null) return null;
-    const label = String(year) + '年';
-    if(chart && chartTimeLeftEdgeYearClipActive(chart.timeScale().getVisibleLogicalRange())){
-      const edgeCut = chartLayoutPadLeft + 54;
-      let x = null;
-      try { x = chart.timeScale().timeToCoordinate(time); } catch(_){}
-      if(x == null && tSec != null){
-        try { x = chart.timeScale().timeToCoordinate(tSec); } catch(_){}
-      }
-      if(x == null && tSec != null && candles.length){
-        const firstYear = new Date(candles[0].time * 1000).getUTCFullYear();
-        if(year === firstYear + 1){
-          try { x = chart.timeScale().timeToCoordinate(candles[0].time); } catch(_){}
-          if(x != null) x = Math.min(x, edgeCut - 1);
-        }
-      }
-      if(x != null && x < edgeCut){
-        if(chartEdgeYearOverlayX == null || x < chartEdgeYearOverlayX){
-          chartEdgeYearOverlayX = x;
-          chartEdgeYearOverlayText = label;
-        }
-        return '';
-      }
-    }
+    const label = chartFormatTickMarkLabel(time, tickMarkType);
+    if(label == null) return null;
     return label;
   }
   function chartOptions(){
@@ -13019,6 +13131,7 @@ window.addEventListener('resize', () => {
         minBarSpacing:CHART_BAR_SPACING_MIN,
         fixLeftEdge:false,
         fixRightEdge:false,
+        ticksVisible: !phone,
         tickMarkFormatter: chartTimeTickMarkFormatter
       },
       crosshair: { mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0 },
@@ -13210,8 +13323,12 @@ window.addEventListener('resize', () => {
     const LC = window.LightweightCharts;
     const c = colors();
     chart = LC.createChart(el, chartOptions());
+    const axisLblLayer = $('mkt-time-axis-labels');
     const yearEdgeEl = $('mkt-time-edge-year');
+    const yearEdgeREl = $('mkt-time-edge-year-r');
+    if(axisLblLayer) el.appendChild(axisLblLayer);
     if(yearEdgeEl) el.appendChild(yearEdgeEl);
+    if(yearEdgeREl) el.appendChild(yearEdgeREl);
     candleSeries = chart.addSeries(LC.CandlestickSeries, {
       upColor:c.up, downColor:c.down, borderVisible:true,
       borderUpColor:c.upBorder, borderDownColor:c.downBorder,
@@ -13971,18 +14088,13 @@ window.addEventListener('resize', () => {
     },
     getWatchlistTickerLive(){ return !!wlTickerLive; },
     probeTimeEdgeYear(){
-      const el = document.getElementById('mkt-time-edge-year');
-      let x0 = null;
-      const range = chart?.timeScale()?.getVisibleLogicalRange?.() || null;
-      if(chart && candles.length){
-        try { x0 = chart.timeScale().timeToCoordinate(candles[0].time); } catch(_){}
-      }
+      const left = document.getElementById('mkt-time-edge-year');
+      const right = document.getElementById('mkt-time-edge-year-r');
       return {
-        overlayText: el?.textContent || '',
-        overlayHidden: !!el?.hidden,
-        x0,
-        clipActive: chartTimeLeftEdgeYearClipActive(range),
-        edgeOverlayText: chartEdgeYearOverlayText
+        leftText: left?.hidden ? '' : (left?.textContent || ''),
+        rightText: right?.hidden ? '' : (right?.textContent || ''),
+        bounds: chartTimeAxisLabelBounds(),
+        overlays: chartTimeEdgeOverlays
       };
     },
     wheelZoomInAtCenter(){
