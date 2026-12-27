@@ -187,7 +187,7 @@
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --app-height:100lvh;--keyboard-safe-bottom:0px;
+  --app-height:100lvh;--keyboard-safe-bottom:0px;--mkt-float-h:52px;--mkt-float-pad:6px;--mkt-float-bottom-gap:max(10px, env(safe-area-inset-bottom,0px));--mkt-float-stack:calc(var(--mkt-float-h) + var(--mkt-float-pad) * 2 + var(--mkt-float-bottom-gap));
   --font-ui:'Noto Sans TC',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
   --num-font:'Inter','Noto Sans TC',-apple-system,BlinkMacSystemFont,sans-serif;
   --mono:'JetBrains Mono','SF Mono',Menlo,Consolas,monospace;
@@ -463,7 +463,7 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-draw-sheet .mkt-tool{width:100%;height:42px}
 .mkt-draw-sheet .mkt-tool-sep{display:none}
 .mkt-text-input{position:absolute;z-index:8;min-width:140px;height:32px;padding:0 8px;border:1px solid #2962ff;border-radius:6px;background:#fff;color:#131722;font:13px var(--font-ui)}
-#mkt-draw-layer{position:absolute;left:0;top:0;z-index:3;touch-action:none}
+#mkt-draw-layer{position:absolute;left:0;top:0;z-index:3;touch-action:pan-x pan-y}
 .mkt-legend b{font-weight:700}
 .mkt-lg-o{color:#787b86}.mkt-lg-h{color:#089981}.mkt-lg-l{color:#f23645}
 .mkt-lg-ma{color:#2962ff}.mkt-lg-ma50{color:#ff9800}.mkt-lg-ma2{color:#e91e63}.mkt-lg-rsi{color:#7b1fa2}
@@ -1198,19 +1198,21 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   body:has(#view-charts.active.is-list) .content{padding:0 0 calc(92px + env(safe-area-inset-bottom)) !important;overflow:auto}
   body:has(#view-charts.active.is-chart) .topbar,
   body:has(#view-charts.active.is-chart) .bottom-nav{display:none !important}
-  body:has(#view-charts.active.is-chart) .content{padding:0 !important}
+  body:has(#view-charts.active.is-chart) .content{padding:0 !important;overflow:hidden;flex:1;min-height:0;display:flex;flex-direction:column}
+  body:has(#view-charts.active.is-chart) #view-charts.active,
+  body:has(#view-charts.active.is-chart) .mkt-shell{flex:1;min-height:0;max-height:100%;overflow:hidden}
   #view-charts.is-list .mkt-list{display:flex}
-  #view-charts.is-chart .mkt-stage{display:flex}
+  #view-charts.is-chart .mkt-stage{display:flex;flex:1;min-height:0;max-height:100%;overflow:hidden}
   #view-charts.is-chart .mkt-back{display:flex}
   #view-charts.is-chart .mkt-tf-btn{display:none}
   #view-charts.is-chart .mkt-desk-tfs,#view-charts.is-chart .mkt-tools,#view-charts.is-chart .mkt-watch{display:none}
-  #view-charts.is-chart .mkt-topbar{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;align-items:center}
+  #view-charts.is-chart .mkt-topbar{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px));align-items:center}
   #view-charts.is-chart .mkt-head-price{flex-wrap:nowrap}
   #view-charts.is-chart .mkt-last,#view-charts.is-chart .mkt-chg,#view-charts.is-chart .mkt-top-name{font-size:15px}
-  #view-charts.mkt-ai-open .mkt-ai-panel{display:flex!important;position:absolute;top:0;right:0;bottom:78px;z-index:12;width:min(92vw,340px);max-width:none;box-shadow:-8px 0 24px rgba(0,0,0,.45)}
+  #view-charts.mkt-ai-open .mkt-ai-panel{display:flex!important;position:absolute;top:0;right:0;bottom:var(--mkt-float-stack,78px);z-index:12;width:min(92vw,340px);max-width:none;box-shadow:-8px 0 24px rgba(0,0,0,.45)}
   #view-charts.is-chart .mkt-ind-btn,#view-charts.is-chart #mkt-style-btn{display:none}
-  #view-charts.is-chart .mkt-workspace{padding-bottom:78px}
-  .mkt-float{display:flex;position:absolute;left:12px;right:12px;bottom:max(10px, env(safe-area-inset-bottom));height:52px;padding:6px;align-items:center;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);z-index:6}
+  #view-charts.is-chart .mkt-workspace{padding-bottom:var(--mkt-float-stack,78px)}
+  .mkt-float{display:flex;position:absolute;left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));height:52px;padding:6px;align-items:center;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);z-index:6}
   .mkt-float-symbol{display:flex;align-items:center;gap:8px;min-width:0;padding:0 8px 0 4px;border:0;background:transparent;color:#131722;font-weight:700}
   .mkt-float-symbol .mkt-badge{width:28px;height:28px;font-size:10px}
   .mkt-float-tf,.mkt-float-icon{height:36px;border:0;border-radius:12px;background:#f0f3fa;color:#131722;font-weight:700}
@@ -7189,9 +7191,15 @@ renderDashboard = function() {
     const vv = window.visualViewport;
     const gap = vv ? Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0)) : 0;
     const keyboardOpen = gap > 80;
+    const mobile = window.matchMedia('(max-width: 768px)').matches;
 
-    root.style.removeProperty('--app-height');
-    root.style.setProperty('--keyboard-safe-bottom', '0px');
+    if(mobile){
+      const h = vv ? vv.height : window.innerHeight;
+      root.style.setProperty('--app-height', Math.max(320, Math.round(h)) + 'px');
+    } else {
+      root.style.removeProperty('--app-height');
+    }
+    root.style.setProperty('--keyboard-safe-bottom', keyboardOpen ? Math.round(gap) + 'px' : '0px');
     root.classList.toggle('keyboard-open', keyboardOpen);
 
     if(window.scrollX || window.scrollY) window.scrollTo(0, 0);
@@ -7204,6 +7212,7 @@ renderDashboard = function() {
   }
 
   applyViewportVars();
+  window.__syncAppViewportVars = applyViewportVars;
   window.addEventListener('resize', scheduleViewportSync);
   window.addEventListener('orientationchange', scheduleViewportSync);
   window.addEventListener('focusin', scheduleViewportSync);
@@ -8587,6 +8596,7 @@ window.addEventListener('resize', () => {
     const chartMode = !isPhone() || phoneChart;
     view.classList.toggle('is-chart', chartMode);
     view.classList.toggle('is-list', !chartMode);
+    if(typeof window.__syncAppViewportVars === 'function') window.__syncAppViewportVars();
     requestAnimationFrame(() => {
       resizeChart();
       if(chartMode && chartAwaitingFit && candles.length) fitChartTimeScale(true);
@@ -10210,6 +10220,8 @@ window.addEventListener('resize', () => {
     if(!drawCanvas) return;
     drawCanvas.style.pointerEvents = 'auto';
     drawCanvas.style.cursor = drawTool === 'cross' ? 'crosshair' : (drawTool === 'cursor' ? 'default' : 'crosshair');
+    const chartNav = drawTool === 'cursor' || drawTool === 'cross';
+    drawCanvas.style.touchAction = chartNav ? 'pan-x pan-y' : 'none';
   }
   let chartScrollSaved = null;
   function suppressChartPointerDrag(on){
@@ -10798,6 +10810,38 @@ window.addEventListener('resize', () => {
       scheduleRedrawDrawings();
     }
   }
+  function chartTouchPairDist(touches){
+    return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+  }
+  function chartTouchPairCenter(touches){
+    return { clientX: (touches[0].clientX + touches[1].clientX) / 2, clientY: (touches[0].clientY + touches[1].clientY) / 2 };
+  }
+  function chartPinchGestureBlocked(){
+    return !!(drawDrag || drawPending || drawDown);
+  }
+  function bindChartPinchZoom(canvas){
+    if(!canvas || canvas.dataset.pinchBound) return;
+    canvas.dataset.pinchBound = '1';
+    let pinch = null;
+    canvas.addEventListener('touchstart', event => {
+      if(!chart || event.touches.length !== 2 || chartPinchGestureBlocked()) return;
+      event.preventDefault();
+      pinch = { dist: chartTouchPairDist(event.touches) };
+    }, { passive: false });
+    canvas.addEventListener('touchmove', event => {
+      if(!chart || !pinch || event.touches.length !== 2) return;
+      event.preventDefault();
+      const dist = chartTouchPairDist(event.touches);
+      const ratio = dist / (pinch.dist || dist);
+      if(ratio > 1.035 || ratio < 0.965){
+        zoomChartTimeScaleAt(chartTouchPairCenter(event.touches), ratio > 1);
+        pinch.dist = dist;
+      }
+    }, { passive: false });
+    const endPinch = () => { pinch = null; };
+    canvas.addEventListener('touchend', endPinch);
+    canvas.addEventListener('touchcancel', endPinch);
+  }
   function beginDrawDragFromHit(loc, hit, event, captureEl){
     const item = drawings.find(entry => entry.id === hit.id);
     if(!item || drawingsLocked) return false;
@@ -11222,8 +11266,9 @@ window.addEventListener('resize', () => {
       event.preventDefault();
       zoomChartTimeScaleAt(event, event.deltaY < 0);
     }, { passive:false });
+    bindChartPinchZoom(drawCanvas);
     resizeDrawLayer();
-    updateDrawPointer(false);
+    updateDrawPointer();
   }
 
   function chartOptions(){
