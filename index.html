@@ -407,7 +407,8 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-attr a{color:#2962ff;text-decoration:none}
 .mkt-stage{display:none;flex:1;min-width:0;min-height:0;flex-direction:column;background:#fff;position:relative}
 .mkt-topbar{display:flex;align-items:center;gap:8px;padding:5px 10px 4px;background:#fff;flex-shrink:0;border-bottom:1px solid #f0f3fa;min-height:42px;box-sizing:border-box}
-.mkt-back{width:32px;height:32px;border-radius:50%;border:1px solid #e0e3eb;background:#fff;color:#131722;font-size:22px;line-height:1;display:none;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.mkt-back{width:32px;height:32px;border-radius:50%;border:1px solid #e0e3eb;background:#fff;color:#131722;font-size:0;line-height:0;display:none;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;padding:0}
+.mkt-back-icon{display:block;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .mkt-head-main{position:relative;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;flex:1;flex-wrap:nowrap}
 .mkt-head-line{width:auto;display:flex;align-items:center;flex-wrap:nowrap;gap:6px 8px;min-width:0}
 .mkt-head-symrow{flex:1;min-width:0;gap:8px}
@@ -1233,7 +1234,13 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-ind-btn,#view-charts.is-chart #mkt-style-btn{display:none}
   #view-charts.is-chart .mkt-plot-legend{left:max(12px, env(safe-area-inset-left,0px));max-width:min(calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),520px)}
   #view-charts.is-chart .mkt-plot-ohlc,#view-charts.is-chart .mkt-head-ind{padding-left:8px;padding-right:8px}
-  #view-charts.is-chart .mkt-legend-fold{padding-left:8px}
+  #view-charts.is-chart .mkt-plot-ohlc{max-width:calc(100% - 52px);overflow:hidden}
+  #view-charts.is-chart .mkt-plot-legend.is-collapsed .mkt-plot-ohlc{display:none}
+  #view-charts.is-chart .mkt-plot-legend.is-collapsed{max-width:72px}
+  #view-charts.is-chart .mkt-legend-fold{padding:4px 8px;gap:3px;width:auto;min-width:44px;border-radius:8px;border:1px solid #e0e3eb;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(19,23,34,.06)}
+  #view-charts.is-chart .mkt-legend-fold .mkt-fold-count{font-size:12px;font-weight:700;color:#131722;font-family:var(--num-font);line-height:1}
+  #view-charts.is-chart .mkt-legend-fold .mkt-fold-glyph{font-size:11px;line-height:1}
+  #view-charts.is-chart .mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:none;margin:0}
   #view-charts.is-chart .mkt-workspace{padding-bottom:var(--mkt-float-stack,78px)}
   .mkt-float-dock{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:center;gap:8px;max-width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));pointer-events:none}
   .mkt-float-dock .mkt-back,.mkt-float-dock .mkt-float{pointer-events:auto}
@@ -2784,7 +2791,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
             <div class="mkt-draw-sheet" id="mkt-draw-sheet" hidden></div>
             <div id="mkt-color-popup" class="mkt-color-popup" hidden role="dialog" aria-label="Color"></div>
             <div class="mkt-float-dock" id="mkt-float-dock">
-              <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單">‹</button>
+              <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單"><svg class="mkt-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
               <div class="mkt-float" id="mkt-float">
                 <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
                 <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
@@ -8395,7 +8402,8 @@ window.addEventListener('resize', () => {
   const CHART_HIST_LOAD_EDGE = 32;
   const CHART_HIST_FETCH_MAX_FROM = 220;
   const CHART_BAR_SPACING_MIN = 0.006;
-  const CHART_ZOOM_OUT_POW = 1.1;
+  const CHART_ZOOM_OUT_POW = 1.042;
+  const CHART_PINCH_ZOOM_GAIN = 0.32;
   const CHART_ZOOM_SIDE_PAD = 8;
   const CHART_ZOOM_DATA_FILL = 0.91;
   const CHART_ZOOM_OUTER_PAD_MAX = 22;
@@ -8513,11 +8521,34 @@ window.addEventListener('resize', () => {
     if(foldPref === 'expanded') legendCollapsed = false;
     else legendCollapsed = true;
   } catch(_){}
+  function plotLegendLineCount(){
+    let n = 1;
+    maLines.forEach(line => { if(line.on) n += 1; });
+    if(volOn) n += 1;
+    if(rsiOn) n += 1;
+    return n;
+  }
   function applyLegendCollapsedUi(){
     const plotLegend = $('mkt-plot-legend');
     if(plotLegend) plotLegend.classList.toggle('is-collapsed', legendCollapsed);
     const foldBtn = $('mkt-legend-fold');
-    if(foldBtn) foldBtn.setAttribute('aria-expanded', legendCollapsed ? 'false' : 'true');
+    if(foldBtn){
+      foldBtn.setAttribute('aria-expanded', legendCollapsed ? 'false' : 'true');
+      const count = plotLegendLineCount();
+      const glyph = legendCollapsed ? '⌄' : '⌃';
+      if(isPhone()){
+        foldBtn.innerHTML = '<span class="mkt-fold-glyph" aria-hidden="true">' + glyph + '</span>'
+          + (legendCollapsed ? '<span class="mkt-fold-count">' + count + '</span>' : '');
+        foldBtn.setAttribute('aria-label', legendCollapsed
+          ? (curLang === 'zh' ? '展開圖例 ' + count + ' 項' : 'Expand legend, ' + count + ' items')
+          : (curLang === 'zh' ? '收起圖例' : 'Collapse legend'));
+      } else {
+        foldBtn.innerHTML = '<span class="mkt-fold-glyph" aria-hidden="true">' + glyph + '</span>';
+        foldBtn.setAttribute('aria-label', legendCollapsed
+          ? (curLang === 'zh' ? '展開指標列' : 'Expand indicators')
+          : (curLang === 'zh' ? '收起指標列' : 'Collapse indicators'));
+      }
+    }
   }
 
   function currentSymbol(){ return catalogSymbol(symbolId) || catalogSymbol(watchlistIds[0]) || SYMBOL_CATALOG[0]; }
@@ -9851,6 +9882,7 @@ window.addEventListener('resize', () => {
       }
       legend.innerHTML = rows.join('');
     }
+    if(isPhone()) applyLegendCollapsedUi();
     positionPaneTags();
   }
   function positionPaneTags(){
@@ -10776,12 +10808,10 @@ window.addEventListener('resize', () => {
         });
       } else if(item.type === 'ray' && pts.length > 1) near = distSeg(x, y, pts[0].x, pts[0].y, pts[1].x, pts[1].y, true) <= 6;
       else if(item.type === 'channel' && pts.length > 1){
-        const box = paneBox();
         const { nx, ny, half } = channelLineOffsets(item, pts);
         [-1, 0, 1].forEach(sign => {
           const ox = nx * half * sign, oy = ny * half * sign;
-          const seg = lineAcrossPane(pts[0].x + ox, pts[0].y + oy, pts[1].x + ox, pts[1].y + oy, box.w, box.h);
-          if(distSeg(x, y, seg.a.x, seg.a.y, seg.b.x, seg.b.y, false) <= 6) near = true;
+          if(distSeg(x, y, pts[0].x + ox, pts[0].y + oy, pts[1].x + ox, pts[1].y + oy, false) <= 6) near = true;
         });
       } else {
         for(let p = 1; p < pts.length; p++) if(distSeg(x, y, pts[p - 1].x, pts[p - 1].y, pts[p].x, pts[p].y, false) <= 6) near = true;
@@ -10843,11 +10873,12 @@ window.addEventListener('resize', () => {
       if(item.channelMid !== false) rails.splice(1, 0, { sign: 0, dash: true });
       rails.forEach(row => {
         const ox = nx * half * row.sign, oy = ny * half * row.sign;
-        const seg = lineAcrossPane(pts[0].x + ox, pts[0].y + oy, pts[1].x + ox, pts[1].y + oy, box.w, box.h);
+        const x0 = pts[0].x + ox, y0 = pts[0].y + oy;
+        const x1 = pts[1].x + ox, y1 = pts[1].y + oy;
         ctx.setLineDash(row.dash ? [7, 5] : []);
         ctx.beginPath();
-        ctx.moveTo(seg.a.x, seg.a.y);
-        ctx.lineTo(seg.b.x, seg.b.y);
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
         ctx.stroke();
       });
       ctx.setLineDash([]);
@@ -11462,7 +11493,7 @@ window.addEventListener('resize', () => {
     if(!chart || !range) return false;
     const width = range.to - range.from;
     if(width <= 1) return false;
-    const scale = zoomIn ? 0.88 : 1.18;
+    const scale = zoomIn ? 0.94 : 1.08;
     const newWidth = Math.max(2, width * scale);
     return setChartVisibleRangeFromAnchor(anchor, newWidth, range);
   }
@@ -11473,7 +11504,7 @@ window.addEventListener('resize', () => {
     let barSpacing = 6;
     try { barSpacing = ts.options().barSpacing || barSpacing; } catch(_){}
     if(zoomIn){
-      const next = Math.min(72, barSpacing * 1.1);
+      const next = Math.min(72, barSpacing * 1.05);
       if(Math.abs(next - barSpacing) < 0.02) return chartZoomTimeScaleLogical(anchor, range, true);
       try {
         chart.applyOptions({ timeScale: { barSpacing: next } });
@@ -11503,7 +11534,7 @@ window.addEventListener('resize', () => {
     const ratio = width > 0 ? (anchor - range.from) / width : 0.5;
     if(zoomIn){
       const pinch = { dist: 100, range: { from: range.from, to: range.to }, anchor, ratio };
-      applyChartPinchScale(pinch, 1.12);
+      applyChartPinchScale(pinch, 1.06);
     } else {
       chartZoomOutStep(Math.max(0.1, Math.min(1, ratio)), true);
     }
@@ -11694,6 +11725,7 @@ window.addEventListener('resize', () => {
     const width = range.to - range.from;
     return {
       dist: chartPointerPairDist(points),
+      moveDist: chartPointerPairDist(points),
       range: { from: range.from, to: range.to },
       anchor,
       ratio: width > 0 ? (anchor - range.from) / width : 0.5
@@ -11708,7 +11740,13 @@ window.addEventListener('resize', () => {
       if(!chart || !pinch || pinchPointers.size < 2) return;
       const dist = chartPointerPairDist([...pinchPointers.values()]);
       if(dist <= 0) return;
-      applyChartPinchScale(pinch, dist / (pinch.dist || dist));
+      const prev = pinch.moveDist > 0 ? pinch.moveDist : pinch.dist;
+      const raw = dist / (prev || dist);
+      if(Math.abs(raw - 1) < 0.0015) return;
+      const gain = CHART_PINCH_ZOOM_GAIN;
+      const scale = raw >= 1 ? 1 + (raw - 1) * gain : 1 - (1 - raw) * gain;
+      applyChartPinchScale(pinch, scale);
+      pinch.moveDist = dist;
     };
     const endPinch = () => {
       pinch = null;
