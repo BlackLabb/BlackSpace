@@ -181,6 +181,7 @@ async function main() {
   const fullPrice = await page.evaluate(() => window.__chartMarket.getCandlePriceRange());
   const priceExtent = await page.evaluate(() => window.__chartMarket.getVisibleCandlesPriceExtent?.());
   const layoutLeft = await page.evaluate(() => window.__chartMarket.getLayoutPaddingLeft?.());
+  const timeEdgeYear = await page.evaluate(() => window.__chartMarket.probeTimeEdgeYear?.());
   await snap(page, '05-btc-full-zoom-out.png');
 
   const zoomIn = [];
@@ -237,6 +238,7 @@ async function main() {
     fullPrice,
     priceExtent,
     layoutLeftPadding: layoutLeft,
+    timeEdgeYear,
     pinch,
     regressions,
     channelEndpointOk,

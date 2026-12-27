@@ -459,6 +459,7 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-tool-sep{width:20px;height:1px;background:#eceff3;margin:3px 0;flex:0 0 auto}
 .mkt-canvas{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .mkt-chart{position:relative;flex:1;min-height:0;width:100%;overflow:hidden}
+.mkt-time-edge-year{position:absolute;left:6px;bottom:22px;z-index:24;font-size:11px;line-height:1;color:#787b86;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;pointer-events:none;white-space:nowrap}
 .mkt-draw-sheet{position:absolute;left:10px;right:10px;bottom:78px;z-index:7;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px;background:#fff;border:1px solid #e0e3eb;border-radius:16px;box-shadow:0 12px 32px rgba(19,23,34,.16);max-height:52vh;overflow:auto}
 .mkt-draw-sheet[hidden]{display:none !important}
 .mkt-draw-sheet .mkt-tool{width:100%;height:42px}
@@ -2770,6 +2771,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
                   </div>
                   <span class="mkt-pane-tag mkt-pane-tag-rsi" id="mkt-rsi-tag" hidden>RSI</span>
                   <div class="mkt-overlay" id="mkt-overlay"></div>
+                  <span class="mkt-time-edge-year" id="mkt-time-edge-year" hidden></span>
                 </div>
                 <div class="mkt-menu" id="mkt-menu" hidden></div>
               </div>
@@ -8296,6 +8298,7 @@ window.addEventListener('resize', () => {
       localStorage.setItem('bs_mkt_watchlist_groups', JSON.stringify({ ungrouped: watchlistUngrouped, groups: watchlistGroups }));
       localStorage.setItem('bs_mkt_watchlist', JSON.stringify(watchlistIds));
     } catch(_){}
+    scheduleWatchlistTickerConnect();
   }
   function watchGroupById(groupId){
     return watchlistGroups.find(row => row.id === groupId) || null;
@@ -8517,6 +8520,15 @@ window.addEventListener('resize', () => {
   let phoneChart = false;
   let quotes = {};
   let quoteTimer = null;
+  let wlTickerGen = 0;
+  let wlTickerSockets = [];
+  let wlTickerPingTimer = null;
+  let wlTickerRetryTimer = null;
+  let wlTickerLive = false;
+  let wlTickerAuxTimer = null;
+  let chartLayoutPadLeft = 18;
+  let chartEdgeYearOverlayX = null;
+  let chartEdgeYearOverlayText = '';
   let menuKind = '';
   let menuHomeParent = null;
   let addSymTargetGroupId = null;
@@ -8646,6 +8658,32 @@ window.addEventListener('resize', () => {
     };
   }
   function quoteOf(id){ return quotes[id] || chartQuoteSnap[id] || null; }
+  function commitWlQuote(marketKey, payload){
+    if(!marketKey || !payload) return;
+    quotes[marketKey] = payload;
+    patchWatchlistQuoteRow(marketKey);
+  }
+  function patchWatchlistQuoteRow(marketKey){
+    const q = quoteOf(marketKey);
+    if(!q) return;
+    const digits = digitsOf(q.lastText);
+    const chg = changeOf(q.last, q.open24h);
+    const sign = chg && chg.diff > 0 ? '+' : '';
+    const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
+    const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(marketKey) : marketKey.replace(/"/g, '\\"');
+    document.querySelectorAll('[data-wl-key="' + esc + '"]').forEach(wrap => {
+      const nums = wrap.querySelectorAll('.mkt-wl-metrics .mkt-wl-num');
+      if(nums.length < 3) return;
+      nums[0].textContent = fmtDigits(q.last, digits);
+      nums[1].textContent = chg ? sign + fmtDigits(chg.diff, digits) : '—';
+      nums[1].className = 'mkt-wl-num' + chgClass;
+      nums[2].textContent = chg ? sign + chg.pct.toFixed(2) + '%' : '—';
+      nums[2].className = 'mkt-wl-num' + chgClass;
+    });
+  }
+  function patchAllWatchlistQuoteRows(){
+    watchlistIds.forEach(patchWatchlistQuoteRow);
+  }
   function changeOf(last, base){
     if(!Number.isFinite(last) || !Number.isFinite(base) || base === 0) return null;
     return { diff:last - base, pct:(last - base) / base * 100 };
@@ -10034,7 +10072,7 @@ window.addEventListener('resize', () => {
   function refreshWatchlistIfQuoted(marketKey){
     if(!marketKey || watchlistIds.indexOf(marketKey) < 0) return;
     if(!quoteOf(marketKey)) return;
-    renderLists();
+    patchWatchlistQuoteRow(marketKey);
   }
   async function refreshQuotes(){
     await Promise.all(listedSymbols().map(async sym => {
@@ -10128,8 +10166,230 @@ window.addEventListener('resize', () => {
         }
       } catch(_){}
     }));
-    renderLists();
+    patchAllWatchlistQuoteRows();
     if(candles.length && !hovering) renderQuote(candles[candles.length - 1]);
+  }
+  let wlTickerConnectTimer = null;
+  function scheduleWatchlistTickerConnect(){
+    if(wlTickerConnectTimer) clearTimeout(wlTickerConnectTimer);
+    wlTickerConnectTimer = setTimeout(() => {
+      wlTickerConnectTimer = null;
+      connectWatchlistTickers();
+    }, 80);
+  }
+  function closeWatchlistTickers(){
+    wlTickerGen += 1;
+    wlTickerLive = false;
+    if(wlTickerConnectTimer){ clearTimeout(wlTickerConnectTimer); wlTickerConnectTimer = null; }
+    if(wlTickerPingTimer){ clearInterval(wlTickerPingTimer); wlTickerPingTimer = null; }
+    if(wlTickerRetryTimer){ clearTimeout(wlTickerRetryTimer); wlTickerRetryTimer = null; }
+    if(wlTickerAuxTimer){ clearInterval(wlTickerAuxTimer); wlTickerAuxTimer = null; }
+    const socks = wlTickerSockets;
+    wlTickerSockets = [];
+    socks.forEach(socket => {
+      socket.onclose = null;
+      socket.onmessage = null;
+      socket.onerror = null;
+      try { socket.close(); } catch(_){}
+    });
+  }
+  function watchlistKeysByVenue(){
+    const byVenue = {};
+    watchlistIds.forEach(key => {
+      const parsed = decodeMarketKey(key);
+      if(!parsed) return;
+      if(!byVenue[parsed.venue]) byVenue[parsed.venue] = [];
+      byVenue[parsed.venue].push(parsed);
+    });
+    return byVenue;
+  }
+  async function refreshWlAuxVenueQuotes(keys){
+    if(!keys || !keys.length || paused || curView !== 'charts') return;
+    await Promise.all(keys.map(async key => {
+      const sym = catalogSymbol(key);
+      if(!sym) return;
+      const parsed = decodeMarketKey(key);
+      if(!parsed) return;
+      if(parsed.venue === VENUE_OKX || parsed.venue === VENUE_HL) return;
+      try {
+        if(parsed.venue === VENUE_BITGET){
+          const url = 'https://api.bitget.com/api/v2/mix/market/ticker?productType=USDT-FUTURES&symbol=' + encodeURIComponent(parsed.instrument);
+          const json = await (await fetch(url, { cache:'no-store' })).json();
+          const row = (json.data || [])[0];
+          if(!row) return;
+          commitWlQuote(key, {
+            last: Number(row.lastPr),
+            open24h: Number(row.open24h || row.open || row.lastPr),
+            lastText: String(row.lastPr),
+            openText: String(row.open24h || row.lastPr)
+          });
+          return;
+        }
+        if(parsed.venue === VENUE_GATE){
+          const url = 'https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=' + encodeURIComponent(parsed.instrument);
+          const rows = await (await fetch(url, { cache:'no-store' })).json();
+          const row = Array.isArray(rows) ? rows[0] : null;
+          if(!row) return;
+          commitWlQuote(key, {
+            last: Number(row.last),
+            open24h: Number(row.last) - Number(row.change_price || 0),
+            lastText: String(row.last),
+            openText: String(row.last)
+          });
+          return;
+        }
+        if(parsed.venue === VENUE_BINANCE){
+          const url = 'https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument);
+          const row = await (await fetch(url, { cache:'no-store' })).json();
+          if(!row || !row.lastPrice) return;
+          commitWlQuote(key, {
+            last: Number(row.lastPrice),
+            open24h: Number(row.openPrice),
+            lastText: String(row.lastPrice),
+            openText: String(row.openPrice)
+          });
+          return;
+        }
+        if(parsed.venue === VENUE_COINBASE){
+          const pid = encodeURIComponent(parsed.instrument);
+          const [tickerRes, statsRes] = await Promise.all([
+            fetch('https://api.exchange.coinbase.com/products/' + pid + '/ticker', { cache:'no-store' }),
+            fetch('https://api.exchange.coinbase.com/products/' + pid + '/stats', { cache:'no-store' })
+          ]);
+          const row = await tickerRes.json();
+          const stats = await statsRes.json();
+          if(!row || row.price == null) return;
+          const open24h = stats && stats.open != null ? Number(stats.open) : Number(row.price);
+          commitWlQuote(key, {
+            last: Number(row.price),
+            open24h: Number.isFinite(open24h) ? open24h : Number(row.price),
+            lastText: String(row.price),
+            openText: String(Number.isFinite(open24h) ? open24h : row.price)
+          });
+        }
+      } catch(_){}
+    }));
+  }
+  function connectHlWatchlistMids(gen, hlKeys){
+    if(!hlKeys.length) return;
+    let socket;
+    try { socket = new WebSocket(HL_WS_URL); } catch(_){ return; }
+    wlTickerSockets.push(socket);
+    socket.onopen = () => {
+      if(gen !== wlTickerGen) return;
+      try {
+        socket.send(JSON.stringify({ method:'subscribe', subscription:{ type:'allMids' } }));
+        socket.send(JSON.stringify({ method:'subscribe', subscription:{ type:'allMids', dex:'xyz' } }));
+      } catch(_){}
+      wlTickerLive = true;
+    };
+    socket.onmessage = (event) => {
+      if(gen !== wlTickerGen) return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch(_){ return; }
+      const channel = msg.channel;
+      if(channel !== 'allMids') return;
+      const mids = msg.data && msg.data.mids;
+      if(!mids || typeof mids !== 'object') return;
+      hlKeys.forEach(parsed => {
+        const marketKey = parsed.key;
+        if(watchlistIds.indexOf(marketKey) < 0) return;
+        const lastText = hlMidPrice(mids, parsed.instrument);
+        if(lastText == null) return;
+        const last = Number(lastText);
+        if(!Number.isFinite(last)) return;
+        const open24h = quotes[marketKey] && Number.isFinite(quotes[marketKey].open24h) ? quotes[marketKey].open24h : last;
+        commitWlQuote(marketKey, { last, open24h, lastText: String(lastText), openText: String(open24h) });
+      });
+    };
+    socket.onerror = () => { try { socket.close(); } catch(_){} };
+    socket.onclose = () => {
+      if(gen !== wlTickerGen || paused || curView !== 'charts') return;
+      wlTickerLive = wlTickerSockets.some(s => s !== socket && s.readyState === 1);
+      scheduleWatchlistTickerReconnect();
+    };
+  }
+  function connectOkxWatchlistTickers(gen, okxKeys){
+    if(!okxKeys.length) return;
+    const instIds = okxKeys.map(parsed => parsed.instrument);
+    let socket;
+    try { socket = new WebSocket('wss://ws.okx.com/ws/v5/public'); } catch(_){ return; }
+    wlTickerSockets.push(socket);
+    socket.onopen = () => {
+      if(gen !== wlTickerGen) return;
+      const args = instIds.map(instId => ({ channel:'tickers', instId }));
+      for(let i = 0; i < args.length; i += 20){
+        try { socket.send(JSON.stringify({ op:'subscribe', args: args.slice(i, i + 20) })); } catch(_){}
+      }
+      wlTickerLive = true;
+    };
+    socket.onmessage = (event) => {
+      if(gen !== wlTickerGen || event.data === 'pong') return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch(_){ return; }
+      if(msg.event === 'error' || !Array.isArray(msg.data) || !msg.arg) return;
+      if(msg.arg.channel !== 'tickers') return;
+      const instId = msg.arg.instId;
+      const marketKey = encodeMarketKey(VENUE_OKX, instId);
+      if(watchlistIds.indexOf(marketKey) < 0) return;
+      msg.data.forEach(row => {
+        const last = Number(row.last);
+        const open24h = Number(row.open24h);
+        if(!Number.isFinite(last)) return;
+        commitWlQuote(marketKey, {
+          last,
+          open24h: Number.isFinite(open24h) ? open24h : last,
+          lastText: String(row.last),
+          openText: String(Number.isFinite(open24h) ? open24h : row.last)
+        });
+      });
+    };
+    socket.onerror = () => { try { socket.close(); } catch(_){} };
+    socket.onclose = () => {
+      if(gen !== wlTickerGen || paused || curView !== 'charts') return;
+      wlTickerLive = wlTickerSockets.some(s => s !== socket && s.readyState === 1);
+      scheduleWatchlistTickerReconnect();
+    };
+  }
+  function scheduleWatchlistTickerReconnect(){
+    if(wlTickerRetryTimer) return;
+    const wait = Math.min(15000, 1000 * Math.pow(2, Math.min(6, wlTickerGen % 7)));
+    wlTickerRetryTimer = setTimeout(() => {
+      wlTickerRetryTimer = null;
+      if(!paused && curView === 'charts') connectWatchlistTickers();
+    }, wait);
+  }
+  function connectWatchlistTickers(){
+    if(paused || curView !== 'charts') return;
+    closeWatchlistTickers();
+    const gen = wlTickerGen;
+    const byVenue = watchlistKeysByVenue();
+    const okx = byVenue[VENUE_OKX] || [];
+    const hl = byVenue[VENUE_HL] || [];
+    connectOkxWatchlistTickers(gen, okx);
+    connectHlWatchlistMids(gen, hl);
+    const auxKeys = watchlistIds.filter(key => {
+      const parsed = decodeMarketKey(key);
+      return parsed && parsed.venue !== VENUE_OKX && parsed.venue !== VENUE_HL;
+    });
+    if(auxKeys.length){
+      refreshWlAuxVenueQuotes(auxKeys);
+      if(wlTickerAuxTimer) clearInterval(wlTickerAuxTimer);
+      wlTickerAuxTimer = setInterval(() => {
+        if(gen !== wlTickerGen || paused || curView !== 'charts') return;
+        refreshWlAuxVenueQuotes(auxKeys);
+      }, 5000);
+    }
+    if(wlTickerPingTimer) clearInterval(wlTickerPingTimer);
+    wlTickerPingTimer = setInterval(() => {
+      if(gen !== wlTickerGen) return;
+      wlTickerSockets.forEach(socket => {
+        if(socket.readyState === 1){
+          try { socket.send('ping'); } catch(_){}
+        }
+      });
+    }, 15000);
+    if(!wlTickerSockets.length && auxKeys.length) wlTickerLive = false;
   }
   let drawings = [];
   let selectedDrawId = null;
@@ -11916,8 +12176,6 @@ window.addEventListener('resize', () => {
   }
   const CHART_TIME_LEFT_LABEL_PX = 62;
   const CHART_TIME_YEAR_LABEL_HALF_PX = 52;
-  const CHART_TIME_LAYOUT_LEFT_FULL_ZOOM_LEFT = 108;
-  const CHART_TIME_LAYOUT_LEFT_MAX = 100;
   function chartTimeAxisAnchorXPx(range){
     if(!chart || !range) return null;
     let spacing = CHART_BAR_SPACING_MIN;
@@ -11927,32 +12185,40 @@ window.addEventListener('resize', () => {
     const xFirst = (visFirst - range.from) * spacing;
     return visFirst <= 1 ? Math.min(xFirst, xBar0) : xFirst;
   }
-  function chartTimeFullZoomLabelShiftPx(range){
-    if(!chart || !range || !isPhone() || curLang !== 'zh' || !candles.length) return 0;
+  function chartTimeLeftEdgeYearClipActive(range){
+    if(!chart || !range || !isPhone() || curLang !== 'zh' || !candles.length) return false;
     const lastIdx = Math.max(0, candles.length - 1);
     const visFirst = Math.max(0, Math.ceil(range.from));
     const spanNow = range.to - range.from;
     const atOldestEdge = (chartHistoryExhaustedKey === loadedKey && visFirst <= 14)
       || (visFirst <= 8 && range.from <= 14);
-    if(!atOldestEdge || spanNow < chartSpreadSpanMax(lastIdx) * 0.84) return 0;
-    const anchorX = chartTimeAxisAnchorXPx(range);
-    if(anchorX == null || !Number.isFinite(anchorX)) return 14;
-    const need = CHART_TIME_YEAR_LABEL_HALF_PX + 6;
-    if(anchorX >= need) return 0;
-    return Math.min(44, Math.ceil(need - anchorX + 10));
+    return atOldestEdge && spanNow >= chartSpreadSpanMax(lastIdx) * 0.84;
+  }
+  function chartTimeLabelLayoutLeftPx(range){
+    return isPhone() && curLang === 'zh' ? 18 : 0;
+  }
+  function syncChartTimeEdgeYearOverlay(){
+    const el = $('mkt-time-edge-year');
+    if(!el) return;
+    if(chartEdgeYearOverlayText){
+      el.textContent = chartEdgeYearOverlayText;
+      el.hidden = false;
+      return;
+    }
+    el.textContent = '';
+    el.hidden = true;
   }
   function applyChartLayoutTimePadding(){
     if(!chart) return;
     const range = chart.timeScale().getVisibleLogicalRange();
-    const shiftPx = chartTimeFullZoomLabelShiftPx(range);
+    chartEdgeYearOverlayX = null;
+    chartEdgeYearOverlayText = '';
+    chartLayoutPadLeft = chartTimeLabelLayoutLeftPx(range);
     const host = $('mkt-canvas');
     const wrap = $('mkt-chart');
     if(host) host.style.paddingLeft = '';
-    if(wrap){
-      wrap.style.transform = shiftPx > 0 ? ('translateX(' + shiftPx + 'px)') : '';
-    }
+    if(wrap) wrap.style.transform = '';
     const c = colors();
-    const layoutLeft = isPhone() && curLang === 'zh' ? 12 : 0;
     try {
       chart.applyOptions({
         layout: {
@@ -11960,11 +12226,12 @@ window.addEventListener('resize', () => {
           textColor: c.text,
           fontFamily: "'Inter','Noto Sans TC',-apple-system,sans-serif",
           attributionLogo: false,
-          padding: { left: layoutLeft }
+          padding: { left: chartLayoutPadLeft }
         }
       });
     } catch(_){}
     try { chart.timeScale().applyOptions({ tickMarkFormatter: chartTimeTickMarkFormatter }); } catch(_){}
+    requestAnimationFrame(() => syncChartTimeEdgeYearOverlay());
   }
   function chartTimeLeftGutterBars(){
     let spacing = CHART_BAR_SPACING_MIN;
@@ -12691,9 +12958,35 @@ window.addEventListener('resize', () => {
       year = new Date(time * 1000).getUTCFullYear();
     } else if(time && typeof time === 'object' && Number.isFinite(time.year)){
       year = time.year;
+      if(Number.isFinite(time.month) && Number.isFinite(time.day)){
+        tSec = Math.floor(Date.UTC(time.year, time.month - 1, time.day) / 1000);
+      }
     }
     if(year == null) return null;
-    return String(year) + '年';
+    const label = String(year) + '年';
+    if(chart && chartTimeLeftEdgeYearClipActive(chart.timeScale().getVisibleLogicalRange())){
+      const edgeCut = chartLayoutPadLeft + 54;
+      let x = null;
+      try { x = chart.timeScale().timeToCoordinate(time); } catch(_){}
+      if(x == null && tSec != null){
+        try { x = chart.timeScale().timeToCoordinate(tSec); } catch(_){}
+      }
+      if(x == null && tSec != null && candles.length){
+        const firstYear = new Date(candles[0].time * 1000).getUTCFullYear();
+        if(year === firstYear + 1){
+          try { x = chart.timeScale().timeToCoordinate(candles[0].time); } catch(_){}
+          if(x != null) x = Math.min(x, edgeCut - 1);
+        }
+      }
+      if(x != null && x < edgeCut){
+        if(chartEdgeYearOverlayX == null || x < chartEdgeYearOverlayX){
+          chartEdgeYearOverlayX = x;
+          chartEdgeYearOverlayText = label;
+        }
+        return '';
+      }
+    }
+    return label;
   }
   function chartOptions(){
     const c = colors();
@@ -12705,7 +12998,7 @@ window.addEventListener('resize', () => {
         textColor: c.text,
         fontFamily: "'Inter','Noto Sans TC',-apple-system,sans-serif",
         attributionLogo: false,
-        padding: { left: isPhone() && curLang === 'zh' ? 18 : 0 }
+        padding: { left: isPhone() && curLang === 'zh' ? chartLayoutPadLeft : 0 }
       },
       grid: {
         vertLines: { color:c.grid, visible: chartGridOn },
@@ -12812,6 +13105,7 @@ window.addEventListener('resize', () => {
     resizeDrawLayer();
     applyRsiPaneLayout();
     positionPaneTags();
+    applyChartLayoutTimePadding();
   }
   function applyTheme(){
     if(!candleColorsAreUserCustom()) loadCandleColors();
@@ -12839,6 +13133,7 @@ window.addEventListener('resize', () => {
     });
     if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn, color: indStyles.rsi.color, lineWidth: maWidthFrom(indStyles.rsi.width) });
     positionPaneTags();
+    applyChartLayoutTimePadding();
   }
   function paint(){
     if(chartAwaitingFit) resetChartPriceScale();
@@ -12915,6 +13210,8 @@ window.addEventListener('resize', () => {
     const LC = window.LightweightCharts;
     const c = colors();
     chart = LC.createChart(el, chartOptions());
+    const yearEdgeEl = $('mkt-time-edge-year');
+    if(yearEdgeEl) el.appendChild(yearEdgeEl);
     candleSeries = chart.addSeries(LC.CandlestickSeries, {
       upColor:c.up, downColor:c.down, borderVisible:true,
       borderUpColor:c.upBorder, borderDownColor:c.downBorder,
@@ -13605,6 +13902,7 @@ window.addEventListener('resize', () => {
     applyScreen();
     renderChrome();
     refreshQuotes();
+    scheduleWatchlistTickerConnect();
     if(!quoteTimer) quoteTimer = setInterval(() => { if(curView === 'charts' && !paused) refreshQuotes(); }, 20000);
     if(isPhone() && !phoneChart) return;
     bootChart();
@@ -13613,6 +13911,7 @@ window.addEventListener('resize', () => {
     paused = true;
     loadToken += 1;
     closeWs();
+    closeWatchlistTickers();
     if(quoteTimer){ clearInterval(quoteTimer); quoteTimer = null; }
   };
   window.refreshMarketChartTheme = function(){
@@ -13667,11 +13966,24 @@ window.addEventListener('resize', () => {
     },
     getLayoutPaddingLeft(){
       try {
-        const wrap = document.getElementById('mkt-chart');
-        const m = wrap && wrap.style.transform && wrap.style.transform.match(/translateX\(([\d.]+)px\)/);
-        if(m) return parseFloat(m[1]);
-        return chart?.options()?.layout?.padding?.left ?? null;
+        return chartLayoutPadLeft ?? chart?.options()?.layout?.padding?.left ?? null;
       } catch(_){ return null; }
+    },
+    getWatchlistTickerLive(){ return !!wlTickerLive; },
+    probeTimeEdgeYear(){
+      const el = document.getElementById('mkt-time-edge-year');
+      let x0 = null;
+      const range = chart?.timeScale()?.getVisibleLogicalRange?.() || null;
+      if(chart && candles.length){
+        try { x0 = chart.timeScale().timeToCoordinate(candles[0].time); } catch(_){}
+      }
+      return {
+        overlayText: el?.textContent || '',
+        overlayHidden: !!el?.hidden,
+        x0,
+        clipActive: chartTimeLeftEdgeYearClipActive(range),
+        edgeOverlayText: chartEdgeYearOverlayText
+      };
     },
     wheelZoomInAtCenter(){
       const layer = document.getElementById('mkt-draw-layer');
