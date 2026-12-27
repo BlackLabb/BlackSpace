@@ -1214,6 +1214,9 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-last,#view-charts.is-chart .mkt-chg,#view-charts.is-chart .mkt-top-name{font-size:15px}
   #view-charts.mkt-ai-open .mkt-ai-panel{display:flex!important;position:absolute;top:0;right:0;bottom:var(--mkt-float-stack,78px);z-index:12;width:min(92vw,340px);max-width:none;box-shadow:-8px 0 24px rgba(0,0,0,.45)}
   #view-charts.is-chart .mkt-ind-btn,#view-charts.is-chart #mkt-style-btn{display:none}
+  #view-charts.is-chart .mkt-plot-legend{left:max(12px, env(safe-area-inset-left,0px));max-width:min(calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),520px)}
+  #view-charts.is-chart .mkt-plot-ohlc,#view-charts.is-chart .mkt-head-ind{padding-left:8px;padding-right:8px}
+  #view-charts.is-chart .mkt-legend-fold{padding-left:8px}
   #view-charts.is-chart .mkt-workspace{padding-bottom:var(--mkt-float-stack,78px)}
   .mkt-float-dock{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:center;gap:8px;max-width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));pointer-events:none}
   .mkt-float-dock .mkt-back,.mkt-float-dock .mkt-float{pointer-events:auto}
@@ -8648,7 +8651,7 @@ window.addEventListener('resize', () => {
   function applyVolumeVisibility(){
     if(!chart || !candleSeries || !volumeSeries) return;
     volumeSeries.applyOptions({ visible: volOn, barWidthRatio: volBarWidthRatio() });
-    candleSeries.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: volOn ? 0.26 : 0.08 } });
+    candleSeries.priceScale().applyOptions({ scaleMargins: chartPriceScaleMargins(false) });
     chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.75, bottom: 0 }, visible: false });
   }
   function applyChartGrid(){
@@ -8723,7 +8726,7 @@ window.addEventListener('resize', () => {
   function resetChartPriceScale(){
     if(!chart || !candleSeries) return;
     try {
-      candleSeries.priceScale().applyOptions({ autoScale: true });
+      candleSeries.priceScale().applyOptions({ autoScale: true, scaleMargins: chartPriceScaleMargins(false) });
     } catch(_){}
     maSeries.forEach(series => {
       if(!series) return;
@@ -11223,6 +11226,51 @@ window.addEventListener('resize', () => {
     crossDrawPointer = null;
     priceAxisDrag = null;
   }
+  function chartPriceScaleMargins(manual){
+    const autoBottom = volOn ? 0.26 : 0.08;
+    if(!manual) return { top: 0.08, bottom: autoBottom };
+    const top = isPhone() ? 0.17 : 0.13;
+    const bottom = isPhone() ? Math.max(autoBottom, 0.15) : Math.max(autoBottom, 0.11);
+    return { top, bottom };
+  }
+  function chartPriceLabelPadPrice(halfSpan){
+    if(!Number.isFinite(halfSpan) || halfSpan <= 0) return 0;
+    const paneH = paneBox().h;
+    const margins = chartPriceScaleMargins(true);
+    const plotFrac = Math.max(0.55, 1 - margins.top - margins.bottom);
+    const plotH = paneH * plotFrac;
+    const pricePerPx = plotH > 8 ? (halfSpan * 2) / plotH : halfSpan * 0.04;
+    const pxPad = isPhone() ? 18 : 14;
+    const fromPx = pricePerPx * pxPad;
+    const fromRatio = halfSpan * (isPhone() ? 0.065 : 0.05);
+    return Math.max(fromRatio, fromPx);
+  }
+  function setChartPriceVisibleRange(series, mid, half){
+    if(!series || !Number.isFinite(mid) || !Number.isFinite(half) || half <= 0) return null;
+    const pad = chartPriceLabelPadPrice(half);
+    const from = mid - half - pad;
+    const to = mid + half + pad;
+    try {
+      series.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) });
+      series.priceScale().setVisibleRange({ from, to });
+      return series.priceScale().getVisibleRange();
+    } catch(_){
+      return null;
+    }
+  }
+  function chartPriceLabelClearance(series){
+    if(!series || typeof series.priceToCoordinate !== 'function') return null;
+    let range = null;
+    try {
+      range = series.priceScale().getVisibleRange();
+    } catch(_){}
+    if(!range || !Number.isFinite(range.from) || !Number.isFinite(range.to)) return null;
+    const paneH = paneBox().h;
+    const yTop = series.priceToCoordinate(range.to);
+    const yBot = series.priceToCoordinate(range.from);
+    if(yTop == null || yBot == null || paneH <= 0) return null;
+    return { paneH, yTop, yBot, topPx: yTop, bottomPx: paneH - yBot };
+  }
   function chartSeriesForPriceAxis(clientY){
     const plot = drawCanvas && drawCanvas.getBoundingClientRect();
     if(!plot) return candleSeries ? { series: candleSeries } : null;
@@ -11260,10 +11308,12 @@ window.addEventListener('resize', () => {
       event.preventDefault();
       event.stopPropagation();
       clearDrawPointerGestureState();
-      try { hit.series.priceScale().applyOptions({ autoScale: false }); } catch(_){}
+      try { hit.series.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) }); } catch(_){}
       priceAxisDrag = {
         ptrId: event.pointerId,
         series: hit.series,
+        mid: (range.from + range.to) / 2,
+        half: (range.to - range.from) / 2,
         from: range.from,
         to: range.to,
         startY: event.clientY
@@ -11274,20 +11324,17 @@ window.addEventListener('resize', () => {
       if(!priceAxisDrag || event.pointerId !== priceAxisDrag.ptrId) return;
       event.preventDefault();
       const dy = event.clientY - priceAxisDrag.startY;
-      const baseSpan = priceAxisDrag.to - priceAxisDrag.from;
-      if(!Number.isFinite(baseSpan) || baseSpan <= 0) return;
+      const baseHalf = priceAxisDrag.half;
+      if(!Number.isFinite(baseHalf) || baseHalf <= 0) return;
       const factor = Math.pow(1.0075, dy);
-      const mid = (priceAxisDrag.from + priceAxisDrag.to) / 2;
-      const half = Math.max(baseSpan * 0.015, (baseSpan / 2) * factor);
-      try {
-        priceAxisDrag.series.priceScale().setVisibleRange({ from: mid - half, to: mid + half });
-        const r = priceAxisDrag.series.priceScale().getVisibleRange();
-        if(r && Number.isFinite(r.from) && Number.isFinite(r.to)){
-          priceAxisDrag.from = r.from;
-          priceAxisDrag.to = r.to;
-          priceAxisDrag.startY = event.clientY;
-        }
-      } catch(_){}
+      const half = Math.max(baseHalf * 0.03, baseHalf * factor);
+      const r = setChartPriceVisibleRange(priceAxisDrag.series, priceAxisDrag.mid, half);
+      if(r && Number.isFinite(r.from) && Number.isFinite(r.to)){
+        priceAxisDrag.half = half;
+        priceAxisDrag.from = r.from;
+        priceAxisDrag.to = r.to;
+        priceAxisDrag.startY = event.clientY;
+      }
       scheduleRedrawDrawings();
     };
     const onUp = event => {
@@ -11626,10 +11673,13 @@ window.addEventListener('resize', () => {
           event.preventDefault();
           event.stopPropagation();
           clearDrawPointerGestureState();
-          try { hit.series.priceScale().applyOptions({ autoScale: false }); } catch(_){}
+          try { hit.series.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) }); } catch(_){}
+          const half0 = (range.to - range.from) / 2;
           priceAxisDrag = {
             ptrId: event.pointerId,
             series: hit.series,
+            mid: (range.from + range.to) / 2,
+            half: half0,
             from: range.from,
             to: range.to,
             startY: event.clientY
@@ -11708,20 +11758,17 @@ window.addEventListener('resize', () => {
     if(priceAxisDrag && event.pointerId === priceAxisDrag.ptrId){
       event.preventDefault();
       const dy = event.clientY - priceAxisDrag.startY;
-      const baseSpan = priceAxisDrag.to - priceAxisDrag.from;
-      if(Number.isFinite(baseSpan) && baseSpan > 0){
+      const baseHalf = priceAxisDrag.half;
+      if(Number.isFinite(baseHalf) && baseHalf > 0){
         const factor = Math.pow(1.0075, dy);
-        const mid = (priceAxisDrag.from + priceAxisDrag.to) / 2;
-        const half = Math.max(baseSpan * 0.015, (baseSpan / 2) * factor);
-        try {
-          priceAxisDrag.series.priceScale().setVisibleRange({ from: mid - half, to: mid + half });
-          const r = priceAxisDrag.series.priceScale().getVisibleRange();
-          if(r && Number.isFinite(r.from) && Number.isFinite(r.to)){
-            priceAxisDrag.from = r.from;
-            priceAxisDrag.to = r.to;
-            priceAxisDrag.startY = event.clientY;
-          }
-        } catch(_){}
+        const half = Math.max(baseHalf * 0.03, baseHalf * factor);
+        const r = setChartPriceVisibleRange(priceAxisDrag.series, priceAxisDrag.mid, half);
+        if(r && Number.isFinite(r.from) && Number.isFinite(r.to)){
+          priceAxisDrag.half = half;
+          priceAxisDrag.from = r.from;
+          priceAxisDrag.to = r.to;
+          priceAxisDrag.startY = event.clientY;
+        }
         scheduleRedrawDrawings();
       }
       return;
@@ -11745,7 +11792,7 @@ window.addEventListener('resize', () => {
     if(drawDrag && drawDrag.mode === 'pan' && drawDrag.range && chart){
       if(drawMoved && drawDrag.scaleUnlocked && candleSeries){
         drawDrag.scaleUnlocked = false;
-        try { candleSeries.priceScale().applyOptions({ autoScale: false }); } catch(_){}
+        try { candleSeries.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) }); } catch(_){}
       }
       let spacing = 8;
       try { spacing = chart.timeScale().options().barSpacing || 8; } catch(_){}
@@ -11754,13 +11801,10 @@ window.addEventListener('resize', () => {
       if(drawDrag.priceRange && drawDrag.priceRange.from != null && candleSeries){
         const dy = loc.y - drawDrag.startY;
         const span = drawDrag.priceRange.to - drawDrag.priceRange.from;
+        const half = span / 2;
+        const mid0 = (drawDrag.priceRange.from + drawDrag.priceRange.to) / 2;
         const shift = (dy / (drawDrag.chartH || 1)) * span;
-        try {
-          candleSeries.priceScale().setVisibleRange({
-            from: drawDrag.priceRange.from + shift,
-            to: drawDrag.priceRange.to + shift
-          });
-        } catch(_){}
+        setChartPriceVisibleRange(candleSeries, mid0 + shift, half);
       }
       scheduleRedrawDrawings();
       return;
@@ -12654,6 +12698,9 @@ window.addEventListener('resize', () => {
         const r = candleSeries.priceScale().getVisibleRange();
         return r && Number.isFinite(r.from) && Number.isFinite(r.to) ? r.to - r.from : null;
       } catch(_){ return null; }
+    },
+    getPriceLabelClearance(){
+      return chartPriceLabelClearance(candleSeries);
     },
     chartLogicalSpanMax(){ return chart ? chartLogicalSpanMax() : null; },
     zoomWheelAt(clientX, clientY, zoomIn){
