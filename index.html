@@ -1206,7 +1206,8 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-back{display:flex}
   #view-charts.is-chart .mkt-tf-btn{display:none}
   #view-charts.is-chart .mkt-desk-tfs,#view-charts.is-chart .mkt-tools,#view-charts.is-chart .mkt-watch{display:none}
-  #view-charts.is-chart .mkt-topbar{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px));align-items:center}
+  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;padding-left:calc(8px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(8px + max(12px, env(safe-area-inset-right,0px)));align-items:center}
+  #view-charts.is-chart .mkt-back{flex-shrink:0}
   #view-charts.is-chart .mkt-head-price{flex-wrap:nowrap}
   #view-charts.is-chart .mkt-last,#view-charts.is-chart .mkt-chg,#view-charts.is-chart .mkt-top-name{font-size:15px}
   #view-charts.mkt-ai-open .mkt-ai-panel{display:flex!important;position:absolute;top:0;right:0;bottom:var(--mkt-float-stack,78px);z-index:12;width:min(92vw,340px);max-width:none;box-shadow:-8px 0 24px rgba(0,0,0,.45)}
@@ -8359,8 +8360,10 @@ window.addEventListener('resize', () => {
   let chartAwaitingFit = false;
   const DEFAULT_RSI_PANE_LAYOUT = { main: 3, rsi: 1 };
   const RSI_PANE_LAYOUT_KEY = 'bs_mkt_rsi_pane_layout';
+  const RSI_PANE_SPLIT_GUTTER = 14;
   let rsiPaneLayoutReady = false;
   let rsiPaneSaveTimer = null;
+  let rsiPaneDragWatch = null;
   function clampPaneStretch(value, fallback){
     const n = Number(value);
     if(!Number.isFinite(n) || n <= 0.05) return fallback;
@@ -8414,14 +8417,34 @@ window.addEventListener('resize', () => {
       positionPaneTags();
     }, 160);
   }
+  function rsiPaneResizeActive(){
+    return !!(chart && rsiOn && chart.panes().length > 1);
+  }
+  function endRsiPaneDragWatch(){
+    if(!rsiPaneDragWatch) return;
+    window.removeEventListener('pointerup', endRsiPaneDragWatch, true);
+    window.removeEventListener('pointercancel', endRsiPaneDragWatch, true);
+    scheduleCaptureRsiPaneLayout();
+    rsiPaneDragWatch = null;
+  }
   function installRsiPaneLayoutSync(){
     if(rsiPaneLayoutReady) return;
     rsiPaneLayoutReady = true;
     const host = $('mkt-chart');
     if(!host) return;
-    host.addEventListener('pointerup', scheduleCaptureRsiPaneLayout);
-    host.addEventListener('pointercancel', scheduleCaptureRsiPaneLayout);
-    host.addEventListener('touchend', scheduleCaptureRsiPaneLayout, { passive: true });
+    const onPointerUp = () => scheduleCaptureRsiPaneLayout();
+    host.addEventListener('pointerup', onPointerUp);
+    host.addEventListener('pointercancel', onPointerUp);
+    host.addEventListener('touchend', onPointerUp, { passive: true });
+    host.addEventListener('pointerdown', event => {
+      if(!rsiPaneResizeActive()) return;
+      if(!host.contains(event.target)) return;
+      if(!rsiPaneDragWatch){
+        rsiPaneDragWatch = true;
+        window.addEventListener('pointerup', endRsiPaneDragWatch, true);
+        window.addEventListener('pointercancel', endRsiPaneDragWatch, true);
+      }
+    }, true);
   }
   let ws = null;
   let wsGen = 0;
@@ -10131,6 +10154,7 @@ window.addEventListener('resize', () => {
     const el = $('mkt-chart');
     let width = el ? el.clientWidth : 0;
     let height = el ? el.clientHeight : 0;
+    let gutter = 0;
     try {
       if(chart && typeof chart.paneSize === 'function'){
         const size = chart.paneSize(0);
@@ -10139,8 +10163,16 @@ window.addEventListener('resize', () => {
       } else if(chart && chart.timeScale){
         width = chart.timeScale().width() || width;
       }
+      if(rsiPaneResizeActive()){
+        const panes = chart.panes();
+        if(panes[0] && typeof panes[0].getHeight === 'function'){
+          height = panes[0].getHeight();
+        }
+        gutter = RSI_PANE_SPLIT_GUTTER;
+      }
     } catch(_){}
-    return { w: width || 0, h: height || 0 };
+    const h = Math.max(40, (height || 0) - gutter);
+    return { w: width || 0, h };
   }
   function resizeDrawLayer(){
     if(!drawCanvas || !chart) return;
