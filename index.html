@@ -9242,7 +9242,7 @@ window.addEventListener('resize', () => {
     if(!arr || arr.length < 2) return;
     const keys = [...parent.children].filter(el => el.classList && el.classList.contains('mkt-swipe-wrap') && el.dataset.wlList === listId).map(el => el.dataset.wlKey).filter(Boolean);
     if(keys.length < 2) return;
-  const known = new Set(arr);
+    const known = new Set(arr);
     const ordered = keys.filter(key => known.has(key));
     arr.forEach(key => { if(ordered.indexOf(key) < 0) ordered.push(key); });
     if(ordered.length < 2) return;
