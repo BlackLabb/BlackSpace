@@ -11269,7 +11269,6 @@ window.addEventListener('resize', () => {
     }
     try {
       chart.timeScale().setVisibleLogicalRange(clamped);
-      ensureChartTimeAxisLeftLabelRoom();
     } catch(_){
       try {
         chart.timeScale().resetTimeScale();
@@ -11471,7 +11470,7 @@ window.addEventListener('resize', () => {
 
     if(visFirst > 0){
       let targetSpan = Math.min(dataSpan, spanCap, span0 * CHART_ZOOM_OUT_POW);
-      targetSpan = Math.max(targetSpan, span0 + 1.2, Math.min(dataSpan, spanCap) * 0.48);
+      targetSpan = Math.max(targetSpan, span0 + 0.4);
       to = Math.min(rightTo, lastIdx + CHART_ZOOM_OUTER_PAD_MAX);
       from = to - targetSpan;
       if(pinchAnchored && Number.isFinite(anchorRatio)){
@@ -11487,11 +11486,18 @@ window.addEventListener('resize', () => {
       from = Math.min(from, visFirst - 0.85);
       if(from < -CHART_ZOOM_OUTER_PAD_MAX) from = -CHART_ZOOM_OUTER_PAD_MAX;
     } else {
-      let targetSpan = Math.min(spanCap, span0 * CHART_ZOOM_OUT_POW);
-      targetSpan = Math.max(targetSpan, span0 + 0.8, lastIdx + 1 + pad);
-      const margin = Math.max(pad * 0.45, (targetSpan - (lastIdx + 1)) / 2);
-      from = -margin;
-      to = lastIdx + margin;
+      let targetSpan = Math.min(dataSpan, spanCap, span0 * CHART_ZOOM_OUT_POW);
+      targetSpan = Math.max(targetSpan, span0 + 0.4);
+      const grow = targetSpan - span0;
+      from = range.from - grow * 0.12;
+      to = range.to + grow * 0.88;
+      if(from < -CHART_ZOOM_OUTER_PAD_MAX) from = -CHART_ZOOM_OUTER_PAD_MAX;
+      if(to > lastIdx + CHART_ZOOM_OUTER_PAD_MAX){
+        const slip = to - (lastIdx + CHART_ZOOM_OUTER_PAD_MAX);
+        to = lastIdx + CHART_ZOOM_OUTER_PAD_MAX;
+        from = Math.max(-CHART_ZOOM_OUTER_PAD_MAX, from - slip);
+      }
+      if(to - from < targetSpan) to = from + targetSpan;
       if(!historyExhausted && Math.ceil(from) <= CHART_HIST_LOAD_EDGE) void maybeLoadOlderChartHistory();
     }
 
@@ -11688,22 +11694,25 @@ window.addEventListener('resize', () => {
   function ensureChartTimeAxisLeftLabelRoom(){
     if(!chart || !candles.length || !isPhone()) return;
     const ts = chart.timeScale();
-    let range = ts.getVisibleLogicalRange();
+    const range = ts.getVisibleLogicalRange();
     if(!range) return;
-    const gutter = chartTimeLeftGutterBars();
-    const minFrom = -(CHART_ZOOM_OUTER_PAD_MAX + gutter + 2);
-    if(range.from > -gutter + 0.2){
-      const delta = range.from + gutter;
-      let from = range.from - delta;
-      let to = range.to - delta;
-      if(from < minFrom){
-        const slip = minFrom - from;
-        from = minFrom;
-        to += slip;
-      }
-      const next = clampChartVisibleRange(from, to);
-      if(next) try { ts.setVisibleLogicalRange(next); } catch(_){}
-    }
+    const visFirst = Math.max(0, Math.ceil(range.from));
+    if(visFirst > 4) return;
+    let spacing = CHART_BAR_SPACING_MIN;
+    try { spacing = ts.options().barSpacing || spacing; } catch(_){}
+    const xFirst = (visFirst - range.from) * spacing;
+    const needPx = curLang === 'zh' ? CHART_TIME_LEFT_LABEL_PX : 30;
+    if(xFirst >= needPx - 2) return;
+    const span = range.to - range.from;
+    if(!Number.isFinite(span) || span < 2) return;
+    const barsPad = (needPx - xFirst) / Math.max(spacing, CHART_BAR_SPACING_MIN);
+    const minFrom = -(CHART_ZOOM_OUTER_PAD_MAX + chartTimeLeftGutterBars() + 2);
+    let from = range.from - barsPad;
+    if(from < minFrom) from = minFrom;
+    let to = from + span;
+    const next = clampChartVisibleRange(from, to);
+    if(!next || (Math.abs(next.from - range.from) < 0.04 && Math.abs(next.to - range.to) < 0.04)) return;
+    try { ts.setVisibleLogicalRange(next); } catch(_){}
   }
   function chartPriceLabelPadPrice(halfSpan){
     if(!Number.isFinite(halfSpan) || halfSpan <= 0) return 0;
@@ -12474,7 +12483,6 @@ window.addEventListener('resize', () => {
       logical = chart.timeScale().getVisibleLogicalRange();
     }
     if(logical) setVisibleLogicalRangeSafe(logical.from - padL, Math.min(logical.to, lastIdx + padR));
-    ensureChartTimeAxisLeftLabelRoom();
     resizeDrawLayer();
     applyRsiPaneLayout();
     positionPaneTags();
