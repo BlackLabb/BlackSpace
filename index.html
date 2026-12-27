@@ -8357,6 +8357,72 @@ window.addEventListener('resize', () => {
   let loadedKey = '';
   let loadToken = 0;
   let chartAwaitingFit = false;
+  const DEFAULT_RSI_PANE_LAYOUT = { main: 3, rsi: 1 };
+  const RSI_PANE_LAYOUT_KEY = 'bs_mkt_rsi_pane_layout';
+  let rsiPaneLayoutReady = false;
+  let rsiPaneSaveTimer = null;
+  function clampPaneStretch(value, fallback){
+    const n = Number(value);
+    if(!Number.isFinite(n) || n <= 0.05) return fallback;
+    return Math.min(12, Math.max(0.08, n));
+  }
+  function readRsiPaneLayout(){
+    try {
+      const raw = JSON.parse(localStorage.getItem(RSI_PANE_LAYOUT_KEY) || 'null');
+      if(raw && typeof raw === 'object'){
+        return {
+          main: clampPaneStretch(raw.main, DEFAULT_RSI_PANE_LAYOUT.main),
+          rsi: clampPaneStretch(raw.rsi, DEFAULT_RSI_PANE_LAYOUT.rsi)
+        };
+      }
+    } catch(_){}
+    return { main: DEFAULT_RSI_PANE_LAYOUT.main, rsi: DEFAULT_RSI_PANE_LAYOUT.rsi };
+  }
+  function saveRsiPaneLayout(layout){
+    const next = {
+      main: clampPaneStretch(layout && layout.main, DEFAULT_RSI_PANE_LAYOUT.main),
+      rsi: clampPaneStretch(layout && layout.rsi, DEFAULT_RSI_PANE_LAYOUT.rsi)
+    };
+    const prev = readRsiPaneLayout();
+    if(Math.abs(prev.main - next.main) < 0.002 && Math.abs(prev.rsi - next.rsi) < 0.002) return;
+    try { localStorage.setItem(RSI_PANE_LAYOUT_KEY, JSON.stringify(next)); } catch(_){}
+  }
+  function applyRsiPaneLayout(){
+    if(!chart) return;
+    const panes = chart.panes();
+    if(panes.length < 2) return;
+    const layout = readRsiPaneLayout();
+    try {
+      if(panes[0].setStretchFactor) panes[0].setStretchFactor(layout.main);
+      if(panes[1].setStretchFactor) panes[1].setStretchFactor(layout.rsi);
+    } catch(_){}
+  }
+  function captureRsiPaneLayout(){
+    if(!chart) return;
+    const panes = chart.panes();
+    if(panes.length < 2 || typeof panes[0].getStretchFactor !== 'function') return;
+    const main = panes[0].getStretchFactor();
+    const rsi = panes[1].getStretchFactor();
+    if(!Number.isFinite(main) || !Number.isFinite(rsi)) return;
+    saveRsiPaneLayout({ main, rsi });
+  }
+  function scheduleCaptureRsiPaneLayout(){
+    if(rsiPaneSaveTimer) clearTimeout(rsiPaneSaveTimer);
+    rsiPaneSaveTimer = setTimeout(() => {
+      rsiPaneSaveTimer = null;
+      captureRsiPaneLayout();
+      positionPaneTags();
+    }, 160);
+  }
+  function installRsiPaneLayoutSync(){
+    if(rsiPaneLayoutReady) return;
+    rsiPaneLayoutReady = true;
+    const host = $('mkt-chart');
+    if(!host) return;
+    host.addEventListener('pointerup', scheduleCaptureRsiPaneLayout);
+    host.addEventListener('pointercancel', scheduleCaptureRsiPaneLayout);
+    host.addEventListener('touchend', scheduleCaptureRsiPaneLayout, { passive: true });
+  }
   let ws = null;
   let wsGen = 0;
   let retry = 0;
@@ -8733,6 +8799,7 @@ window.addEventListener('resize', () => {
     rsiOn = !rsiOn;
     saveIndicators();
     if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn });
+    if(rsiOn) applyRsiPaneLayout();
     renderMenu();
     positionPaneTags();
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
@@ -11325,6 +11392,7 @@ window.addEventListener('resize', () => {
     }
     if(logical) setVisibleLogicalRangeSafe(logical.from - padL, Math.min(logical.to, lastIdx + padR));
     resizeDrawLayer();
+    applyRsiPaneLayout();
     positionPaneTags();
     chartAwaitingFit = false;
     return true;
@@ -11339,6 +11407,7 @@ window.addEventListener('resize', () => {
     chart.applyOptions({ width, height });
     if(chartAwaitingFit && candles.length) fitChartTimeScale(true);
     resizeDrawLayer();
+    applyRsiPaneLayout();
     positionPaneTags();
   }
   function applyTheme(){
@@ -11490,14 +11559,13 @@ window.addEventListener('resize', () => {
     }, 1);
     rsiSeries.createPriceLine({ price: 70, color: '#b2b5be', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
     rsiSeries.createPriceLine({ price: 30, color: '#b2b5be', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
-    const panes = chart.panes();
-    if(panes[0] && panes[0].setStretchFactor) panes[0].setStretchFactor(3);
-    if(panes[1] && panes[1].setStretchFactor) panes[1].setStretchFactor(1);
+    applyRsiPaneLayout();
     applyVolumeVisibility();
     applyChartGrid();
     chart.subscribeCrosshairMove(onCrosshair);
     chart.timeScale().subscribeVisibleLogicalRangeChange(() => scheduleRedrawDrawings());
     installDrawScaleSync();
+    installRsiPaneLayoutSync();
     initDrawLayer();
     if(window.ResizeObserver){
       resizeObserver = new ResizeObserver(() => resizeChart());
