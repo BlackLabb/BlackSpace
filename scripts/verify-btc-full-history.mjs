@@ -1,5 +1,5 @@
 /**
- * BTC daily 420x912 — open range, wheel/pinch zoom, price axis, channel.
+ * BTC daily 420x912 — real wheel + touch pinch, full OKX history.
  */
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -17,6 +17,7 @@ fs.mkdirSync(ART, { recursive: true });
 async function layoutPhone(page) {
   await page.evaluate(() => {
     document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('lang', 'zh');
     document.getElementById('landing-page')?.remove();
     document.documentElement.classList.remove('landing-visible');
     document.getElementById('sidebar')?.style.setProperty('display', 'none');
@@ -39,6 +40,22 @@ async function snap(page, name) {
   if (clip) await page.screenshot({ path: path.join(ART, name), clip });
 }
 
+async function snapChartCorner(page, name, corner) {
+  await layoutPhone(page);
+  await sleep(120);
+  const clip = await page.evaluate((which) => {
+    const el = document.getElementById('mkt-canvas');
+    const r = el?.getBoundingClientRect();
+    if (!r || r.width < 40) return null;
+    const w = Math.min(160, r.width * 0.42);
+    const h = Math.min(72, r.height * 0.12);
+    if (which === 'left-year') {
+      return { x: r.left, y: r.bottom - h, width: w, height: h };
+    }
+  }, corner);
+  if (clip) await page.screenshot({ path: path.join(ART, name), clip });
+}
+
 function summarizeExtents(ext) {
   if (!ext) return null;
   const r = ext.range;
@@ -51,6 +68,23 @@ function summarizeExtents(ext) {
     count: ext.candleCount,
     newestLoaded: ext.newestLoaded
   };
+}
+
+async function wheelZoomOutOnce(page) {
+  await page.evaluate(() => {
+    const layer = document.getElementById('mkt-draw-layer');
+    const r = layer?.getBoundingClientRect();
+    const cx = r ? r.left + r.width / 2 : 200;
+    const cy = r ? r.top + r.height * 0.45 : 300;
+    layer?.dispatchEvent(new WheelEvent('wheel', {
+      deltaY: 120,
+      deltaMode: 0,
+      clientX: cx,
+      clientY: cy,
+      bubbles: true,
+      cancelable: true
+    }));
+  });
 }
 
 async function main() {
@@ -78,30 +112,51 @@ async function main() {
   const openPrice = await page.evaluate(() => window.__chartMarket.getCandlePriceRange());
   await snap(page, '01-btc-open-latest.png');
 
+  const wheelMilestones = [20, 25, 30, 50, 55, 75, 80, 100, 102, 106, 110, 120];
   const wheel = [];
   for (let step = 1; step <= 120; step++) {
-    await page.evaluate(() => window.__chartMarket.zoomOutRepeated(1));
-    if (step % 3 === 0) await page.evaluate(async () => await window.__chartMarket.loadOlderChartHistoryNow());
-    await sleep(90);
-    if ([20, 25, 30, 50, 55, 75, 80, 100, 110].includes(step)) {
+    await wheelZoomOutOnce(page);
+    if (step % 3 === 0) {
+      await page.evaluate(async () => await window.__chartMarket.loadOlderChartHistoryNow());
+      await sleep(220);
+    } else {
+      await sleep(90);
+    }
+    if (wheelMilestones.includes(step)) {
       wheel.push({ step, ...(summarizeExtents(await page.evaluate(() => window.__chartMarket.getVisibleCandleExtent()))) });
     }
   }
-  let histPrice = await page.evaluate(() => window.__chartMarket.getCandlePriceRange());
-  const deepHist = summarizeExtents(await page.evaluate(() => window.__chartMarket.getVisibleCandleExtent()));
-  await snap(page, '02-btc-zoomed-historical.png');
-
-  // pinch-out from fresh latest anchor (reload chart)
-  await page.evaluate(() => window.__chartMarket.resetToLatestChartView());
-  await sleep(800);
-  const pinch = [];
-  for (let i = 0; i < 12; i++) {
-    const ext = summarizeExtents(await page.evaluate(() => window.__chartMarket.simulatePinchZoomOutStep(0.96)));
-    if (ext) pinch.push({ step: i + 1, ...ext });
-    await sleep(60);
+  for (let extra = 0; extra < 60; extra++) {
+    const ext = await page.evaluate(() => window.__chartMarket.getVisibleCandleExtent());
+    if (ext?.visibleOldest && ext.visibleOldest <= '2017-11-01') break;
+    await wheelZoomOutOnce(page);
+    if (extra % 2 === 0) await page.evaluate(async () => await window.__chartMarket.loadOlderChartHistoryNow());
+    await sleep(100);
   }
 
-  // deep historical window (~2018–2020) for right-axis price sanity
+  await page.evaluate(() => {
+    window.__chartMarket.applyPriceFitToVisible?.();
+  });
+  await sleep(400);
+  const fullZoom = summarizeExtents(await page.evaluate(() => window.__chartMarket.getVisibleCandleExtent()));
+  const fullPrice = await page.evaluate(() => window.__chartMarket.getCandlePriceRange());
+  const fullVol = await page.evaluate(() => window.__chartMarket.getVolumePriceScaleRange());
+  await snap(page, '05-btc-full-zoom-out.png');
+  await snapChartCorner(page, '05b-left-year-label.png', 'left-year');
+
+  await snap(page, '02-btc-zoomed-historical.png');
+
+  await page.evaluate(() => window.__chartMarket.resetToLatestChartView());
+  await sleep(600);
+
+  const pinch = [];
+  for (let i = 0; i < 8; i++) {
+    await page.evaluate(() => window.__chartMarket.simulateFullPinchZoomOut(14));
+    await sleep(120);
+    const ext = summarizeExtents(await page.evaluate(() => window.__chartMarket.getVisibleCandleExtent()));
+    if (ext) pinch.push({ gesture: i + 1, ...ext });
+  }
+
   for (let i = 0; i < 30; i++) {
     await page.evaluate(async () => await window.__chartMarket.loadOlderChartHistoryNow());
     await sleep(120);
@@ -113,15 +168,11 @@ async function main() {
     window.__chartMarket.applyPriceFitToVisible();
   });
   await sleep(400);
-  histPrice = await page.evaluate(() => {
-    window.__chartMarket.applyPriceFitToVisible?.();
-    return window.__chartMarket.getCandlePriceRange();
-  });
-  const priceScale = histPrice;
+  const histPrice = await page.evaluate(() => window.__chartMarket.getCandlePriceRange());
+  const volScale = await page.evaluate(() => window.__chartMarket.getVolumePriceScaleRange());
   const deepView = summarizeExtents(await page.evaluate(() => window.__chartMarket.getVisibleCandleExtent()));
   await snap(page, '02b-btc-deep-history-price.png');
 
-  // reset to latest-ish via wheel in
   for (let i = 0; i < 40; i++) {
     await page.evaluate(() => {
       const layer = document.getElementById('mkt-draw-layer');
@@ -131,7 +182,6 @@ async function main() {
     await sleep(60);
   }
 
-  // channel draw: close sheet if open, set channel tool, two points
   await page.evaluate(() => {
     const sheet = document.getElementById('mkt-draw-sheet');
     if (sheet && !sheet.hidden) sheet.hidden = true;
@@ -175,9 +225,15 @@ async function main() {
   for (let i = 1; i < wheel.length; i++) {
     const a = wheel[i - 1];
     const b = wheel[i];
-    if (a.span != null && b.span != null && b.span < a.span - 2) regressions.push({ shrink: true, steps: [a.step, b.step], spanA: a.span, spanB: b.span });
-    if (b.newestLoaded && b.newest && b.newest < b.newestLoaded.slice(0, 7) && b.step >= 20) {
+    if (a.span != null && b.span != null && b.span < a.span - 2) {
+      regressions.push({ shrink: true, steps: [a.step, b.step], spanA: a.span, spanB: b.span, oldestA: a.oldest, oldestB: b.oldest });
+    }
+    const anchored = b.to != null && b.count != null && b.to >= b.count - 12;
+    if (anchored && b.newestLoaded && b.newest && b.newest < b.newestLoaded.slice(0, 7)) {
       regressions.push({ lostLatest: true, step: b.step, newest: b.newest, newestLoaded: b.newestLoaded });
+    }
+    if (a.oldest && b.oldest && b.oldest > a.oldest && b.span != null && a.span != null && b.span < a.span) {
+      regressions.push({ oldestJumpForward: true, steps: [a.step, b.step], oldestA: a.oldest, oldestB: b.oldest });
     }
   }
 
@@ -185,14 +241,17 @@ async function main() {
     open,
     openPrice,
     wheel,
+    fullZoom,
+    fullPrice,
+    fullVol,
     histPrice,
-    priceScale,
-    deepHist,
+    volScale,
     deepView,
     pinch,
     legend,
     regressions,
-    priceOk: histPrice && histPrice.from >= 0 && (!priceScale || priceScale.from >= 0)
+    priceOk: fullPrice && fullPrice.from >= 0 && (!fullVol || fullVol.from >= 0),
+    volOk: !fullVol || fullVol.from >= 0
   };
   fs.writeFileSync(path.join(ART, 'report.json'), JSON.stringify(report, null, 2));
   fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(ART, 'index.html'));
