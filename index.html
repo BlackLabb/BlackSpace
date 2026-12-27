@@ -8394,8 +8394,9 @@ window.addEventListener('resize', () => {
   let chartHistoryCheckTimer = null;
   const CHART_HIST_LOAD_EDGE = 32;
   const CHART_HIST_FETCH_MAX_FROM = 220;
-  const CHART_BAR_SPACING_MIN = 0.01;
-  const CHART_ZOOM_OUT_POW = 1.1;
+  const CHART_BAR_SPACING_MIN = 0.02;
+  const CHART_ZOOM_OUT_POW = 1.12;
+  const CHART_ZOOM_SIDE_PAD = 8;
   let loadToken = 0;
   let chartAwaitingFit = false;
   const DEFAULT_RSI_PANE_LAYOUT = { main: 3, rsi: 1 };
@@ -11198,20 +11199,7 @@ window.addEventListener('resize', () => {
     input.addEventListener('blur', finish);
   }
   function clampVisibleLogicalRange(from, to){
-    if(!candles.length) return null;
-    const lastIdx = Math.max(0, candles.length - 1);
-    const maxTo = lastIdx + 8000;
-    const minFrom = -(lastIdx + 8000);
-    let f = Number(from);
-    let t = Number(to);
-    if(!Number.isFinite(f) || !Number.isFinite(t)) return null;
-    let width = t - f;
-    if(width <= 1) return null;
-    if(t > maxTo) t = maxTo;
-    if(f < minFrom) f = minFrom;
-    if(t - f <= 1) return null;
-    if(t < f) return null;
-    return { from: f, to: t };
+    return clampChartVisibleRange(from, to);
   }
   function setVisibleLogicalRangeSafe(from, to){
     if(!chart || !candles.length) return;
@@ -11259,12 +11247,21 @@ window.addEventListener('resize', () => {
   }
   function clampChartVisibleRange(from, to){
     const lastIdx = Math.max(0, candles.length - 1);
-    const maxTo = lastIdx + 8000;
-    const minFrom = -(lastIdx + 8000);
+    const chartW = chartTimeScaleWidthPx();
+    const dataSpan = lastIdx + 1 + CHART_ZOOM_SIDE_PAD * 2;
+    const maxSpan = dataSpan + Math.max(80, chartW > 0 ? chartW / CHART_BAR_SPACING_MIN * 0.35 : 80);
     let nextFrom = Number(from);
     let nextTo = Number(to);
-    const span = nextTo - nextFrom;
+    let span = nextTo - nextFrom;
     if(!Number.isFinite(span) || span < 2) return null;
+    if(span > maxSpan){
+      const mb = Math.max(CHART_ZOOM_SIDE_PAD * 0.5, (maxSpan - (lastIdx + 1)) / 2);
+      nextFrom = -mb;
+      nextTo = lastIdx + mb;
+      span = nextTo - nextFrom;
+    }
+    const maxTo = lastIdx + CHART_ZOOM_SIDE_PAD + 48;
+    const minFrom = -64;
     if(nextTo > maxTo) nextTo = maxTo;
     if(nextFrom < minFrom) nextFrom = minFrom;
     if(nextTo - nextFrom < 2) return null;
@@ -11316,8 +11313,8 @@ window.addEventListener('resize', () => {
     if(!key || chartHistoryExhaustedKey === key) return;
     const range = chart.timeScale().getVisibleLogicalRange();
     if(!range) return;
-    const visFrom = Math.floor(range.from);
-    if(visFrom >= CHART_HIST_FETCH_MAX_FROM && visFrom > 0) return;
+    const visFirst = Math.max(0, Math.ceil(range.from));
+    if(visFirst > CHART_HIST_LOAD_EDGE && range.from > CHART_HIST_LOAD_EDGE) return;
     chartHistoryLoading = true;
     const prevRange = { from: range.from, to: range.to };
     try {
@@ -11388,78 +11385,68 @@ window.addEventListener('resize', () => {
     const ts = chart.timeScale();
     const range = ts.getVisibleLogicalRange();
     if(!range) return false;
+    const pad = CHART_ZOOM_SIDE_PAD;
+    const dataSpan = lastIdx + 1 + pad * 2;
     const span0 = Math.max(2, range.to - range.from);
-    let spacing = 6;
-    try { spacing = ts.options().barSpacing || spacing; } catch(_){}
-    const ratio = pinchAnchored && Number.isFinite(anchorRatio)
-      ? Math.max(0.08, Math.min(1, anchorRatio))
-      : 1;
-    const rightPad = isPhone() ? 10 : 8;
-    const visStart = Math.floor(range.from);
+    const visFirst = Math.max(0, Math.ceil(range.from));
     const exhausted = chartHistoryExhaustedKey === loadedKey;
-    const rightEdge = lastIdx + rightPad;
-    let targetSpan;
-    let from;
-    let to;
+    const rightTo = lastIdx + pad;
+    let from = range.from;
+    let to = range.to;
 
-    if(!exhausted || visStart > 0){
-      targetSpan = Math.max(span0 * CHART_ZOOM_OUT_POW, lastIdx + rightPad * 2.5);
-      if(visStart > 0) targetSpan = Math.max(targetSpan, (rightEdge + rightPad) / Math.max(0.15, ratio));
-      let newSpacing = chartW / targetSpan;
-      newSpacing = Math.min(spacing * 0.9, newSpacing);
-      newSpacing = Math.max(CHART_BAR_SPACING_MIN, newSpacing);
-      targetSpan = chartW / newSpacing;
-      if(pinchAnchored){
-        const anchor = lastIdx * ratio + range.from * (1 - ratio);
-        from = anchor - targetSpan * ratio;
-        to = from + targetSpan;
-        if(to > rightEdge + rightPad){ from -= to - rightEdge; to = rightEdge; }
-      } else {
-        to = rightEdge;
-        from = to - targetSpan;
-      }
-    } else {
-      let margin = Math.max(8, (span0 - (lastIdx + 1)) * 0.08);
-      margin *= CHART_ZOOM_OUT_POW;
-      to = lastIdx + margin + rightPad;
-      from = to - Math.max(span0 * CHART_ZOOM_OUT_POW, lastIdx + 1 + margin * 2);
-      targetSpan = to - from;
-      let newSpacing = chartW / targetSpan;
-      newSpacing = Math.min(spacing * 0.9, newSpacing);
-      newSpacing = Math.max(CHART_BAR_SPACING_MIN, newSpacing);
-      targetSpan = chartW / newSpacing;
-      to = lastIdx + margin + rightPad;
+    if(visFirst > 0){
+      let targetSpan = Math.min(dataSpan, span0 * CHART_ZOOM_OUT_POW);
+      targetSpan = Math.max(targetSpan, span0 + 1.5, dataSpan * 0.45);
+      to = rightTo;
       from = to - targetSpan;
+      if(pinchAnchored && Number.isFinite(anchorRatio)){
+        const r = Math.max(0.15, Math.min(1, anchorRatio));
+        const grow = Math.max(0, targetSpan - span0);
+        from = range.from - grow * (1 - r * 0.15);
+        to = range.to + grow * r * 0.12;
+        if(to > rightTo + 0.5){
+          from -= to - rightTo;
+          to = rightTo;
+        }
+      }
+      from = Math.min(from, visFirst - 0.85);
+      if(from < -pad) from = -pad;
+    } else {
+      let marginBars = Math.max(pad * 0.5, (-range.from + pad * 0.5), (range.to - lastIdx + pad * 0.5));
+      marginBars *= CHART_ZOOM_OUT_POW;
+      if(!exhausted) marginBars = Math.min(marginBars, pad + 20);
+      else marginBars = Math.min(marginBars, pad + 140);
+      from = -marginBars;
+      to = lastIdx + marginBars;
     }
 
-    const next = clampChartVisibleRange(from, to);
+    let next = clampChartVisibleRange(from, to);
     if(!next) return false;
-    let newSpacing = chartW / Math.max(2, next.to - next.from);
-    newSpacing = Math.max(CHART_BAR_SPACING_MIN, Math.min(spacing * 0.9, newSpacing));
-    const beforeFrom = range.from;
-    const beforeTo = range.to;
+    let span = next.to - next.from;
+    let newSpacing = chartW / Math.max(4, span);
+    if(newSpacing < CHART_BAR_SPACING_MIN){
+      const capSpan = chartW / CHART_BAR_SPACING_MIN;
+      const useSpan = Math.min(capSpan, dataSpan + (exhausted ? 180 : 36));
+      if(visFirst > 0){
+        from = rightTo - useSpan;
+        from = Math.min(from, visFirst - 0.85);
+        if(from < -pad) from = -pad;
+        next = clampChartVisibleRange(from, rightTo);
+      } else {
+        const mb = Math.max(pad * 0.4, (useSpan - (lastIdx + 1)) / 2);
+        next = clampChartVisibleRange(-mb, lastIdx + mb);
+      }
+      if(!next) return false;
+      span = next.to - next.from;
+      newSpacing = Math.max(CHART_BAR_SPACING_MIN, chartW / Math.max(4, span));
+    }
     try {
       chart.applyOptions({ timeScale: { barSpacing: newSpacing, minBarSpacing: CHART_BAR_SPACING_MIN } });
       ts.setVisibleLogicalRange(next);
     } catch(_){ return false; }
-    let after = null;
-    try { after = ts.getVisibleLogicalRange(); } catch(_){}
-    const afterSpacing = (() => { try { return ts.options().barSpacing; } catch(_){ return newSpacing; } })();
-    const moved = after && (Math.abs(after.from - beforeFrom) > 0.04 || Math.abs(after.to - beforeTo) > 0.04);
-    const thinned = Math.abs(afterSpacing - spacing) > 0.0015;
-    if(!moved && !thinned){
-      newSpacing = Math.max(CHART_BAR_SPACING_MIN * 0.35, Math.min(spacing, afterSpacing) * 0.82);
-      targetSpan = chartW / newSpacing;
-      const n2 = clampChartVisibleRange(rightEdge - targetSpan, rightEdge);
-      if(n2){
-        try {
-          chart.applyOptions({ timeScale: { barSpacing: newSpacing, minBarSpacing: newSpacing * 0.35 } });
-          ts.setVisibleLogicalRange(n2);
-        } catch(_){ return false; }
-      } else return false;
-    }
     scheduleRedrawDrawings();
     scheduleChartHistoryCheck();
+    if(Math.ceil(next.from) <= CHART_HIST_LOAD_EDGE) void maybeLoadOlderChartHistory();
     return true;
   }
   function chartZoomTimeScaleLogical(anchor, range, zoomIn){
@@ -11537,11 +11524,7 @@ window.addEventListener('resize', () => {
       if(chartApplyBarSpacingZoom(pinch.anchor, pinch.range, true)) { /* spacing */ }
       else chartZoomTimeScaleLogical(pinch.anchor, pinch.range, true);
     } else {
-      if(!chartZoomOutStep(Math.max(0.08, Math.min(1, pinch.ratio)), true)){
-        const width0 = pinch.range.to - pinch.range.from;
-        const newWidth = Math.max(2, width0 / scaleFactor);
-        setChartVisibleRangeFromAnchor(pinch.anchor, newWidth, pinch.range, pinch.ratio);
-      }
+      chartZoomOutStep(Math.max(0.2, Math.min(1, pinch.ratio)), true);
     }
     try {
       const live = chart.timeScale().getVisibleLogicalRange();
@@ -12726,7 +12709,8 @@ window.addEventListener('resize', () => {
     const rows = [];
     let maxDecimals = 0;
     let after = String(Math.floor(oldestTimeSec * 1000));
-    for(let page = 0; page < 5; page++){
+    const maxPages = bar === '1D' ? 14 : 6;
+    for(let page = 0; page < maxPages; page++){
       const url = new URL('https://www.okx.com/api/v5/market/candles');
       url.searchParams.set('instId', instId);
       url.searchParams.set('bar', bar);
@@ -12964,7 +12948,7 @@ window.addEventListener('resize', () => {
     return mergeCandlesWithPrecision(rows.map(parseHlCandle));
   }
   async function fetchOkxCandles(instId, bar){
-    const pages = bar === '1W' ? 2 : (bar === '1D' ? 6 : 3);
+    const pages = bar === '1W' ? 2 : (bar === '1D' ? 8 : 3);
     const rows = [];
     let maxDecimals = 0;
     let after = '';
@@ -13174,6 +13158,28 @@ window.addEventListener('resize', () => {
       return chartPriceLabelClearance(candleSeries);
     },
     chartLogicalSpanMax(){ return chart ? chartLogicalSpanMax() : null; },
+    getBarSpreadCheck(){
+      if(!chart || !candles.length) return null;
+      const ts = chart.timeScale();
+      const range = ts.getVisibleLogicalRange();
+      if(!range) return null;
+      let spacing = null;
+      try { spacing = ts.options().barSpacing; } catch(_){}
+      const lastIdx = candles.length - 1;
+      const chartW = chartTimeScaleWidthPx();
+      const x0 = (0 - range.from) * (spacing || 0);
+      const x1 = (lastIdx - range.from) * (spacing || 0);
+      return {
+        chartW,
+        barSpacing: spacing,
+        range,
+        xBar0: x0,
+        xBarLast: x1,
+        spreadPx: x1 - x0,
+        spreadRatio: chartW > 0 ? (x1 - x0) / chartW : null,
+        logicalSpan: range.to - range.from,
+      };
+    },
     getVisibleCandleExtent(){
       if(!chart || !candles.length) return null;
       const ts = chart.timeScale();
