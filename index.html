@@ -1245,6 +1245,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   .mkt-float-dock{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:center;gap:8px;max-width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));pointer-events:none}
   .mkt-float-dock .mkt-back,.mkt-float-dock .mkt-float{pointer-events:auto}
   #view-charts.is-chart .mkt-float-dock .mkt-back{display:flex;width:44px;height:44px;margin-top:0;flex-shrink:0;box-shadow:0 10px 28px rgba(19,23,34,.12)}
+  #view-charts.is-chart .mkt-float-dock .mkt-back-icon{width:22px;height:22px;margin-left:2px}
   .mkt-float{display:flex;position:relative;left:auto;right:auto;bottom:auto;width:max-content;max-width:min(360px, calc(100vw - 88px));height:52px;padding:6px;align-items:center;justify-content:center;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);flex-shrink:1;min-width:0}
   .mkt-float-symbol{display:flex;align-items:center;gap:8px;min-width:0;padding:0 8px 0 4px;border:0;background:transparent;color:#131722;font-weight:700}
   .mkt-float-symbol .mkt-badge{width:28px;height:28px;font-size:10px}
@@ -2791,7 +2792,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
             <div class="mkt-draw-sheet" id="mkt-draw-sheet" hidden></div>
             <div id="mkt-color-popup" class="mkt-color-popup" hidden role="dialog" aria-label="Color"></div>
             <div class="mkt-float-dock" id="mkt-float-dock">
-              <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單"><svg class="mkt-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+              <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單"><svg class="mkt-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"></path></svg></button>
               <div class="mkt-float" id="mkt-float">
                 <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
                 <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
@@ -8402,8 +8403,8 @@ window.addEventListener('resize', () => {
   const CHART_HIST_LOAD_EDGE = 32;
   const CHART_HIST_FETCH_MAX_FROM = 220;
   const CHART_BAR_SPACING_MIN = 0.006;
-  const CHART_ZOOM_OUT_POW = 1.042;
-  const CHART_PINCH_ZOOM_GAIN = 0.32;
+  const CHART_ZOOM_OUT_POW = 1.03;
+  const CHART_PINCH_ZOOM_GAIN = 0.24;
   const CHART_ZOOM_SIDE_PAD = 8;
   const CHART_ZOOM_DATA_FILL = 0.91;
   const CHART_ZOOM_OUTER_PAD_MAX = 22;
@@ -8527,6 +8528,15 @@ window.addEventListener('resize', () => {
     if(volOn) n += 1;
     if(rsiOn) n += 1;
     return n;
+  }
+  function refreshPlotLegendCollapsedState(){
+    try {
+      const foldPref = localStorage.getItem('bs_mkt_plot_ind_fold');
+      legendCollapsed = foldPref !== 'expanded';
+    } catch(_){
+      legendCollapsed = true;
+    }
+    if(isPhone() && phoneChart) legendCollapsed = true;
   }
   function applyLegendCollapsedUi(){
     const plotLegend = $('mkt-plot-legend');
@@ -8759,6 +8769,10 @@ window.addEventListener('resize', () => {
     const chartMode = !isPhone() || phoneChart;
     view.classList.toggle('is-chart', chartMode);
     view.classList.toggle('is-list', !chartMode);
+    if(chartMode && isPhone()){
+      refreshPlotLegendCollapsedState();
+      applyLegendCollapsedUi();
+    }
     if(typeof window.__syncAppViewportVars === 'function') window.__syncAppViewportVars();
     requestAnimationFrame(() => {
       resizeChart();
@@ -8807,6 +8821,8 @@ window.addEventListener('resize', () => {
     if(openChart){
       phoneChart = true;
       resetChartTimeframeToDaily();
+      refreshPlotLegendCollapsedState();
+      applyLegendCollapsedUi();
     }
     if(changed){
       if(chartAiOpen){
@@ -11499,7 +11515,7 @@ window.addEventListener('resize', () => {
     if(!chart || !range) return false;
     const width = range.to - range.from;
     if(width <= 1) return false;
-    const scale = zoomIn ? 0.94 : 1.08;
+    const scale = zoomIn ? 0.97 : 1.045;
     const newWidth = Math.max(2, width * scale);
     return setChartVisibleRangeFromAnchor(anchor, newWidth, range);
   }
@@ -11511,7 +11527,7 @@ window.addEventListener('resize', () => {
     let barSpacing = 6;
     try { barSpacing = ts.options().barSpacing || barSpacing; } catch(_){}
     if(zoomIn){
-      const next = Math.min(72, barSpacing * 1.05);
+      const next = Math.min(72, barSpacing * 1.032);
       if(Math.abs(next - barSpacing) < 0.02) return chartZoomTimeScaleLogical(anchor, range, true);
       try {
         chart.applyOptions({ timeScale: { barSpacing: next } });
@@ -11541,7 +11557,7 @@ window.addEventListener('resize', () => {
     const ratio = width > 0 ? (anchor - range.from) / width : 0.5;
     if(zoomIn){
       const pinch = { dist: 100, range: { from: range.from, to: range.to }, anchor, ratio };
-      applyChartPinchScale(pinch, 1.06);
+      applyChartPinchScale(pinch, 1.038);
     } else {
       chartZoomOutStep(Math.max(0.1, Math.min(1, ratio)), true);
     }
@@ -13263,6 +13279,7 @@ window.addEventListener('resize', () => {
     paused = false;
     resetChartTimeframeToDaily();
     ensureUi();
+    refreshPlotLegendCollapsedState();
     applyLegendCollapsedUi();
     applyScreen();
     renderChrome();
