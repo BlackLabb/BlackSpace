@@ -68,6 +68,23 @@ function summarizeExtents(ext) {
   };
 }
 
+async function wheelZoomInOnce(page) {
+  await page.evaluate(() => {
+    const layer = document.getElementById('mkt-draw-layer');
+    const r = layer?.getBoundingClientRect();
+    const cx = r ? r.left + r.width / 2 : 200;
+    const cy = r ? r.top + r.height * 0.45 : 300;
+    layer?.dispatchEvent(new WheelEvent('wheel', {
+      deltaY: -120,
+      deltaMode: 0,
+      clientX: cx,
+      clientY: cy,
+      bubbles: true,
+      cancelable: true
+    }));
+  });
+}
+
 async function wheelZoomOutOnce(page) {
   await page.evaluate(() => {
     const layer = document.getElementById('mkt-draw-layer');
@@ -140,7 +157,7 @@ async function main() {
   const openPrice = await page.evaluate(() => window.__chartMarket.getCandlePriceRange());
   await snap(page, '01-btc-open-latest.png');
 
-  const wheelMilestones = [20, 100, 102, 106, 110, 120, 180, 220];
+  const wheelMilestones = [20, 100, 101, 102, 106, 110, 116, 117, 120, 180, 220];
   const wheel = [];
   for (let step = 1; step <= 220; step++) {
     await wheelZoomOutOnce(page);
@@ -162,9 +179,16 @@ async function main() {
   await sleep(400);
   const fullZoom = summarizeExtents(await page.evaluate(() => window.__chartMarket.getVisibleCandleExtent()));
   const fullPrice = await page.evaluate(() => window.__chartMarket.getCandlePriceRange());
+  const priceExtent = await page.evaluate(() => window.__chartMarket.getVisibleCandlesPriceExtent?.());
   const layoutLeft = await page.evaluate(() => window.__chartMarket.getLayoutPaddingLeft?.());
   await snap(page, '05-btc-full-zoom-out.png');
-  await snapChartCorner(page, '05b-left-year-label.png');
+
+  const zoomIn = [];
+  for (let i = 0; i < 5; i++) {
+    await wheelZoomInOnce(page);
+    await sleep(100);
+    zoomIn.push({ step: i + 1, ...(summarizeExtents(await page.evaluate(() => window.__chartMarket.getVisibleCandleExtent()))) });
+  }
 
   await page.evaluate(() => window.__chartMarket.resetToLatestChartView());
   await sleep(600);
@@ -187,10 +211,22 @@ async function main() {
     if (a.oldest && b.oldest && b.oldest > a.oldest && b.span != null && a.span != null && b.span <= a.span + 1) {
       regressions.push({ oldestJumpForward: true, steps: [a.step, b.step], oldestA: a.oldest, oldestB: b.oldest });
     }
+    if (a.span != null && b.span != null && b.span > a.span + 120 && b.step - a.step <= 1) {
+      regressions.push({ spanJump: true, steps: [a.step, b.step], spanA: a.span, spanB: b.span, oldestA: a.oldest, oldestB: b.oldest });
+    }
+  }
+  for (let i = 1; i < zoomIn.length; i++) {
+    const a = zoomIn[i - 1];
+    const b = zoomIn[i];
+    if (a.span != null && b.span != null && b.span > a.span + 4) {
+      regressions.push({ zoomInSpanGrow: true, steps: [a.step, b.step], spanA: a.span, spanB: b.span, fromA: a.from, fromB: b.from });
+    }
+    if (a.from != null && b.from != null && b.from < a.from - 120) {
+      regressions.push({ zoomInLeftJump: true, steps: [a.step, b.step], fromA: a.from, fromB: b.from, spanB: b.span });
+    }
   }
 
   const channelEndpointOk = await page.evaluate(() => window.__chartMarket.probeChannelEndpointIndependence?.());
-  const priceExtent = await page.evaluate(() => window.__chartMarket.getVisibleCandlesPriceExtent?.());
 
   const report = {
     open,
@@ -204,7 +240,12 @@ async function main() {
     pinch,
     regressions,
     channelEndpointOk,
+    zoomIn,
     priceOk: fullPrice && fullPrice.from >= 500,
+    priceFloorOk: priceExtent && fullPrice
+      && fullPrice.from <= (priceExtent.from + 1) * 1.12
+      && fullPrice.from >= 0
+      && fullPrice.from < 15000,
     openLatestOk: open && open.span >= 76 && open.span <= 82 && open.newest === open.newestLoaded
   };
   fs.writeFileSync(path.join(ART, 'report.json'), JSON.stringify(report, null, 2));
