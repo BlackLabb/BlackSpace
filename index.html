@@ -187,7 +187,7 @@
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --app-height:100lvh;--keyboard-safe-bottom:0px;--mkt-float-h:52px;--mkt-float-pad:6px;--mkt-float-bottom-gap:max(10px, env(safe-area-inset-bottom,0px));--mkt-float-stack:calc(var(--mkt-float-h) + var(--mkt-float-pad) * 2 + var(--mkt-float-bottom-gap));
+  --app-height:100lvh;--keyboard-safe-bottom:0px;--mkt-float-h:52px;--mkt-float-pad:6px;--mkt-float-bottom-gap:max(10px, env(safe-area-inset-bottom,0px));--mkt-float-stack:calc(var(--mkt-float-h) + var(--mkt-float-pad) * 2 + var(--mkt-float-bottom-gap));--mkt-dock-stack:calc(max(44px, var(--mkt-float-h) + var(--mkt-float-pad) * 2) + 8px + var(--mkt-float-bottom-gap));
   --font-ui:'Noto Sans TC',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
   --num-font:'Inter','Noto Sans TC',-apple-system,BlinkMacSystemFont,sans-serif;
   --mono:'JetBrains Mono','SF Mono',Menlo,Consolas,monospace;
@@ -532,6 +532,11 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-ai-section p{margin:0;font-size:13px;line-height:1.5;color:#131722}
 .mkt-ai-state{padding:0 0 4px;font-size:13px;color:#787b86;line-height:1.45}
 .mkt-ai-note{margin:10px 12px 0;font-size:11px;line-height:1.45;color:#787b86}
+.mkt-ai-sheet-grab{flex-shrink:0;touch-action:none;cursor:grab;padding:6px 0 2px}
+.mkt-ai-sheet-grab.is-dragging{cursor:grabbing}
+.mkt-ai-sheet-handle{width:40px;height:4px;border-radius:999px;background:#e0e3eb;margin:0 auto}
+.mkt-ai-sheet-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.mkt-ai-sheet-hint{flex-shrink:0;margin:0;padding:8px 16px 12px;font-size:12px;line-height:1.35;color:#b2b5be;text-align:center}
 [data-theme="dark"] #view-charts .mkt-ai-panel,
 [data-theme="trader"] #view-charts .mkt-ai-panel{background:#000;border-left-color:#2a2e39}
 [data-theme="dark"] #view-charts .mkt-ai-panel-head,
@@ -550,6 +555,9 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 [data-theme="trader"] #view-charts .mkt-ai-state,
 [data-theme="dark"] #view-charts .mkt-ai-note,
 [data-theme="trader"] #view-charts .mkt-ai-note{color:#787b86}
+@media (min-width:769px){
+  .mkt-ai-sheet-grab,.mkt-ai-sheet-hint{display:none!important}
+}
 .mkt-watch-head,.mkt-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 6px}
 .mkt-watch-title,.mkt-list-title{margin:0;font-size:13px;font-weight:700;color:#131722;flex:1;min-width:0}
 .mkt-list-head{padding-top:12px}
@@ -1194,6 +1202,9 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   html.keyboard-open .overlay { align-items: flex-start; padding-top: 12px; }
   html.keyboard-open .bottom-nav { opacity: 0; visibility: hidden; pointer-events: none; }
   .pub-auth-card { padding: 24px 20px; }
+@media (min-width: 769px){
+  .mkt-ai-sheet-grab,.mkt-ai-sheet-hint{display:none!important}
+}
   :root { --mobile-nav-bottom: max(10px, env(safe-area-inset-bottom,0px)); }
   .bottom-nav { display: flex !important; position: fixed; bottom: var(--mobile-nav-bottom); left: 50%; transform: translateX(-50%); width: auto; max-width: min(460px, calc(100% - 8px)); height: 50px; margin: 0; padding: 4px 4px; gap: 1px; background: rgba(255,255,255,.65); backdrop-filter: saturate(200%) blur(28px); -webkit-backdrop-filter: saturate(200%) blur(28px); border: 1px solid rgba(255,255,255,.55); border-radius: 999px; z-index: 50; align-items: center; justify-content: center; box-shadow: 0 12px 34px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.06), 0 0 0 .5px rgba(255,255,255,.42) inset; }
   body:has(#view-charts.active.is-list) .content{padding:0 0 calc(92px + env(safe-area-inset-bottom)) !important;overflow:auto}
@@ -1212,7 +1223,13 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-head-main{justify-content:flex-start;width:100%}
   #view-charts.is-chart .mkt-head-price{flex-wrap:nowrap}
   #view-charts.is-chart .mkt-last,#view-charts.is-chart .mkt-chg,#view-charts.is-chart .mkt-top-name{font-size:15px}
-  #view-charts.mkt-ai-open .mkt-ai-panel{display:flex!important;position:absolute;top:0;right:0;bottom:var(--mkt-float-stack,78px);z-index:12;width:min(92vw,340px);max-width:none;box-shadow:-8px 0 24px rgba(0,0,0,.45)}
+  #view-charts.is-chart.mkt-ai-open .mkt-ai-panel{display:flex!important;position:fixed;left:0;right:0;width:auto;min-width:0;max-width:none;border-left:0;border-top:1px solid #eceff3;border-radius:20px 20px 0 0;bottom:var(--mkt-dock-stack,78px);top:auto;z-index:11;box-shadow:0 -10px 36px rgba(19,23,34,.14);padding-bottom:env(safe-area-inset-bottom,0px);overflow:hidden;touch-action:pan-y}
+  #view-charts.is-chart.mkt-ai-open .mkt-ai-panel-head{align-items:center;padding:4px 16px 6px;border-bottom:0;position:relative}
+  #view-charts.is-chart.mkt-ai-open .mkt-ai-panel-title{font-size:17px;font-weight:800}
+  #view-charts.is-chart.mkt-ai-open .mkt-ai-panel-close{width:32px;height:32px;border-radius:50%;background:#f0f3fa;font-size:20px}
+  #view-charts.is-chart.mkt-ai-open .mkt-ai-panel-meta{padding:0 16px 8px}
+  #view-charts.is-chart.mkt-ai-open .mkt-ai-panel-body{padding:0 16px 4px}
+  #view-charts.is-chart.mkt-ai-open .mkt-ai-note{margin:8px 16px 4px}
   #view-charts.is-chart .mkt-ind-btn,#view-charts.is-chart #mkt-style-btn{display:none}
   #view-charts.is-chart .mkt-plot-legend{left:max(12px, env(safe-area-inset-left,0px));max-width:min(calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),520px)}
   #view-charts.is-chart .mkt-plot-ohlc,#view-charts.is-chart .mkt-head-ind{padding-left:8px;padding-right:8px}
@@ -2751,13 +2768,17 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
               <div class="app-resize app-resize-watch" id="app-resize-watch" role="separator" aria-orientation="vertical" aria-label="調整觀察名單寬度"></div>
               <aside class="mkt-watch" id="mkt-watch"></aside>
               <aside class="mkt-ai-panel" id="mkt-ai-panel" hidden aria-label="AI 分析">
+                <div class="mkt-ai-sheet-grab" id="mkt-ai-sheet-grab" aria-hidden="true"><div class="mkt-ai-sheet-handle"></div></div>
                 <div class="mkt-ai-panel-head">
                   <h3 class="mkt-ai-panel-title" data-mkt-ai="title">AI 分析</h3>
                   <button type="button" class="mkt-ai-panel-close" id="mkt-ai-close" aria-label="Close">×</button>
                 </div>
                 <div class="mkt-ai-panel-meta" id="mkt-ai-meta"></div>
-                <div class="mkt-ai-panel-body" id="mkt-ai-body"></div>
-                <p class="mkt-ai-note" id="mkt-ai-note" hidden></p>
+                <div class="mkt-ai-sheet-scroll" id="mkt-ai-sheet-scroll">
+                  <div class="mkt-ai-panel-body" id="mkt-ai-body"></div>
+                  <p class="mkt-ai-note" id="mkt-ai-note" hidden></p>
+                </div>
+                <p class="mkt-ai-sheet-hint" id="mkt-ai-sheet-hint" hidden></p>
               </aside>
             </div>
             <div class="mkt-draw-sheet" id="mkt-draw-sheet" hidden></div>
@@ -10150,10 +10171,106 @@ window.addEventListener('resize', () => {
   const DRAW_SPEC_VER = 'tv-20261227-ch';
   let chartAiOpen = false;
   let chartAiToken = 0;
+  let chartAiSheetExpanded = false;
+  let chartAiSheetDrag = null;
   const CHART_AI_I18N = {
-    zh: { title:'AI 分析', trend:'趨勢', support:'支撐', resistance:'阻力', focus:'重點', risk:'風險', loading:'分析中…', error:'AI 分析暫未能載入', note:'以上分析由 AI 生成，僅供參考，不構成投資建議。' },
-    en: { title:'AI Analysis', trend:'Trend', support:'Support', resistance:'Resistance', focus:'Focus', risk:'Risk', loading:'Analyzing…', error:'AI analysis unavailable', note:'AI-generated summary for reference only; not investment advice.' }
+    zh: { title:'AI 分析', trend:'趨勢', support:'支撐', resistance:'阻力', focus:'重點', risk:'風險', loading:'分析中…', error:'AI 分析暫未能載入', note:'以上分析由 AI 生成，僅供參考，不構成投資建議。', sheetHint:'向上拉可以睇晒全文' },
+    en: { title:'AI Analysis', trend:'Trend', support:'Support', resistance:'Resistance', focus:'Focus', risk:'Risk', loading:'Analyzing…', error:'AI analysis unavailable', note:'AI-generated summary for reference only; not investment advice.', sheetHint:'Pull up to read the full analysis' }
   };
+  function chartAiDockStackPx(){
+    const dock = document.getElementById('mkt-float-dock');
+    const vh = window.visualViewport?.height || window.innerHeight;
+    if(dock){
+      const r = dock.getBoundingClientRect();
+      if(r.height > 0 && r.top > 0 && r.top < vh) return Math.ceil(vh - r.top);
+    }
+    return 78;
+  }
+  function chartAiSheetHalfHeight(){
+    const vh = window.visualViewport?.height || window.innerHeight;
+    return Math.round(Math.min(vh * 0.52, Math.max(280, vh * 0.46)));
+  }
+  function chartAiSheetFullHeight(){
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const topReserve = Math.max(48, Math.min(72, vh * 0.09));
+    return Math.round(Math.max(chartAiSheetHalfHeight() + 40, vh - topReserve - chartAiDockStackPx()));
+  }
+  function syncChartAiSheetHint(){
+    const hint = $('mkt-ai-sheet-hint');
+    const scroll = $('mkt-ai-sheet-scroll');
+    if(hint) hint.textContent = chartAiT('sheetHint');
+    if(!hint || !isPhone() || !chartAiOpen || chartAiSheetExpanded){
+      if(hint) hint.hidden = true;
+      return;
+    }
+    const overflow = scroll && scroll.scrollHeight > scroll.clientHeight + 6;
+    hint.hidden = !overflow;
+  }
+  function applyChartAiSheetLayout(){
+    const panel = $('mkt-ai-panel');
+    if(!panel || !chartAiOpen) return;
+    if(!isPhone()){
+      panel.classList.remove('is-expanded');
+      panel.style.height = '';
+      panel.style.maxHeight = '';
+      syncChartAiSheetHint();
+      return;
+    }
+    const h = chartAiSheetExpanded ? chartAiSheetFullHeight() : chartAiSheetHalfHeight();
+    panel.classList.toggle('is-expanded', chartAiSheetExpanded);
+    panel.style.height = h + 'px';
+    panel.style.maxHeight = chartAiSheetFullHeight() + 'px';
+    requestAnimationFrame(() => syncChartAiSheetHint());
+  }
+  function bindChartAiSheet(){
+    const panel = $('mkt-ai-panel');
+    const grab = $('mkt-ai-sheet-grab');
+    if(!panel || !grab || grab.dataset.sheetBound) return;
+    grab.dataset.sheetBound = '1';
+    const startDrag = event => {
+      if(!isPhone() || !chartAiOpen || event.pointerType === 'mouse') return;
+      if(event.target.closest('#mkt-ai-close')) return;
+      chartAiSheetDrag = {
+        ptrId: event.pointerId,
+        startY: event.clientY,
+        startH: panel.offsetHeight,
+        expanded: chartAiSheetExpanded
+      };
+      grab.classList.add('is-dragging');
+      try { grab.setPointerCapture(event.pointerId); } catch(_){}
+      event.preventDefault();
+    };
+    const moveDrag = event => {
+      if(!chartAiSheetDrag || event.pointerId !== chartAiSheetDrag.ptrId) return;
+      event.preventDefault();
+      const dy = event.clientY - chartAiSheetDrag.startY;
+      const half = chartAiSheetHalfHeight();
+      const full = chartAiSheetFullHeight();
+      const next = Math.max(half * 0.45, Math.min(full, chartAiSheetDrag.startH - dy));
+      panel.style.height = Math.round(next) + 'px';
+    };
+    const endDrag = event => {
+      if(!chartAiSheetDrag || event.pointerId !== chartAiSheetDrag.ptrId) return;
+      grab.classList.remove('is-dragging');
+      try { grab.releasePointerCapture(event.pointerId); } catch(_){}
+      const dy = event.clientY - chartAiSheetDrag.startY;
+      const h = panel.offsetHeight;
+      const half = chartAiSheetHalfHeight();
+      const full = chartAiSheetFullHeight();
+      const dismiss = h < half * 0.58 || dy > Math.max(72, half * 0.22);
+      chartAiSheetDrag = null;
+      if(dismiss){ closeChartAiPanel(); return; }
+      chartAiSheetExpanded = h > (half + full) * 0.5 || dy < -48;
+      applyChartAiSheetLayout();
+    };
+    grab.addEventListener('pointerdown', startDrag);
+    grab.addEventListener('pointermove', moveDrag);
+    grab.addEventListener('pointerup', endDrag);
+    grab.addEventListener('pointercancel', endDrag);
+    const scroll = $('mkt-ai-sheet-scroll');
+    scroll?.addEventListener('scroll', () => syncChartAiSheetHint(), { passive: true });
+    window.addEventListener('resize', () => { if(chartAiOpen && isPhone()) applyChartAiSheetLayout(); });
+  }
   function chartAiT(key){ return (CHART_AI_I18N[curLang === 'en' ? 'en' : 'zh'] || CHART_AI_I18N.zh)[key] || key; }
   function chartAiEsc(text){ return String(text == null ? '' : text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function applyChartAiShellLang(){
@@ -10169,17 +10286,26 @@ window.addEventListener('resize', () => {
     const panel = $('mkt-ai-panel');
     if(view) view.classList.toggle('mkt-ai-open', chartAiOpen);
     if(panel) panel.hidden = !chartAiOpen;
+    if(chartAiOpen) applyChartAiSheetLayout();
+    else if(panel){
+      panel.classList.remove('is-expanded');
+      panel.style.height = '';
+      panel.style.maxHeight = '';
+    }
     syncDrawUi();
     requestAnimationFrame(() => resizeChart());
   }
   function closeChartAiPanel(){
     if(!chartAiOpen) return;
     chartAiOpen = false;
+    chartAiSheetExpanded = false;
+    chartAiSheetDrag = null;
     chartAiToken += 1;
     applyChartAiOpenUi();
   }
   function openChartAiPanel(){
     chartAiOpen = true;
+    chartAiSheetExpanded = false;
     applyChartAiOpenUi();
     closeDrawSheet();
     void fetchChartAiAnalysis();
@@ -10218,6 +10344,7 @@ window.addEventListener('resize', () => {
       return '<div class="mkt-ai-section"><strong>' + chartAiEsc(label) + '</strong><p>' + chartAiEsc(text) + '</p></div>';
     }).join('') || ('<div class="mkt-ai-state">' + chartAiEsc(chartAiT('error')) + '</div>');
     if(note){ note.hidden = false; note.textContent = chartAiT('note'); }
+    syncChartAiSheetHint();
   }
   function updateChartAiMeta(){
     const meta = $('mkt-ai-meta');
@@ -12599,6 +12726,7 @@ window.addEventListener('resize', () => {
     $('mkt-float-more')?.addEventListener('click', () => openMenu('colors'));
     $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
     $('mkt-ai-close')?.addEventListener('click', () => closeChartAiPanel());
+    bindChartAiSheet();
     document.addEventListener('click', (event) => {
       if(!event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMktColorPicker();
       if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn') && !event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMenu();
@@ -12703,6 +12831,9 @@ window.addEventListener('resize', () => {
       return chartPriceLabelClearance(candleSeries);
     },
     chartLogicalSpanMax(){ return chart ? chartLogicalSpanMax() : null; },
+    isChartAiOpen(){ return chartAiOpen; },
+    openChartAi(){ openChartAiPanel(); },
+    closeChartAi(){ closeChartAiPanel(); },
     zoomWheelAt(clientX, clientY, zoomIn){
       const before = window.__chartMarket.getTimeScaleSnapshot();
       zoomChartTimeScaleAt({ clientX, clientY }, !!zoomIn);
