@@ -8859,9 +8859,20 @@ window.addEventListener('resize', () => {
     const dot = text.indexOf('.');
     return dot >= 0 ? Math.min(4, text.length - dot - 1) : 0;
   }
+  function assetPriceDigits(n){
+    return Math.abs(n) < 1 ? 3 : 2;
+  }
   function fmtDigits(n, digits){
     if(!Number.isFinite(n)) return '—';
     return n.toLocaleString('en-US', { minimumFractionDigits:digits, maximumFractionDigits:digits });
+  }
+  function fmtAssetPrice(n){
+    if(!Number.isFinite(n)) return '—';
+    return fmtDigits(n, assetPriceDigits(n));
+  }
+  function fmtAssetChange(n){
+    if(!Number.isFinite(n)) return '—';
+    return fmtDigits(n, 2);
   }
   function syncChartQuoteSnap(marketKey, bars){
     if(!marketKey || !Array.isArray(bars) || !bars.length) return;
@@ -8884,7 +8895,6 @@ window.addEventListener('resize', () => {
   function patchWatchlistQuoteRow(marketKey){
     const q = quoteOf(marketKey);
     if(!q) return;
-    const digits = digitsOf(q.lastText);
     const chg = changeOf(q.last, q.open24h);
     const sign = chg && chg.diff > 0 ? '+' : '';
     const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
@@ -8892,8 +8902,8 @@ window.addEventListener('resize', () => {
     document.querySelectorAll('[data-wl-key="' + esc + '"]').forEach(wrap => {
       const nums = wrap.querySelectorAll('.mkt-wl-metrics .mkt-wl-num');
       if(nums.length < 3) return;
-      nums[0].textContent = fmtDigits(q.last, digits);
-      nums[1].textContent = chg ? sign + fmtDigits(chg.diff, digits) : '—';
+      nums[0].textContent = fmtAssetPrice(q.last);
+      nums[1].textContent = chg ? sign + fmtAssetChange(chg.diff) : '—';
       nums[1].className = 'mkt-wl-num' + chgClass;
       nums[2].textContent = chg ? sign + chg.pct.toFixed(2) + '%' : '—';
       nums[2].className = 'mkt-wl-num' + chgClass;
@@ -8907,12 +8917,12 @@ window.addEventListener('resize', () => {
     return { diff:last - base, pct:(last - base) / base * 100 };
   }
   function priceFormat(){
-    const digits = Math.max(0, precision);
+    const last = candles.length ? candles[candles.length - 1].close : null;
+    const digits = last != null && Number.isFinite(last) ? assetPriceDigits(last) : 2;
     return { type:'price', precision:digits, minMove:Math.pow(10, -digits) };
   }
   function fmtPx(n){
-    if(!Number.isFinite(n)) return '—';
-    return n.toLocaleString('en-US', { minimumFractionDigits:precision, maximumFractionDigits:precision });
+    return fmtAssetPrice(n);
   }
   function fmtVol(n){
     if(!Number.isFinite(n)) return '—';
@@ -9657,7 +9667,6 @@ window.addEventListener('resize', () => {
     row.setAttribute('role', 'button');
     row.tabIndex = 0;
     const q = quoteOf(sym.id);
-    const digits = q ? digitsOf(q.lastText) : 2;
     const chg = q ? changeOf(q.last, q.open24h) : null;
     const sign = chg && chg.diff > 0 ? '+' : '';
     const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
@@ -9668,8 +9677,8 @@ window.addEventListener('resize', () => {
       + '<span class="mkt-wl-order"><button type="button" data-wl-dir="-1" aria-label="' + (curLang === 'zh' ? '上移' : 'Move up') + '">▲</button><button type="button" data-wl-dir="1" aria-label="' + (curLang === 'zh' ? '下移' : 'Move down') + '">▼</button></span>'
       + '<button type="button" class="mkt-wl-del" aria-label="' + (curLang === 'zh' ? '刪除' : 'Delete') + '">×</button></span>'
       + '<span class="mkt-wl-metrics">'
-      + '<span class="mkt-wl-num">' + (q ? fmtDigits(q.last, digits) : '—') + '</span>'
-      + '<span class="mkt-wl-num' + chgClass + '">' + (chg ? sign + fmtDigits(chg.diff, digits) : '—') + '</span>'
+      + '<span class="mkt-wl-num">' + (q ? fmtAssetPrice(q.last) : '—') + '</span>'
+      + '<span class="mkt-wl-num' + chgClass + '">' + (chg ? sign + fmtAssetChange(chg.diff) : '—') + '</span>'
       + '<span class="mkt-wl-num' + chgClass + '">' + (chg ? sign + chg.pct.toFixed(2) + '%' : '—') + '</span>'
       + '</span></span>';
     const open = () => selectSymbol(sym.id, true);
@@ -10170,15 +10179,14 @@ window.addEventListener('resize', () => {
     const bar = candles[candles.length - 1];
     if(!bar) return;
     const q = quoteOf(symbolId);
-    const digits = Math.max(precision, q ? digitsOf(q.lastText) : 0);
     const prev = candles.length > 1 ? candles[candles.length - 2].close : bar.open;
     const base = q && Number.isFinite(q.open24h) ? q.open24h : prev;
     const chg = changeOf(bar.close, base);
     const sign = chg && chg.diff > 0 ? '+' : '';
-    setText('mkt-last', fmtDigits(bar.close, digits));
+    setText('mkt-last', fmtAssetPrice(bar.close));
     const chgEl = $('mkt-chg');
     if(chgEl){
-      chgEl.textContent = chg ? (sign + fmtDigits(chg.diff, digits) + ' (' + sign + chg.pct.toFixed(2) + '%)') : '—';
+      chgEl.textContent = chg ? (sign + fmtAssetChange(chg.diff) + ' (' + sign + chg.pct.toFixed(2) + '%)') : '—';
       chgEl.className = 'mkt-chg' + (!chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '');
     }
   }
@@ -10204,7 +10212,7 @@ window.addEventListener('resize', () => {
       + '<span class="mkt-lg-h">H' + fmtPx(bar.high) + '</span>'
       + '<span class="mkt-lg-l">L' + fmtPx(bar.low) + '</span>'
       + '<span class="mkt-ohlc-c ' + (bar.close >= bar.open ? 'mkt-up' : 'mkt-down') + '">C' + fmtPx(bar.close) + '</span>'
-      + (chg ? '<span class="mkt-ohlc-chg' + chgClass + '">' + sign + fmtPx(chg.diff) + ' (' + sign + chg.pct.toFixed(2) + '%)</span>' : '');
+      + (chg ? '<span class="mkt-ohlc-chg' + chgClass + '">' + sign + fmtAssetChange(chg.diff) + ' (' + sign + chg.pct.toFixed(2) + '%)</span>' : '');
   }
   function renderQuote(bar, hover){
     renderHeaderPrice();
@@ -11700,7 +11708,7 @@ window.addEventListener('resize', () => {
     if(item.type === 'hline'){
       ctx.beginPath(); ctx.moveTo(0, pts[0].y); ctx.lineTo(box.w, pts[0].y); ctx.stroke();
       const price = raw[0].price;
-      paintDrawLabel(ctx, price.toFixed(precision), box.w - 6, pts[0].y - 4, 'right');
+      paintDrawLabel(ctx, fmtAssetPrice(price), box.w - 6, pts[0].y - 4, 'right');
     } else if(item.type === 'vline'){
       ctx.beginPath(); ctx.moveTo(pts[0].x, 0); ctx.lineTo(pts[0].x, box.h); ctx.stroke();
     } else if(item.type === 'ray' && pts.length > 1){
@@ -11734,7 +11742,7 @@ window.addEventListener('resize', () => {
         const pct = a.price ? diff / a.price * 100 : 0;
         const bars = candles.filter(bar => bar.time >= Math.min(a.time, b.time) && bar.time <= Math.max(a.time, b.time)).length;
         const t0 = Math.min(a.time, b.time), t1 = Math.max(a.time, b.time);
-        const label = (diff >= 0 ? '+' : '') + fmtDigits(diff, precision) + '  ' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%  ·  ' + bars + (curLang === 'zh' ? '根' : ' bars') + '  ·  ' + formatDuration(t1 - t0);
+        const label = (diff >= 0 ? '+' : '') + fmtAssetChange(diff) + '  ' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%  ·  ' + bars + (curLang === 'zh' ? '根' : ' bars') + '  ·  ' + formatDuration(t1 - t0);
         paintDrawLabel(ctx, label, x + 6, y + 14);
       }
     } else if(item.type === 'ellipse'){
@@ -11761,7 +11769,7 @@ window.addEventListener('resize', () => {
         if(y == null) return;
         ctx.strokeStyle = chartColorCss(fibLevelColor(row, item.color), '#2962ff');
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
-        paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + price.toFixed(precision), fibLabelX(x0, y), y - 4);
+        paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + fmtAssetPrice(price), fibLabelX(x0, y), y - 4);
       });
     } else if(item.type === 'pos' && raw.length > 1){
       const entry = raw[0].price, stop = raw[1].price;
@@ -11785,9 +11793,9 @@ window.addEventListener('resize', () => {
         ctx.fillRect(x0, yA, xFill - x0, yB - yA);
       }
       const lines = [
-        { price: stop, color: '#f23645', label: (curLang === 'zh' ? '止損 ' : 'SL ') + stop.toFixed(precision) },
-        { price: entry, color: chartColorCss(item.color, '#787b86'), label: (curLang === 'zh' ? '入場 ' : 'Entry ') + entry.toFixed(precision) },
-        { price: target, color: '#089981', label: (curLang === 'zh' ? '目標 ' : 'TP ') + target.toFixed(precision) + '  R:R ' + rr }
+        { price: stop, color: '#f23645', label: (curLang === 'zh' ? '止損 ' : 'SL ') + fmtAssetPrice(stop) },
+        { price: entry, color: chartColorCss(item.color, '#787b86'), label: (curLang === 'zh' ? '入場 ' : 'Entry ') + fmtAssetPrice(entry) },
+        { price: target, color: '#089981', label: (curLang === 'zh' ? '目標 ' : 'TP ') + fmtAssetPrice(target) + '  R:R ' + rr }
       ];
       lines.forEach(line => {
         const y = priceToY(line.price);
@@ -14780,7 +14788,6 @@ window.addEventListener('resize', () => {
       let html = '<div class="mkt-sym-sheet-sec">' + title + '</div>';
       list.forEach(sym => {
         const qv = quoteOf(sym.id);
-        const digits = qv ? digitsOf(qv.lastText) : 2;
         const chg = qv ? changeOf(qv.last, qv.open24h) : null;
         const sign = chg && chg.diff > 0 ? '+' : '';
         const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
@@ -14788,7 +14795,7 @@ window.addEventListener('resize', () => {
           + symbolBadgeHtml(sym, 'mkt-badge')
           + '<span class="mkt-sym-sheet-meta"><span class="mkt-sym-sheet-ticker">' + watchlistTicker(sym) + '</span>'
           + '<span class="mkt-sym-sheet-name">' + (curLang === 'zh' ? sym.zh : sym.en) + '</span></span>'
-          + '<span class="mkt-sym-sheet-px"><span class="mkt-sym-sheet-last">' + (qv ? fmtDigits(qv.last, digits) : '—') + '</span>'
+          + '<span class="mkt-sym-sheet-px"><span class="mkt-sym-sheet-last">' + (qv ? fmtAssetPrice(qv.last) : '—') + '</span>'
           + '<span class="mkt-sym-sheet-chg' + chgClass + '">' + (chg ? sign + chg.pct.toFixed(2) + '%' : '—') + '</span></span></button>';
       });
       return html;
@@ -15627,10 +15634,11 @@ window.addEventListener('resize', () => {
       return n.toLocaleString('en-US', { maximumFractionDigits: digits });
     }
 
-    function fmtMoney(value, digits = 2) {
+    function fmtMoney(value, digits) {
       const n = num(value);
       if (n == null) return '-';
-      return '$' + n.toLocaleString('en-US', { maximumFractionDigits: digits });
+      const places = digits == null ? (Math.abs(n) < 1 ? 3 : 2) : digits;
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
     }
 
     function compactMoney(value) {
