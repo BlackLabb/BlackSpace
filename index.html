@@ -11594,8 +11594,17 @@ window.addEventListener('resize', () => {
       if(nextFrom < -(outerMax + 1)) nextFrom = -(outerMax + 1);
       span = nextTo - nextFrom;
     }
-    if(nextTo > lastIdx + outerMax) nextTo = lastIdx + outerMax;
-    if(nextFrom < -(outerMax + 1)) nextFrom = -(outerMax + 1);
+    const minFrom = -(outerMax + 1);
+    const maxTo = lastIdx + outerMax;
+    if(nextTo > maxTo){
+      nextTo = maxTo;
+      nextFrom = nextTo - span;
+    }
+    if(nextFrom < minFrom){
+      nextFrom = minFrom;
+      nextTo = nextFrom + span;
+    }
+    if(nextTo > maxTo) nextTo = maxTo;
     if(nextTo - nextFrom < 2) return null;
     return { from: nextFrom, to: nextTo };
   }
