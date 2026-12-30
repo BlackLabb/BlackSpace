@@ -10684,7 +10684,7 @@ window.addEventListener('resize', () => {
   const FIB_DOUBLE_PX = 22;
   let chartDrawHost = null;
   let crossDrawPointer = null;
-  const DRAW_NEED = { trend:2, ray:2, channel:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
+  const DRAW_NEED = { trend:2, ray:2, hray:1, channel:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
   const DEFAULT_FIB_LEVEL_DEFS = [
     { value:0, on:true, color:'#787b86' }, { value:0.236, on:true, color:'#5b9cf6' }, { value:0.382, on:true, color:'#2962ff' },
     { value:0.5, on:true, color:'#089981' }, { value:0.618, on:true, color:'#f23645' }, { value:0.786, on:true, color:'#ab47bc' }, { value:1, on:true, color:'#787b86' }
@@ -10822,7 +10822,7 @@ window.addEventListener('resize', () => {
   });
 
   const CHART_AI_API = 'https://blackspace.markchanchun.workers.dev/chart-ai-analysis';
-  const DRAW_SPEC_VER = 'tv-20261227-ch';
+  const DRAW_SPEC_VER = 'tv-20261230-hray';
   let chartAiOpen = false;
   let chartAiToken = 0;
   let chartAiSheetExpanded = false;
@@ -11055,6 +11055,7 @@ window.addEventListener('resize', () => {
       { id:'cross', label:'十字線', icon:drawSvg('<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="1.55"></path>') },
       { id:'ai', action:'ai', label:'AI', icon:'<span class="mkt-tool-ai-lbl">AI</span>' },
       { id:'trend', label:'趨勢線', icon:drawSvg('<path d="M5 19 19 5" stroke="currentColor" stroke-width="1.55"></path>' + drawNode(5, 19) + drawNode(19, 5)) },
+      { id:'hray', label:'水平射線', icon:drawSvg('<path d="M5 12h15" stroke="currentColor" stroke-width="1.55"></path>' + drawNode(5, 12)) },
       { id:'ray', label:'射線', icon:drawSvg('<path d="M5 19 18 6" stroke="currentColor" stroke-width="1.55"></path><path d="M14 6h4v4" stroke="currentColor" stroke-width="1.55"></path>' + drawNode(5, 19)) },
       { id:'channel', label:'通道線', icon:drawSvg('<path d="M5 18 19 8" stroke="currentColor" stroke-width="1.55"></path><path d="M5 14 19 4" stroke="currentColor" stroke-width="1.55"></path><path d="M5 16 19 6" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 3"></path>') },
       { id:'hline', label:'水平線', icon:drawSvg('<path d="M4 12h16" stroke="currentColor" stroke-width="1.55"></path>' + drawNode(4, 12) + drawNode(20, 12)) },
@@ -11702,6 +11703,7 @@ window.addEventListener('resize', () => {
       }
       let near = false;
       if(item.type === 'hline' && pts[0]) near = Math.abs(y - pts[0].y) <= 6;
+      else if(item.type === 'hray' && pts[0]) near = Math.abs(y - pts[0].y) <= 6 && x >= pts[0].x - 6;
       else if(item.type === 'vline' && pts[0]) near = Math.abs(x - pts[0].x) <= 6;
       else if((item.type === 'rect' || item.type === 'measure' || item.type === 'pos') && pts.length > 1){
         const left = Math.min(pts[0].x, pts[1].x), right = Math.max(pts[0].x, pts[1].x);
@@ -11783,6 +11785,8 @@ window.addEventListener('resize', () => {
       ctx.beginPath(); ctx.moveTo(0, pts[0].y); ctx.lineTo(box.w, pts[0].y); ctx.stroke();
       const price = raw[0].price;
       paintDrawLabel(ctx, fmtAssetPrice(price), box.w - 6, pts[0].y - 4, 'right');
+    } else if(item.type === 'hray' && pts[0]){
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(box.w, pts[0].y); ctx.stroke();
     } else if(item.type === 'vline'){
       ctx.beginPath(); ctx.moveTo(pts[0].x, 0); ctx.lineTo(pts[0].x, box.h); ctx.stroke();
     } else if(item.type === 'ray' && pts.length > 1){
