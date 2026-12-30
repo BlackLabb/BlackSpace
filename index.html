@@ -10277,6 +10277,7 @@ window.addEventListener('resize', () => {
   let drawDrag = null;
   let priceAxisDrag = null;
   let chartPriceUserLocked = false;
+  let chartWheelPriceFreeze = null;
   let chartPriceFitTimer = null;
   let drawCanvas = null;
   let drawDown = null;
@@ -11886,12 +11887,49 @@ window.addEventListener('resize', () => {
     }
     scheduleChartHistoryCheck();
   }
+  function captureChartPriceScale(){
+    if(!candleSeries) return null;
+    try {
+      const range = candleSeries.priceScale().getVisibleRange();
+      const margins = candleSeries.priceScale().options().scaleMargins;
+      if(!range || !Number.isFinite(range.from) || !Number.isFinite(range.to)) return null;
+      return {
+        from: range.from,
+        to: range.to,
+        margins: margins ? { top: margins.top, bottom: margins.bottom } : null,
+        locked: chartPriceUserLocked
+      };
+    } catch(_){
+      return null;
+    }
+  }
+  function restoreChartPriceScale(saved){
+    if(!saved || !candleSeries) return;
+    try {
+      const opts = { autoScale: false };
+      if(saved.margins) opts.scaleMargins = saved.margins;
+      candleSeries.priceScale().applyOptions(opts);
+      candleSeries.priceScale().setVisibleRange({ from: saved.from, to: saved.to });
+      maSeries.forEach(series => {
+        if(!series) return;
+        try { series.priceScale().applyOptions(opts); } catch(_){}
+      });
+    } catch(_){}
+    chartPriceUserLocked = saved.locked;
+  }
   function zoomChartTimeScaleAt(event, zoomIn){
     if(!chart || !candles.length) return;
-    releaseChartPriceScaleForTimeZoom();
+    const savedPrice = captureChartPriceScale();
+    chartWheelPriceFreeze = savedPrice || { locked: chartPriceUserLocked };
+    chartPriceUserLocked = true;
+    if(chartPriceFitTimer){ clearTimeout(chartPriceFitTimer); chartPriceFitTimer = null; }
     const ts = chart.timeScale();
     const range = ts.getVisibleLogicalRange();
-    if(!range) return;
+    if(!range){
+      chartWheelPriceFreeze = null;
+      if(savedPrice) chartPriceUserLocked = savedPrice.locked;
+      return;
+    }
     if(zoomIn){
       const { localX } = chartTimeZoomLocalX(event.clientX);
       let anchor = (range.from + range.to) / 2;
@@ -11902,6 +11940,8 @@ window.addEventListener('resize', () => {
       chartApplyBarSpacingZoom(anchor, range, true);
     } else chartPinchStyleZoomAt(event.clientX, false);
     scheduleChartHistoryCheck();
+    restoreChartPriceScale(savedPrice);
+    chartWheelPriceFreeze = null;
   }
   function applyChartPinchScale(pinch, scaleFactor){
     if(!chart || !candles.length || !pinch || !Number.isFinite(scaleFactor) || scaleFactor <= 0) return;
@@ -12064,7 +12104,7 @@ window.addEventListener('resize', () => {
     return { from, to };
   }
   function applyChartPriceFitToVisible(){
-    if(chartPriceUserLocked || !candleSeries) return;
+    if(chartWheelPriceFreeze || chartPriceUserLocked || !candleSeries) return;
     const ext = visibleCandlesPriceExtent();
     if(!ext) return;
     let pFrom = ext.from;
@@ -12106,10 +12146,11 @@ window.addEventListener('resize', () => {
     try { chart.redraw(); } catch(_){}
   }
   function scheduleChartPriceAutoscaleFit(){
+    if(chartWheelPriceFreeze) return;
     if(chartPriceFitTimer) clearTimeout(chartPriceFitTimer);
     chartPriceFitTimer = setTimeout(() => {
       chartPriceFitTimer = null;
-      if(chartPriceUserLocked || !chart || !candleSeries) return;
+      if(chartWheelPriceFreeze || chartPriceUserLocked || !chart || !candleSeries) return;
       applyChartPriceFitToVisible();
     }, 40);
   }
@@ -12121,6 +12162,7 @@ window.addEventListener('resize', () => {
     }, 30);
   }
   function releaseChartPriceScaleForTimeZoom(){
+    if(chartWheelPriceFreeze) return;
     chartPriceUserLocked = false;
     scheduleChartPriceAutoscaleFit();
   }
