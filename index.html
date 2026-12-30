@@ -275,10 +275,10 @@ table{border-collapse:collapse;width:100%}
 .sidebar.sidebar--rail .brand{justify-content:center;padding:4px 0 8px}
 .sidebar.sidebar--rail .nav-btn{justify-content:center;padding-left:0;padding-right:0}
 .sidebar.sidebar--rail .profile-card{justify-content:center;padding:8px 0}
-.app-resize{flex:0 0 6px;width:6px;cursor:col-resize;touch-action:none;background:transparent;position:relative;z-index:4;display:none}
-.app-resize::after{content:'';position:absolute;inset:0 -3px;background:transparent}
+.app-resize{flex:0 0 8px;width:8px;cursor:col-resize;touch-action:none;background:transparent;position:relative;z-index:4;display:none}
+.app-resize::after{content:'';position:absolute;inset:0 -5px;background:transparent}
 .app-resize:hover::after,.app-resize.is-dragging::after{background:rgba(41,98,255,.12)}
-@media (min-width:901px){
+@media (min-width:769px){
   .app-resize.app-resize-sidebar{display:block}
   #view-charts.active .app-resize-watch{display:block}
 }
@@ -532,7 +532,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 [data-theme="trader"] #view-charts .mkt-draw-toolbar select{background:#000;color:#d1d4dc;border-color:#2a2e39}
 [data-theme="dark"] #view-charts .mkt-draw-toolbar button,
 [data-theme="trader"] #view-charts .mkt-draw-toolbar button{background:#0a0a0a;color:#d1d4dc}
-.mkt-watch{display:flex;flex-direction:column;width:var(--mkt-watch-w,400px);min-width:380px;max-width:520px;border-left:1px solid #eceff3;overflow-x:hidden;overflow-y:auto;flex-shrink:0;background:#fff;box-sizing:border-box;container-type:inline-size;container-name:mkt-watch}
+.mkt-watch{display:flex;flex-direction:column;width:var(--mkt-watch-w,400px);min-width:240px;max-width:min(640px,46vw);border-left:1px solid #eceff3;overflow-x:hidden;overflow-y:auto;flex-shrink:0;background:#fff;box-sizing:border-box;container-type:inline-size;container-name:mkt-watch}
 .mkt-ai-panel{display:none;flex-direction:column;width:var(--mkt-watch-w,300px);min-width:200px;max-width:480px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff;box-sizing:border-box;padding:0 0 12px}
 .mkt-ai-panel[hidden]{display:none!important}
 #view-charts.mkt-ai-open .mkt-watch{display:none!important}
@@ -1943,6 +1943,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
     window._fbStartChartDrawingsListener = () => {};
     window._fbStopChartDrawingsListener = () => {};
     window._fbSaveChartFibPrefs = async () => {};
+    window._fbSaveChartSettings = async () => {};
   } else {
   // ═══════════════════════════════════════════════════════════════
   //  🔥 PASTE YOUR FIREBASE CONFIG HERE
@@ -1972,6 +1973,9 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   let _chartDrawSaveTask = Promise.resolve();
   let _chartDrawUnsub = null;
   let _lastDrawPush = Object.create(null);
+  let _lastFibPush = 0;
+  let _lastSettingsPush = 0;
+  let _chartSettingsSaveTask = Promise.resolve();
   let _pubSplashDone = false;
   window._bsDataReady = false;
 
@@ -2117,7 +2121,22 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
     if(!user || prefs == null) return Promise.resolve();
     const body = Array.isArray(prefs) ? { updatedAt: Date.now(), levels: prefs } : prefs;
     if(!Array.isArray(body.levels)) return Promise.resolve();
+    _lastFibPush = body.updatedAt || Date.now();
     return setDoc(doc(db, 'users', user.uid), { chartFibPrefs: body }, { merge: true }).catch(e => console.warn('chartFibPrefs save', e));
+  };
+
+  window._fbSaveChartSettings = function(bundle){
+    const user = auth.currentUser;
+    if(!user || !bundle || typeof bundle !== 'object') return _chartSettingsSaveTask;
+    _lastSettingsPush = bundle.updatedAt || Date.now();
+    _chartSettingsSaveTask = _chartSettingsSaveTask.then(async () => {
+      const u = auth.currentUser;
+      if(!u) return;
+      try {
+        await setDoc(doc(db, 'users', u.uid), { chartSettings: bundle }, { merge: true });
+      } catch(e){ console.warn('chartSettings save error', e); }
+    }).catch(e => console.warn('chartSettings save queue error', e));
+    return _chartSettingsSaveTask;
   };
 
   function stopChartDrawingsListener(){
@@ -2131,7 +2150,16 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
     stopChartDrawingsListener();
     _chartDrawUnsub = onSnapshot(doc(db, 'users', user.uid), snap => {
       if(!snap.exists()) return;
-      const cd = snap.data().chartDrawings;
+      const data = snap.data() || {};
+      const fib = data.chartFibPrefs;
+      if(fib && !(fib.updatedAt && fib.updatedAt === _lastFibPush)){
+        window.dispatchEvent(new CustomEvent('bs-chart-fib-prefs', { detail: fib }));
+      }
+      const settings = data.chartSettings;
+      if(settings && !(settings.updatedAt && settings.updatedAt === _lastSettingsPush)){
+        window.dispatchEvent(new CustomEvent('bs-chart-settings-remote', { detail: settings }));
+      }
+      const cd = data.chartDrawings;
       if(!cd || typeof cd !== 'object') return;
       Object.keys(cd).forEach(fieldKey => {
         const payload = cd[fieldKey];
@@ -2172,10 +2200,21 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
         }
         if(d.chartFibPrefs){
           window.dispatchEvent(new CustomEvent('bs-chart-fib-prefs', { detail: d.chartFibPrefs }));
+        } else if(typeof window._chartFibPrefsLocalBundle === 'function'){
+          const localFib = window._chartFibPrefsLocalBundle();
+          if(localFib) window._fbSaveChartFibPrefs(localFib);
         }
+        if(typeof window._chartSettingsMergeFromCloud === 'function') window._chartSettingsMergeFromCloud(d.chartSettings || null);
+        else window._pendingChartSettings = d.chartSettings || null;
         const uploads = mergeChartDrawingsBidirectional(d.chartDrawings);
         uploads.forEach(entry => window._fbSyncChartDrawingsSymbol(entry.symbolId, entry.items, entry.updatedAt));
       } else {
+        if(typeof window._chartFibPrefsLocalBundle === 'function'){
+          const localFib = window._chartFibPrefsLocalBundle();
+          if(localFib) window._fbSaveChartFibPrefs(localFib);
+        }
+        if(typeof window._chartSettingsMergeFromCloud === 'function') window._chartSettingsMergeFromCloud(null);
+        else window._pendingChartSettings = null;
         const uploads = mergeChartDrawingsBidirectional(null);
         uploads.forEach(entry => window._fbSyncChartDrawingsSymbol(entry.symbolId, entry.items, entry.updatedAt));
       }
@@ -7374,13 +7413,23 @@ renderDashboard = function() {
     sidebar.classList.toggle('sidebar--rail', w <= 128);
     return w;
   }
+  function watchWidthMax(){
+    return Math.max(320, Math.min(640, Math.round(window.innerWidth * 0.46)));
+  }
   function applyWatch(w){
-    w = clamp(Math.round(w), 380, 520);
+    w = clamp(Math.round(w), 240, watchWidthMax());
     root.style.setProperty('--mkt-watch-w', w + 'px');
     return w;
   }
   applySidebar(readNum(LS_SIDEBAR, 248));
   applyWatch(readNum(LS_WATCH, 400));
+  window._bsReadWatchWidth = function(){ return readNum(LS_WATCH, 400); };
+  window._bsApplyWatchWidth = function(w){
+    const next = applyWatch(w);
+    try { localStorage.setItem(LS_WATCH, String(next)); } catch(_){}
+    bumpChartLayout();
+    return next;
+  };
 
   function bumpChartLayout(){
     if(!document.getElementById('view-charts')?.classList.contains('active')) return;
@@ -7437,7 +7486,10 @@ renderDashboard = function() {
         return parseInt(getComputedStyle(watch).width, 10) || readNum(LS_WATCH, 400);
       },
       applyWatch,
-      w => { try { localStorage.setItem(LS_WATCH, String(w)); } catch(_){} },
+      w => {
+        try { localStorage.setItem(LS_WATCH, String(w)); } catch(_){}
+        window.dispatchEvent(new CustomEvent('bs-chart-watch-width', { detail: w }));
+      },
       true
     );
   }
@@ -7598,6 +7650,7 @@ window.addEventListener('resize', () => {
   } catch(_){}
   function saveMktCustomSwatches(){
     try { localStorage.setItem('bs_mkt_custom_swatches', JSON.stringify(mktCustomSwatches)); } catch(_){}
+    noteChartSetting('customSwatches');
   }
   let mktColorPickerChange = null;
   let mktColorPickerPacked = '#2962ff';
@@ -7907,6 +7960,7 @@ window.addEventListener('resize', () => {
   })();
   function saveIndStyles(){
     try { localStorage.setItem('bs_mkt_ind_styles', JSON.stringify(indStyles)); } catch(_){}
+    noteChartSetting('indStyles');
   }
   const BARS = [
     { bar:'1m', channel:'candle1m', zh:'1分', en:'1m' },
@@ -8006,6 +8060,26 @@ window.addEventListener('resize', () => {
     watchlistGroups = [];
     syncWatchlistIdsFromGroups();
   }
+  const CHART_SETTINGS_TS_KEY = 'bs_mkt_chart_settings_ts';
+  let chartSettingsSyncReady = false;
+  let chartSettingsApplyDepth = 0;
+  let chartSettingsPushTimer = null;
+  function readChartSettingsTs(){
+    try {
+      const raw = JSON.parse(localStorage.getItem(CHART_SETTINGS_TS_KEY) || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch(_){ return {}; }
+  }
+  function writeChartSettingsTs(map){
+    try { localStorage.setItem(CHART_SETTINGS_TS_KEY, JSON.stringify(map || {})); } catch(_){}
+  }
+  function noteChartSetting(key){
+    if(!chartSettingsSyncReady || chartSettingsApplyDepth > 0 || !key) return;
+    const map = readChartSettingsTs();
+    map[key] = Date.now();
+    writeChartSettingsTs(map);
+    scheduleChartSettingsCloudSync();
+  }
   loadWatchlistStorage();
   migrateWatchlistKeys();
   const THEME_CANDLE_COLORS = { up:'#089981', down:'#f23645', upBorder:'#089981', downBorder:'#f23645', wick:'#089981' };
@@ -8042,6 +8116,7 @@ window.addEventListener('resize', () => {
   }
   function markCandleColorsCustom(){
     try { localStorage.setItem(CANDLE_CUSTOM_KEY, '1'); } catch(_){}
+    noteChartSetting('candleColors');
   }
   loadCandleColors();
   function encodeMarketKey(venue, instrument){ return venue + ':' + instrument; }
@@ -8435,6 +8510,7 @@ window.addEventListener('resize', () => {
       localStorage.setItem('bs_mkt_watchlist_groups', JSON.stringify({ ungrouped: watchlistUngrouped, groups: watchlistGroups }));
       localStorage.setItem('bs_mkt_watchlist', JSON.stringify(watchlistIds));
     } catch(_){}
+    noteChartSetting('watchlist');
     scheduleWatchlistTickerConnect();
   }
   function watchGroupById(groupId){
@@ -8510,6 +8586,7 @@ window.addEventListener('resize', () => {
   }
   function saveCandleColors(){
     try { localStorage.setItem('bs_mkt_candle_colors', JSON.stringify(candleColors)); } catch(_){}
+    noteChartSetting('candleColors');
   }
   try {
     const savedSym = localStorage.getItem('bs_mkt_symbol');
@@ -8592,6 +8669,7 @@ window.addEventListener('resize', () => {
     const prev = readRsiPaneLayout();
     if(Math.abs(prev.main - next.main) < 0.002 && Math.abs(prev.rsi - next.rsi) < 0.002) return;
     try { localStorage.setItem(RSI_PANE_LAYOUT_KEY, JSON.stringify(next)); } catch(_){}
+    noteChartSetting('rsiPane');
   }
   function applyRsiPaneLayout(){
     if(!chart) return;
@@ -8915,9 +8993,11 @@ window.addEventListener('resize', () => {
       localStorage.setItem('bs_mkt_rsi', rsiOn ? '1' : '0');
       localStorage.setItem('bs_mkt_vol', volOn ? '1' : '0');
     } catch(_){}
+    noteChartSetting('indicators');
   }
   function saveChartGridPref(){
     try { localStorage.setItem('bs_mkt_chart_grid', chartGridOn ? '1' : '0'); } catch(_){}
+    noteChartSetting('indicators');
   }
   function applyVolumeVisibility(){
     if(!chart || !candleSeries || !volumeSeries) return;
@@ -9032,6 +9112,7 @@ window.addEventListener('resize', () => {
     const changed = symbolId !== id;
     symbolId = id;
     try { localStorage.setItem('bs_mkt_symbol', symbolId); } catch(_){}
+    noteChartSetting('symbol');
     if(openChart){
       phoneChart = true;
       resetChartTimeframeToDaily();
@@ -9081,6 +9162,7 @@ window.addEventListener('resize', () => {
   function toggleLegendCollapsed(){
     legendCollapsed = !legendCollapsed;
     try { localStorage.setItem('bs_mkt_plot_ind_fold', legendCollapsed ? 'collapsed' : 'expanded'); } catch(_){}
+    noteChartSetting('legendFold');
     applyLegendCollapsedUi();
   }
   function addToWatchlist(marketKey, groupId){
@@ -10501,6 +10583,7 @@ window.addEventListener('resize', () => {
     if(Number.isFinite(width)) drawLinePrefs.width = Math.max(1, Math.min(4, width));
     if(item.dash != null) drawLinePrefs.dash = item.dash ? 1 : 0;
     try { localStorage.setItem(DRAW_LINE_PREFS_KEY, JSON.stringify(drawLinePrefs)); } catch(_){}
+    noteChartSetting('drawLinePrefs');
   }
   loadDrawLinePrefs();
   let drawings = [];
@@ -10511,6 +10594,7 @@ window.addEventListener('resize', () => {
   let stayDraw = false;
   let drawPlacementCrosshair = null;
   let chartCrosshairPx = null;
+  let chartPointerInside = false;
   let drawingsHidden = false;
   let drawingsLocked = false;
   let drawPending = null;
@@ -10623,6 +10707,10 @@ window.addEventListener('resize', () => {
     if(typeof window._fbSaveChartFibPrefs === 'function') window._fbSaveChartFibPrefs({ updatedAt: fibPrefsTs, levels: fibLevelPrefs, fillOn: fibFillOn, extendLeft: fibExtendLeft, extendRight: fibExtendRight });
     applyFibPrefsToDrawings();
   }
+  window._chartFibPrefsLocalBundle = function(){
+    if(!hasLocalFibPrefs() && !readFibPrefsTs()) return null;
+    return { updatedAt: readFibPrefsTs() || Date.now(), levels: cloneFibPrefs(fibLevelPrefs), fillOn: fibFillOn, extendLeft: fibExtendLeft, extendRight: fibExtendRight };
+  };
   function fibLevelsForItem(item){
     const src = item && Array.isArray(item.fibLevels) ? item.fibLevels : fibLevelPrefs;
     return src.filter(row => row && row.on !== false);
@@ -10979,6 +11067,245 @@ window.addEventListener('resize', () => {
     if(!detail || !detail.symbolId) return;
     applyRemoteDrawings(detail.symbolId, detail.payload);
   });
+  function collectChartViewMap(){
+    const views = {};
+    try {
+      for(let i = 0; i < localStorage.length; i++){
+        const key = localStorage.key(i);
+        if(!key || key.indexOf('bs_mkt_chart_view_') !== 0) continue;
+        try { views[key.slice('bs_mkt_chart_view_'.length)] = JSON.parse(localStorage.getItem(key) || 'null'); } catch(_){}
+      }
+    } catch(_){}
+    return views;
+  }
+  function collectChartSettingsItems(){
+    const ts = readChartSettingsTs();
+    const items = {};
+    const put = (key, value) => { items[key] = { ts: ts[key] || 0, value }; };
+    put('indStyles', JSON.parse(JSON.stringify(indStyles)));
+    put('indicators', { ma: maLines.map(line => ({ period: line.period, on: !!line.on })), rsi: !!rsiOn, vol: !!volOn, grid: !!chartGridOn });
+    put('candleColors', { colors: Object.assign({}, candleColors), custom: candleColorsAreUserCustom() });
+    put('customSwatches', mktCustomSwatches.slice());
+    put('drawLinePrefs', Object.assign({}, drawLinePrefs));
+    put('watchlist', { ids: watchlistIds.slice(), ungrouped: watchlistUngrouped.slice(), groups: JSON.parse(JSON.stringify(watchlistGroups)) });
+    put('symbol', symbolId);
+    put('chartViews', collectChartViewMap());
+    put('rsiPane', readRsiPaneLayout());
+    put('legendFold', legendCollapsed ? 'collapsed' : 'expanded');
+    put('watchWidth', typeof window._bsReadWatchWidth === 'function' ? window._bsReadWatchWidth() : 400);
+    return items;
+  }
+  function chartSettingsBundleFromItems(items){
+    let updatedAt = 0;
+    Object.keys(items || {}).forEach(key => {
+      const ts = items[key] && items[key].ts || 0;
+      if(ts > updatedAt) updatedAt = ts;
+    });
+    return { updatedAt: updatedAt || Date.now(), items: items || {} };
+  }
+  function scheduleChartSettingsCloudSync(){
+    if(chartSettingsApplyDepth > 0 || window.BS_LOCAL_PREVIEW) return;
+    if(chartSettingsPushTimer) clearTimeout(chartSettingsPushTimer);
+    chartSettingsPushTimer = setTimeout(() => {
+      chartSettingsPushTimer = null;
+      if(typeof window._fbSaveChartSettings !== 'function') return;
+      window._fbSaveChartSettings(chartSettingsBundleFromItems(collectChartSettingsItems()));
+    }, 400);
+  }
+  function applyChartSettingsItem(key, value){
+    if(value == null) return;
+    if(key === 'indStyles' && value && typeof value === 'object'){
+      if(Array.isArray(value.ma) && value.ma.length === 3){
+        indStyles.ma = value.ma.map((row, i) => ({
+          color: validColorStored(row && row.color, DEFAULT_IND_STYLES.ma[i].color),
+          width: clampWidth(row && row.width, DEFAULT_IND_STYLES.ma[i].width)
+        }));
+      }
+      if(value.vol){
+        indStyles.vol = {
+          up: validColorStored(value.vol.up, DEFAULT_IND_STYLES.vol.up),
+          down: validColorStored(value.vol.down, DEFAULT_IND_STYLES.vol.down),
+          thickness: clampWidth(value.vol.thickness, DEFAULT_IND_STYLES.vol.thickness)
+        };
+      }
+      if(value.rsi){
+        indStyles.rsi = {
+          color: validColorStored(value.rsi.color, DEFAULT_IND_STYLES.rsi.color),
+          width: clampWidth(value.rsi.width, DEFAULT_IND_STYLES.rsi.width),
+          levelDash: clampRsiLevelDash(value.rsi.levelDash, DEFAULT_IND_STYLES.rsi.levelDash),
+          levelOpacity: clampRsiLevelOpacity(value.rsi.levelOpacity, DEFAULT_IND_STYLES.rsi.levelOpacity)
+        };
+      }
+      try { localStorage.setItem('bs_mkt_ind_styles', JSON.stringify(indStyles)); } catch(_){}
+      applyIndicatorStyles();
+      return;
+    }
+    if(key === 'indicators' && value && typeof value === 'object'){
+      if(Array.isArray(value.ma) && value.ma.length === 3){
+        maLines = value.ma.map((line, index) => ({
+          period: clampPeriod(line && line.period, [20, 50, 200][index]),
+          on: line && line.on !== false
+        }));
+      }
+      rsiOn = value.rsi !== false;
+      volOn = value.vol !== false;
+      chartGridOn = value.grid !== false;
+      try {
+        localStorage.setItem('bs_mkt_ma', JSON.stringify(maLines));
+        localStorage.setItem('bs_mkt_rsi', rsiOn ? '1' : '0');
+        localStorage.setItem('bs_mkt_vol', volOn ? '1' : '0');
+        localStorage.setItem('bs_mkt_chart_grid', chartGridOn ? '1' : '0');
+      } catch(_){}
+      maLines.forEach((line, index) => {
+        if(maSeries[index]) maSeries[index].applyOptions({ visible: !!line.on });
+        if(maSeries[index] && candles.length) maSeries[index].setData(maData(line.period));
+      });
+      if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn, lastValueVisible: false, priceLineVisible: false });
+      if(rsiOn) applyRsiPaneLayout();
+      applyVolumeVisibility();
+      applyChartGrid();
+      syncRsiAxisLabels();
+      if(candles.length) renderQuote(candles[candles.length - 1], hovering);
+      return;
+    }
+    if(key === 'candleColors' && value && typeof value === 'object'){
+      const colorsIn = value.colors && typeof value.colors === 'object' ? value.colors : value;
+      Object.keys(THEME_CANDLE_COLORS).forEach(name => {
+        if(typeof colorsIn[name] === 'string') candleColors[name] = colorsIn[name];
+      });
+      try {
+        localStorage.setItem('bs_mkt_candle_colors', JSON.stringify(candleColors));
+        localStorage.setItem(CANDLE_CUSTOM_KEY, value.custom ? '1' : '0');
+      } catch(_){}
+      applyTheme();
+      if(candles.length) paint();
+      return;
+    }
+    if(key === 'customSwatches' && Array.isArray(value)){
+      mktCustomSwatches = value.filter(x => typeof x === 'string' && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(x)).slice(0, 30);
+      try { localStorage.setItem('bs_mkt_custom_swatches', JSON.stringify(mktCustomSwatches)); } catch(_){}
+      return;
+    }
+    if(key === 'drawLinePrefs' && value && typeof value === 'object'){
+      if(typeof value.color === 'string' && value.color) drawLinePrefs.color = value.color;
+      const width = parseInt(value.width, 10);
+      if(Number.isFinite(width)) drawLinePrefs.width = Math.max(1, Math.min(4, width));
+      drawLinePrefs.dash = value.dash ? 1 : 0;
+      try { localStorage.setItem(DRAW_LINE_PREFS_KEY, JSON.stringify(drawLinePrefs)); } catch(_){}
+      return;
+    }
+    if(key === 'watchlist' && value && typeof value === 'object'){
+      if(Array.isArray(value.ungrouped)) watchlistUngrouped = normalizeSymbolList(value.ungrouped);
+      if(Array.isArray(value.groups)) watchlistGroups = value.groups;
+      if(Array.isArray(value.ids) && value.ids.length) watchlistIds = normalizeSymbolList(value.ids);
+      else syncWatchlistIdsFromGroups();
+      try {
+        localStorage.setItem('bs_mkt_watchlist_groups', JSON.stringify({ ungrouped: watchlistUngrouped, groups: watchlistGroups }));
+        localStorage.setItem('bs_mkt_watchlist', JSON.stringify(watchlistIds));
+      } catch(_){}
+      renderLists();
+      refreshQuotes();
+      return;
+    }
+    if(key === 'symbol' && typeof value === 'string' && value){
+      const next = normalizeMarketKey(value);
+      try { localStorage.setItem('bs_mkt_symbol', next); } catch(_){}
+      if(next !== symbolId) selectSymbol(next, false);
+      return;
+    }
+    if(key === 'chartViews' && value && typeof value === 'object'){
+      Object.keys(value).forEach(viewKey => {
+        try { localStorage.setItem('bs_mkt_chart_view_' + viewKey, JSON.stringify(value[viewKey])); } catch(_){}
+      });
+      restoreChartViewState();
+      return;
+    }
+    if(key === 'rsiPane' && value && typeof value === 'object'){
+      saveRsiPaneLayout(value);
+      applyRsiPaneLayout();
+      return;
+    }
+    if(key === 'legendFold'){
+      legendCollapsed = value !== 'expanded';
+      try { localStorage.setItem('bs_mkt_plot_ind_fold', legendCollapsed ? 'collapsed' : 'expanded'); } catch(_){}
+      applyLegendCollapsedUi();
+      return;
+    }
+    if(key === 'watchWidth' && typeof window._bsApplyWatchWidth === 'function'){
+      window._bsApplyWatchWidth(value);
+    }
+  }
+  function applyRemoteChartSettings(bundle){
+    if(!bundle || typeof bundle !== 'object' || !bundle.items) return;
+    const localTs = readChartSettingsTs();
+    const nextTs = Object.assign({}, localTs);
+    chartSettingsApplyDepth++;
+    try {
+      Object.keys(bundle.items).forEach(key => {
+        const remote = bundle.items[key];
+        if(!remote || remote.value == null) return;
+        const remoteTs = remote.ts || 0;
+        const hereTs = localTs[key] || 0;
+        if(remoteTs < hereTs) return;
+        applyChartSettingsItem(key, remote.value);
+        if(remoteTs) nextTs[key] = remoteTs;
+      });
+      writeChartSettingsTs(nextTs);
+    } finally {
+      chartSettingsApplyDepth--;
+    }
+  }
+  window._chartSettingsMergeFromCloud = function(cloud){
+    const localItems = collectChartSettingsItems();
+    const cloudItems = cloud && cloud.items && typeof cloud.items === 'object' ? cloud.items : null;
+    if(!cloudItems){
+      const stamped = {};
+      const now = Date.now();
+      Object.keys(localItems).forEach(key => {
+        const ts = localItems[key].ts || now;
+        stamped[key] = { ts, value: localItems[key].value };
+      });
+      const tsMap = readChartSettingsTs();
+      Object.keys(stamped).forEach(key => { if(!tsMap[key]) tsMap[key] = stamped[key].ts; });
+      writeChartSettingsTs(tsMap);
+      if(typeof window._fbSaveChartSettings === 'function') window._fbSaveChartSettings(chartSettingsBundleFromItems(stamped));
+      return;
+    }
+    const uploads = {};
+    const apply = { items: {} };
+    const keys = new Set(Object.keys(localItems).concat(Object.keys(cloudItems)));
+    keys.forEach(key => {
+      const local = localItems[key];
+      const remote = cloudItems[key];
+      const localTs = local && local.ts || 0;
+      const remoteTs = remote && remote.ts || 0;
+      if(remote && remote.value != null && remoteTs > localTs){
+        apply.items[key] = remote;
+      } else if(local && local.value != null && (!remote || localTs > remoteTs || !remoteTs)){
+        uploads[key] = { ts: localTs || Date.now(), value: local.value };
+      } else if(remote && remote.value != null && remoteTs === localTs){
+        apply.items[key] = remote;
+      }
+    });
+    if(Object.keys(apply.items).length) applyRemoteChartSettings(apply);
+    if(Object.keys(uploads).length){
+      const merged = collectChartSettingsItems();
+      Object.keys(uploads).forEach(key => { merged[key] = uploads[key]; });
+      const tsMap = readChartSettingsTs();
+      Object.keys(uploads).forEach(key => { tsMap[key] = uploads[key].ts; });
+      writeChartSettingsTs(tsMap);
+      if(typeof window._fbSaveChartSettings === 'function') window._fbSaveChartSettings(chartSettingsBundleFromItems(merged));
+    }
+  };
+  window.addEventListener('bs-chart-settings-remote', event => {
+    if(event && event.detail) applyRemoteChartSettings(event.detail);
+  });
+  window.addEventListener('bs-chart-watch-width', () => noteChartSetting('watchWidth'));
+  chartSettingsSyncReady = true;
+  if(window._pendingChartSettings !== undefined){
+    window._chartSettingsMergeFromCloud(window._pendingChartSettings);
+    window._pendingChartSettings = undefined;
+  }
   function paneBox(){
     const el = $('mkt-chart');
     let width = el ? el.clientWidth : 0;
@@ -11538,7 +11865,7 @@ window.addEventListener('resize', () => {
       if(preview.preview && preview.points.length && preview.preview === preview.points[preview.points.length - 1]) preview.preview = null;
       drawOne(ctx, preview, true);
     }
-    const hair = drawPlacementCrosshair || chartCrosshairPx;
+    const hair = drawPlacementCrosshair || (chartPointerInside ? chartCrosshairPx : null);
     if(hair && hair.x != null && hair.y != null){
       ctx.save();
       ctx.strokeStyle = 'rgba(120,123,134,.9)';
@@ -13353,8 +13680,10 @@ window.addEventListener('resize', () => {
       return;
     }
     const loc = localDrawPoint(event);
+    chartPointerInside = true;
     if(!drawDown && !drawDrag && !drawPending){
       drawPlacementCrosshair = { x: loc.x, y: loc.y };
+      chartCrosshairPx = { x: loc.x, y: loc.y };
       updateHoverFromChartXY(loc.x, loc.y);
       redrawDrawings();
       return;
@@ -13388,6 +13717,7 @@ window.addEventListener('resize', () => {
         }
       } catch(_){}
       panChartPriceByDrag(drawDrag, loc);
+      chartCrosshairPx = { x: loc.x, y: loc.y };
       scheduleChartHistoryCheck();
       scheduleRedrawDrawings();
       return;
@@ -13423,6 +13753,14 @@ window.addEventListener('resize', () => {
       if(panning && drawMoved) saveChartViewState();
       if(!panning) saveDrawings();
       if(wasClickPan) setDrawTool('cross');
+      if(panning){
+        if(chartPointerInside && loc) chartCrosshairPx = { x: loc.x, y: loc.y };
+        else {
+          chartCrosshairPx = null;
+          drawPlacementCrosshair = null;
+          hideCrosshairPriceLabel();
+        }
+      }
       redrawDrawings();
       drawDown = null;
       crossDrawPointer = null;
@@ -13508,8 +13846,10 @@ window.addEventListener('resize', () => {
     drawCanvas.addEventListener('pointermove', onDrawMove);
     drawCanvas.addEventListener('pointerup', onDrawUp);
     drawCanvas.addEventListener('pointercancel', onDrawUp);
+    drawCanvas.addEventListener('pointerenter', () => { chartPointerInside = true; });
     drawCanvas.addEventListener('pointerleave', () => {
       if(drawDown || drawDrag || drawPending) return;
+      chartPointerInside = false;
       drawPlacementCrosshair = null;
       chartCrosshairPx = null;
       hideCrosshairPriceLabel();
@@ -13659,6 +13999,7 @@ window.addEventListener('resize', () => {
           priceLocked: !!chartPriceUserLocked
         }));
       } catch(_){}
+      noteChartSetting('chartViews');
     });
   }
   function restoreChartViewState(){
@@ -13937,7 +14278,7 @@ window.addEventListener('resize', () => {
   }
   function onCrosshair(param){
     const point = param && param.seriesData && param.seriesData.get ? param.seriesData.get(candleSeries) : null;
-    if(!param || param.time == null || !point || point.open == null){
+    if(!chartPointerInside || !param || param.time == null || !point || point.open == null){
       hovering = false;
       chartCrosshairPx = null;
       hideCrosshairPriceLabel();
