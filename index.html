@@ -477,6 +477,7 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-lg-o{color:#787b86}.mkt-lg-h{color:#089981}.mkt-lg-l{color:#f23645}
 .mkt-lg-ma{color:#2962ff}.mkt-lg-ma50{color:#ff9800}.mkt-lg-ma2{color:#e91e63}.mkt-lg-rsi{color:#7b1fa2}
 .mkt-ind-btn{border:0;background:#f0f3fa;color:#131722;font-size:13px;font-weight:700;border-radius:8px;padding:4px 10px;margin-left:6px}
+.mkt-ind-btn.is-off{color:#787b86}
 .mkt-ind-row{display:flex;align-items:center;gap:6px;padding:4px 6px}
 .mkt-ind-row button{flex:1}
 .mkt-ind-row input{width:68px;height:30px;border:1px solid #e0e3eb;border-radius:6px;padding:0 6px;font:600 13px var(--num-font);color:#131722;background:#fff}
@@ -524,7 +525,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 [data-theme="trader"] #view-charts .mkt-draw-toolbar select{background:#000;color:#d1d4dc;border-color:#2a2e39}
 [data-theme="dark"] #view-charts .mkt-draw-toolbar button,
 [data-theme="trader"] #view-charts .mkt-draw-toolbar button{background:#0a0a0a;color:#d1d4dc}
-.mkt-watch{display:flex;flex-direction:column;width:var(--mkt-watch-w,300px);min-width:200px;max-width:480px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff;box-sizing:border-box;container-type:inline-size;container-name:mkt-watch}
+.mkt-watch{display:flex;flex-direction:column;width:var(--mkt-watch-w,380px);min-width:360px;max-width:520px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff;box-sizing:border-box;container-type:inline-size;container-name:mkt-watch}
 .mkt-ai-panel{display:none;flex-direction:column;width:var(--mkt-watch-w,300px);min-width:200px;max-width:480px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff;box-sizing:border-box;padding:0 0 12px}
 .mkt-ai-panel[hidden]{display:none!important}
 #view-charts.mkt-ai-open .mkt-watch{display:none!important}
@@ -574,9 +575,13 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-watch-grp-btn,.mkt-watch-add-btn{width:30px;height:30px;border:0;border-radius:8px;background:#f0f3fa;color:#131722;font-size:16px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
 .mkt-watch-add-btn{font-size:22px}
 .mkt-watch-grp-btn:hover,.mkt-watch-add-btn:hover{background:#e3efff;color:#2962ff}
-.mkt-wl-cols{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:6px;align-items:center;width:100%;box-sizing:border-box}
-.mkt-wl-metrics{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,.78fr) minmax(0,.92fr);gap:5px;align-items:center;min-width:0}
-.mkt-wl-metrics .mkt-wl-num,.mkt-wl-metrics .mkt-wl-c-num{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mkt-wl-cols{display:grid;grid-template-columns:minmax(108px,0.95fr) minmax(210px,1.35fr);gap:6px;align-items:center;width:100%;box-sizing:border-box}
+.mkt-wl-metrics{display:grid;grid-template-columns:minmax(84px,1.3fr) minmax(72px,1fr) minmax(58px,.8fr);gap:6px;align-items:center;min-width:0}
+.mkt-wl-metrics .mkt-wl-num,.mkt-wl-metrics .mkt-wl-c-num{min-width:0;overflow:visible;text-overflow:clip}
+.mkt-wl-order{display:inline-flex;flex-direction:column;justify-content:center;gap:0;margin-left:2px;flex-shrink:0}
+.mkt-wl-order button{width:16px;height:13px;border:0;padding:0;background:transparent;color:#787b86;font-size:9px;line-height:1;cursor:pointer}
+.mkt-wl-order button:hover{color:#2962ff}
+.mkt-wl-order button:disabled{opacity:.28;cursor:default}
 .mkt-wl-head .mkt-wl-c-num,.mkt-wl-metrics .mkt-wl-c-num{white-space:nowrap}
 @container mkt-watch (max-width:280px){
   .mkt-wl-cols{grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:5px;padding-left:6px;padding-right:6px}
@@ -611,7 +616,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-wl-row-wrap:hover .mkt-wl-move,.mkt-wl-row-wrap:focus-within .mkt-wl-move{opacity:1}
 .mkt-wl-move:hover{background:#f0f3fa;color:#2962ff}
 .mkt-wl-chev{width:14px;color:#787b86;font-size:11px;flex-shrink:0}
-.mkt-wl-row{display:block;width:100%;padding:0;border:0;border-bottom:1px solid #eceff3;background:#fff;text-align:left;color:#131722;cursor:grab;touch-action:pan-y}
+.mkt-wl-row{display:block;width:100%;padding:0;border:0;border-bottom:1px solid #eceff3;background:#fff;text-align:left;color:#131722;cursor:pointer;touch-action:pan-y}
 .mkt-swipe-wrap.is-wl-reordering .mkt-wl-row{cursor:grabbing;touch-action:none}
 .mkt-swipe-wrap.is-wl-reordering{z-index:6;position:relative;touch-action:none}
 .mkt-swipe-wrap.is-wl-reordering .mkt-swipe-front{box-shadow:0 6px 20px rgba(19,23,34,.14);touch-action:none}
@@ -2813,6 +2818,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
               </div>
               <div class="mkt-desk-tfs" id="mkt-bars" role="tablist" aria-label="Timeframes"></div>
               <button type="button" class="mkt-ind-btn" id="mkt-ind-btn">指標</button>
+              <button type="button" class="mkt-ind-btn" id="mkt-vol-btn" aria-pressed="true">成交量</button>
               <button type="button" class="mkt-ind-btn" id="mkt-style-btn" title="K 線顏色">樣式</button>
             </header>
             <div class="mkt-workspace">
@@ -7360,12 +7366,12 @@ renderDashboard = function() {
     return w;
   }
   function applyWatch(w){
-    w = clamp(Math.round(w), 200, 480);
+    w = clamp(Math.round(w), 360, 520);
     root.style.setProperty('--mkt-watch-w', w + 'px');
     return w;
   }
   applySidebar(readNum(LS_SIDEBAR, 248));
-  applyWatch(readNum(LS_WATCH, 300));
+  applyWatch(readNum(LS_WATCH, 380));
 
   function bumpChartLayout(){
     if(!document.getElementById('view-charts')?.classList.contains('active')) return;
@@ -9048,6 +9054,14 @@ window.addEventListener('resize', () => {
     positionPaneTags();
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
   }
+  function syncVolUi(){
+    const btn = $('mkt-vol-btn');
+    if(!btn) return;
+    btn.textContent = curLang === 'zh' ? '成交量' : 'Volume';
+    btn.classList.toggle('is-off', !volOn);
+    btn.setAttribute('aria-pressed', volOn ? 'true' : 'false');
+    btn.title = (curLang === 'zh' ? '成交量' : 'Volume') + (volOn ? (curLang === 'zh' ? ' 開' : ' on') : (curLang === 'zh' ? ' 關' : ' off'));
+  }
   function toggleVol(){
     volOn = !volOn;
     saveIndicators();
@@ -9055,6 +9069,7 @@ window.addEventListener('resize', () => {
     if(volOn && volumeSeries && candles.length){
       volumeSeries.setData(candles.map(bar => ({ time: bar.time, value: bar.vol, color: volBarColor(bar) })));
     }
+    syncVolUi();
     renderMenu();
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
     redrawDrawings();
@@ -9413,7 +9428,7 @@ window.addEventListener('resize', () => {
       const volBtn = document.createElement('button');
       volBtn.type = 'button';
       volBtn.className = volOn ? 'active' : '';
-      volBtn.textContent = (curLang === 'zh' ? 'Vol' : 'Vol') + (volOn ? '  ·  開' : '  ·  關');
+      volBtn.textContent = (curLang === 'zh' ? '成交量' : 'Volume') + (volOn ? '  ·  開' : '  ·  關');
       volBtn.addEventListener('click', toggleVol);
       menu.appendChild(volBtn);
       const rsiBtn = document.createElement('button');
@@ -9441,7 +9456,20 @@ window.addEventListener('resize', () => {
     if(parsed.venue === VENUE_OKX) return inst.replace(/-USDT(-SWAP)?$/, '').replace(/^X/, '');
     return inst;
   }
-  function watchlistTableRow(sym){
+  function shiftWatchlistSymbol(symId, listMeta, dir){
+    const arr = watchlistArrayFor(listMeta);
+    if(!arr) return;
+    const index = arr.indexOf(symId);
+    const next = index + dir;
+    if(index < 0 || next < 0 || next >= arr.length) return;
+    const swap = arr[index];
+    arr[index] = arr[next];
+    arr[next] = swap;
+    syncWatchlistIdsFromGroups();
+    saveWatchlist();
+    renderLists();
+  }
+  function watchlistTableRow(sym, listMeta){
     const row = document.createElement('div');
     row.className = 'mkt-wl-row' + (sym.id === symbolId ? ' active' : '');
     row.setAttribute('role', 'button');
@@ -9454,15 +9482,27 @@ window.addEventListener('resize', () => {
     const ticker = watchlistTicker(sym);
     row.innerHTML = '<span class="mkt-wl-cols">'
       + '<span class="mkt-wl-sym"><span class="mkt-badge" style="background:' + sym.color + '">' + sym.badge + '</span>'
-      + '<span class="mkt-wl-ticker" title="' + sym.sub + '">' + ticker + '</span></span>'
+      + '<span class="mkt-wl-ticker" title="' + sym.sub + '">' + ticker + '</span>'
+      + '<span class="mkt-wl-order"><button type="button" data-wl-dir="-1" aria-label="' + (curLang === 'zh' ? '上移' : 'Move up') + '">▲</button><button type="button" data-wl-dir="1" aria-label="' + (curLang === 'zh' ? '下移' : 'Move down') + '">▼</button></span></span>'
       + '<span class="mkt-wl-metrics">'
       + '<span class="mkt-wl-num">' + (q ? fmtDigits(q.last, digits) : '—') + '</span>'
       + '<span class="mkt-wl-num' + chgClass + '">' + (chg ? sign + fmtDigits(chg.diff, digits) : '—') + '</span>'
       + '<span class="mkt-wl-num' + chgClass + '">' + (chg ? sign + chg.pct.toFixed(2) + '%' : '—') + '</span>'
       + '</span></span>';
     const open = () => selectSymbol(sym.id, true);
+    const order = watchlistArrayFor(listMeta) || [];
+    const orderIndex = order.indexOf(sym.id);
+    row.querySelectorAll('.mkt-wl-order button').forEach(btn => {
+      const dir = parseInt(btn.getAttribute('data-wl-dir'), 10);
+      btn.disabled = orderIndex < 0 || orderIndex + dir < 0 || orderIndex + dir >= order.length;
+      btn.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        shiftWatchlistSymbol(sym.id, listMeta, dir);
+      });
+    });
     row.addEventListener('click', event => {
-      if(event.target.closest('.mkt-wl-move')) return;
+      if(event.target.closest('.mkt-wl-move') || event.target.closest('.mkt-wl-order')) return;
       open();
     });
     row.addEventListener('keydown', event => {
@@ -9744,7 +9784,7 @@ window.addEventListener('resize', () => {
       if(!swiping) front.style.transform = '';
     };
     front.addEventListener('pointerdown', event => {
-      if(event.target.closest('.mkt-wl-move')) return;
+      if(event.target.closest('.mkt-wl-move') || event.target.closest('.mkt-wl-order')) return;
       if(event.pointerType === 'mouse' && event.button !== 0) return;
       active = true;
       swiping = false;
@@ -9760,37 +9800,22 @@ window.addEventListener('resize', () => {
       const dx = event.clientX - downX;
       const dy = event.clientY - downY;
       const canSwipe = watchlistIds.length > 1;
-      const canReorder = listArr() && listArr().length > 1;
-      if(event.pointerType === 'touch' && !swiping && !reordering){
+      if(event.pointerType === 'touch' && !swiping){
         const ax = Math.abs(dx);
         const ay = Math.abs(dy);
         if(canSwipe && ax > 4 && ax > ay){
           rowTouchBlockOn();
           if(event.cancelable) event.preventDefault();
-        } else if(canReorder && ay > 4 && ay > ax){
-          rowTouchBlockOn();
-          if(event.cancelable) event.preventDefault();
         }
       }
-      if(!swiping && !reordering){
+      if(!swiping){
         if(canSwipe && Math.abs(dx) >= SWIPE_ACTIVATE_PX && Math.abs(dx) > Math.abs(dy)){
           beginSwipe(event);
-        } else if(canReorder && Math.abs(dy) >= REORDER_ACTIVATE_PX && Math.abs(dy) > Math.abs(dx)){
-          beginReorder(event);
         } else return;
       }
       if(swiping){
         event.preventDefault();
         setX(event.clientX - startX);
-        return;
-      }
-      if(reordering){
-        event.preventDefault();
-        wrap.style.transform = 'translateY(' + dy + 'px)';
-        dropWatchlistRowAt(wrap, event.clientY);
-        if(watchlistReorderSession && watchlistReorderSession.wrap === wrap){
-          watchlistReorderSession.lastY = event.clientY;
-        }
       }
     };
     front.addEventListener('pointermove', onFrontMove, { passive: false });
@@ -9800,35 +9825,16 @@ window.addEventListener('resize', () => {
       active = false;
       finishSwipeGesture(true);
     };
-    const endReorderFromTouch = event => {
-      if(!reordering || !watchlistReorderSession || watchlistReorderSession.wrap !== wrap) return;
-      if(event.touches && event.touches.length > 0) return;
-      const touch = event.changedTouches && event.changedTouches[0];
-      if(touch) watchlistReorderSession.lastY = touch.clientY;
-      active = false;
-      finishWatchlistReorderSession(event);
-      reordering = false;
-    };
     front.addEventListener('touchend', event => {
-      endReorderFromTouch(event);
       endSwipeFromTouch(event);
     });
     front.addEventListener('touchcancel', event => {
-      endReorderFromTouch(event);
       endSwipeFromTouch(event);
     });
     const end = (event) => {
       if(!active || event.pointerId !== ptrId) return;
       active = false;
-      if(!reordering && !swiping) rowTouchBlockOff();
-      if(reordering){
-        if(watchlistReorderSession && watchlistReorderSession.wrap === wrap){
-          watchlistReorderSession.lastY = event.clientY;
-        }
-        finishWatchlistReorderSession(event);
-        reordering = false;
-        return;
-      }
+      if(!swiping) rowTouchBlockOff();
       if(swiping){
         finishSwipeGesture(true);
         return;
@@ -9839,20 +9845,12 @@ window.addEventListener('resize', () => {
       if(!active || event.pointerId !== ptrId) return;
       const dx = event.clientX - downX;
       const dy = event.clientY - downY;
-      if(!reordering && !swiping && watchlistIds.length > 1 && Math.abs(dx) >= SWIPE_ACTIVATE_PX && Math.abs(dx) > Math.abs(dy)){
+      if(!swiping && watchlistIds.length > 1 && Math.abs(dx) >= SWIPE_ACTIVATE_PX && Math.abs(dx) > Math.abs(dy)){
         beginSwipe(event);
         setX(event.clientX - startX);
         active = false;
         finishSwipeGesture(true);
         return;
-      }
-      if(!reordering && !swiping && Math.abs(dy) >= REORDER_ACTIVATE_PX && Math.abs(dy) > Math.abs(dx) && listArr() && listArr().length > 1){
-        beginReorder(event);
-        wrap.style.transform = 'translateY(' + dy + 'px)';
-        dropWatchlistRowAt(wrap, event.clientY);
-        if(watchlistReorderSession && watchlistReorderSession.wrap === wrap){
-          watchlistReorderSession.lastY = event.clientY;
-        }
       }
       end(event);
     });
@@ -9880,7 +9878,7 @@ window.addEventListener('resize', () => {
     front.className = 'mkt-swipe-front';
     const rowWrap = document.createElement('div');
     rowWrap.className = 'mkt-wl-row-wrap';
-    rowWrap.appendChild(watchlistTableRow(sym));
+    rowWrap.appendChild(watchlistTableRow(sym, listMeta));
     const moveBtn = document.createElement('button');
     moveBtn.type = 'button';
     moveBtn.className = 'mkt-wl-move';
@@ -10085,6 +10083,7 @@ window.addEventListener('resize', () => {
     renderLists();
     renderHeader();
     renderMenu();
+    syncVolUi();
   }
   function refreshWatchlistIfQuoted(marketKey){
     if(!marketKey || watchlistIds.indexOf(marketKey) < 0) return;
@@ -10263,6 +10262,27 @@ window.addEventListener('resize', () => {
       scheduleWatchlistTickerReconnect();
     };
   }
+  const DRAW_LINE_PREFS_KEY = 'bs_mkt_draw_line_prefs';
+  let drawLinePrefs = { color: '#2962ff', width: 1, dash: 0 };
+  function loadDrawLinePrefs(){
+    try {
+      const saved = JSON.parse(localStorage.getItem(DRAW_LINE_PREFS_KEY) || 'null');
+      if(!saved || typeof saved !== 'object') return;
+      if(typeof saved.color === 'string' && saved.color) drawLinePrefs.color = saved.color;
+      const width = parseInt(saved.width, 10);
+      if(Number.isFinite(width)) drawLinePrefs.width = Math.max(1, Math.min(4, width));
+      drawLinePrefs.dash = saved.dash ? 1 : 0;
+    } catch(_){}
+  }
+  function rememberDrawLinePrefs(item){
+    if(!item) return;
+    if(typeof item.color === 'string' && item.color) drawLinePrefs.color = item.color;
+    const width = parseInt(item.width, 10);
+    if(Number.isFinite(width)) drawLinePrefs.width = Math.max(1, Math.min(4, width));
+    if(item.dash != null) drawLinePrefs.dash = item.dash ? 1 : 0;
+    try { localStorage.setItem(DRAW_LINE_PREFS_KEY, JSON.stringify(drawLinePrefs)); } catch(_){}
+  }
+  loadDrawLinePrefs();
   let drawings = [];
   let selectedDrawId = null;
   let drawToolbarId = null;
@@ -10865,8 +10885,8 @@ window.addEventListener('resize', () => {
     ctx.fillText(text, left + 4, y);
   }
   function normalizeDrawing(item){
-    if(!item.color) item.color = '#2962ff';
-    if(!item.width) item.width = 2;
+    if(!item.color) item.color = drawLinePrefs.color;
+    if(!Number.isFinite(item.width) || item.width < 1) item.width = drawLinePrefs.width;
     if(item.dash == null) item.dash = 0;
     if(item.type === 'channel'){
       if(!Number.isFinite(item.channelOffsetTopPx) || !Number.isFinite(item.channelOffsetBottomPx)){
@@ -11304,7 +11324,7 @@ window.addEventListener('resize', () => {
     tb.id = 'mkt-draw-toolbar';
     tb.className = 'mkt-draw-toolbar';
     tb.hidden = true;
-    tb.innerHTML = '<span id="mkt-draw-tb-color-wrap"></span><select id="mkt-draw-tb-width" aria-label="Width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><select id="mkt-draw-tb-channel-mid" aria-label="Channel mid" hidden><option value="1">中線</option><option value="0">無中線</option></select><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
+    tb.innerHTML = '<span id="mkt-draw-tb-color-wrap"></span><select id="mkt-draw-tb-width" aria-label="Width"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><select id="mkt-draw-tb-channel-mid" aria-label="Channel mid" hidden><option value="1">中線</option><option value="0">無中線</option></select><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
     host.appendChild(tb);
     const colorWrap = $('mkt-draw-tb-color-wrap');
     if(colorWrap){
@@ -11314,6 +11334,7 @@ window.addEventListener('resize', () => {
           const item = drawings.find(d => d.id === selectedDrawId);
           if(!item) return;
           item.color = packed;
+          rememberDrawLinePrefs(item);
           saveDrawings();
           redrawDrawings();
         },
@@ -11325,7 +11346,8 @@ window.addEventListener('resize', () => {
     $('mkt-draw-tb-width')?.addEventListener('change', e => {
       const item = drawings.find(d => d.id === selectedDrawId);
       if(!item) return;
-      item.width = parseInt(e.target.value, 10) || 2;
+      item.width = parseInt(e.target.value, 10) || 1;
+      rememberDrawLinePrefs(item);
       saveDrawings();
       redrawDrawings();
     });
@@ -11333,6 +11355,7 @@ window.addEventListener('resize', () => {
       const item = drawings.find(d => d.id === selectedDrawId);
       if(!item) return;
       item.dash = parseInt(e.target.value, 10) ? 1 : 0;
+      rememberDrawLinePrefs(item);
       saveDrawings();
       redrawDrawings();
     });
@@ -11368,7 +11391,7 @@ window.addEventListener('resize', () => {
     const dash = $('mkt-draw-tb-dash');
     const channelMid = $('mkt-draw-tb-channel-mid');
     if(color) color.style.background = chartColorCss(item.color || '#2962ff', '#2962ff');
-    if(width) width.value = String(item.width || 2);
+    if(width) width.value = String(item.width || 1);
     if(dash) dash.value = String(item.dash ? 1 : 0);
     if(channelMid){
       const isChannel = item.type === 'channel';
@@ -11449,7 +11472,7 @@ window.addEventListener('resize', () => {
       return;
     }
     if((DRAW_NEED[item.type] || 1) <= item.points.length){
-      const drawing = normalizeDrawing({ id: uidDraw(), type: item.type, points: item.points.slice(), color:'#2962ff', width:2, dash:0 });
+      const drawing = normalizeDrawing({ id: uidDraw(), type: item.type, points: item.points.slice(), color: drawLinePrefs.color, width: drawLinePrefs.width, dash: drawLinePrefs.dash });
       if(item.type === 'channel'){
         const p0 = item.points[0];
         const p1 = item.points[item.points.length - 1];
@@ -11951,6 +11974,7 @@ window.addEventListener('resize', () => {
     scheduleChartHistoryCheck();
     restoreChartPriceScale(savedPrice);
     chartWheelPriceFreeze = null;
+    saveChartViewState();
   }
   function applyChartPinchScale(pinch, scaleFactor){
     if(!chart || !candles.length || !pinch || !Number.isFinite(scaleFactor) || scaleFactor <= 0) return;
@@ -11988,6 +12012,7 @@ window.addEventListener('resize', () => {
       if(live) pinch.range = { from: live.from, to: live.to };
     } catch(_){}
     scheduleChartHistoryCheck();
+    saveChartViewState();
   }
   function chartPointerPairDist(points){
     if(!points || points.length < 2) return 0;
@@ -12898,6 +12923,8 @@ window.addEventListener('resize', () => {
     const loc = localDrawPoint(event);
     const hit = hitDraw(loc.x, loc.y);
     if(!hit) return;
+    const hitItem = drawings.find(entry => entry.id === hit.id);
+    if(hitItem && hitItem.type === 'fib' && !fibHitOnLeftSide(hitItem, loc)) return;
     fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
     drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
     if(activateDrawToolbar(hit.id)){
@@ -12910,10 +12937,25 @@ window.addEventListener('resize', () => {
     if(event.detail !== 2) return;
     openDrawToolbarFromPointerEvent(event);
   }
+  function fibHitOnLeftSide(item, loc){
+    if(!item || !loc) return false;
+    const pts = drawPointsXY(item).filter(Boolean);
+    if(pts.length < 2) return false;
+    const box = paneBox();
+    const xA = Math.min(pts[0].x, pts[1].x);
+    const xB = Math.max(pts[0].x, pts[1].x);
+    const extendL = item.fibExtendLeft != null ? !!item.fibExtendLeft : fibExtendLeft;
+    const extendR = item.fibExtendRight != null ? !!item.fibExtendRight : fibExtendRight;
+    const x0 = extendL ? 0 : xA;
+    const x1 = extendR ? box.w : xB;
+    const leftLimit = x0 + Math.max(40, (x1 - x0) * 0.28);
+    return loc.x >= x0 - 6 && loc.x <= leftLimit;
+  }
   function attemptFibDoubleActivate(loc, hit, event){
     if(!hit || hit.handle != null) return false;
     const item = drawings.find(entry => entry.id === hit.id);
     if(!item || item.type !== 'fib') return false;
+    if(!fibHitOnLeftSide(item, loc)) return false;
     const now = Date.now();
     const isDouble = fibTapMemo.id === hit.id
       && (now - fibTapMemo.t) < FIB_DOUBLE_MS
@@ -12933,6 +12975,8 @@ window.addEventListener('resize', () => {
     const loc = localDrawPoint(event);
     const hit = hitDraw(loc.x, loc.y);
     if(!hit) return;
+    const hitItem = drawings.find(entry => entry.id === hit.id);
+    if(hitItem && hitItem.type === 'fib' && !fibHitOnLeftSide(hitItem, loc)) return;
     event.preventDefault();
     event.stopPropagation();
     fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
@@ -13127,6 +13171,7 @@ window.addEventListener('resize', () => {
       try { drawCanvas.releasePointerCapture(event.pointerId); } catch(_){}
       try { chartDrawHost?.releasePointerCapture(event.pointerId); } catch(_){}
       priceAxisDrag = null;
+      saveChartViewState();
       return;
     }
     const loc = localDrawPoint(event);
@@ -13135,6 +13180,7 @@ window.addEventListener('resize', () => {
       const wasClickPan = panning && !drawMoved;
       if(!panning) suppressChartPointerDrag(false);
       drawDrag = null;
+      if(panning && drawMoved) saveChartViewState();
       if(!panning) saveDrawings();
       if(wasClickPan) setDrawTool('cross');
       redrawDrawings();
@@ -13154,7 +13200,7 @@ window.addEventListener('resize', () => {
     }
     if(drawPending && drawPending.type === 'brush'){
       if(drawPending.points.length > 1){
-        const item = { id: uidDraw(), type:'brush', points: drawPending.points.slice() };
+        const item = normalizeDrawing({ id: uidDraw(), type:'brush', points: drawPending.points.slice(), color: drawLinePrefs.color, width: drawLinePrefs.width, dash: drawLinePrefs.dash });
         drawings.push(item);
         saveDrawings();
         selectedDrawId = null;
@@ -13298,6 +13344,7 @@ window.addEventListener('resize', () => {
       },
       rightPriceScale: {
         borderColor: c.border,
+        borderVisible: false,
         scaleMargins: { top: 0.08, bottom: volOn ? 0 : 0.08 },
         alignLabels: true,
         entireTextOnly: true,
@@ -13332,6 +13379,72 @@ window.addEventListener('resize', () => {
         axisPressedMouseMove: phone ? { time: true, price: true } : { time: false, price: false }
       }
     };
+  }
+  function chartViewStorageKey(){
+    return 'bs_mkt_chart_view_' + symbolId + '|' + barId;
+  }
+  function saveChartViewState(){
+    if(!chart || !candles.length || chartAwaitingFit) return;
+    let range = null;
+    try { range = chart.timeScale().getVisibleLogicalRange(); } catch(_){}
+    if(!range || !Number.isFinite(range.from) || !Number.isFinite(range.to)) return;
+    let barSpacing = null;
+    try { barSpacing = chart.timeScale().options().barSpacing; } catch(_){}
+    const price = chartPriceUserLocked ? chartPriceVisibleRange() : null;
+    try {
+      localStorage.setItem(chartViewStorageKey(), JSON.stringify({
+        from: range.from,
+        to: range.to,
+        barSpacing,
+        priceFrom: price ? price.from : null,
+        priceTo: price ? price.to : null,
+        priceLocked: !!chartPriceUserLocked
+      }));
+    } catch(_){}
+    requestAnimationFrame(() => {
+      if(!chart || !candles.length || chartAwaitingFit) return;
+      let live = null;
+      try { live = chart.timeScale().getVisibleLogicalRange(); } catch(_){}
+      if(!live || !Number.isFinite(live.from) || !Number.isFinite(live.to)) return;
+      let spacing = barSpacing;
+      try { spacing = chart.timeScale().options().barSpacing; } catch(_){}
+      const livePrice = chartPriceUserLocked ? chartPriceVisibleRange() : null;
+      try {
+        localStorage.setItem(chartViewStorageKey(), JSON.stringify({
+          from: live.from,
+          to: live.to,
+          barSpacing: spacing,
+          priceFrom: livePrice ? livePrice.from : null,
+          priceTo: livePrice ? livePrice.to : null,
+          priceLocked: !!chartPriceUserLocked
+        }));
+      } catch(_){}
+    });
+  }
+  function restoreChartViewState(){
+    if(!chart || !candles.length) return false;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(chartViewStorageKey()) || 'null'); } catch(_){ saved = null; }
+    if(!saved || !Number.isFinite(saved.from) || !Number.isFinite(saved.to) || saved.to - saved.from < 2) return false;
+    const next = clampChartVisibleRange(saved.from, saved.to);
+    if(!next) return false;
+    try {
+      if(Number.isFinite(saved.barSpacing) && saved.barSpacing > 0){
+        chart.applyOptions({ timeScale: { barSpacing: saved.barSpacing, minBarSpacing: CHART_BAR_SPACING_MIN } });
+      }
+      chart.timeScale().setVisibleLogicalRange(next);
+    } catch(_){ return false; }
+    chartLockViewToLatest = false;
+    if(saved.priceLocked && Number.isFinite(saved.priceFrom) && Number.isFinite(saved.priceTo) && saved.priceTo > saved.priceFrom){
+      chartPriceUserLocked = true;
+      try {
+        candleSeries.priceScale().applyOptions({ autoScale: false });
+        candleSeries.priceScale().setVisibleRange({ from: saved.priceFrom, to: saved.priceTo });
+      } catch(_){}
+    }
+    resizeDrawLayer();
+    redrawDrawings();
+    return true;
   }
   function resetChartToLatestView(){
     if(!chart || !candles.length) return false;
@@ -13372,7 +13485,10 @@ window.addEventListener('resize', () => {
     const padL = isPhone() ? 10 : 6;
     const padR = 8;
     if(forceReset) chartLockViewToLatest = true;
-    if(forceReset && resetChartToLatestView()) return true;
+    if(forceReset && resetChartToLatestView()){
+      restoreChartViewState();
+      return true;
+    }
     if(forceReset){
       try { chart.timeScale().resetTimeScale(); } catch(_){}
     }
@@ -14015,6 +14131,9 @@ window.addEventListener('resize', () => {
     $('mkt-float-tf')?.addEventListener('click', () => openMenu('tf'));
     $('mkt-float-ind')?.addEventListener('click', () => openMenu('ind'));
     $('mkt-ind-btn')?.addEventListener('click', () => openMenu('ind'));
+    $('mkt-vol-btn')?.addEventListener('click', () => toggleVol());
+    syncVolUi();
+    window.addEventListener('pagehide', () => saveChartViewState());
     $('mkt-style-btn')?.addEventListener('click', () => openMenu('colors'));
     $('mkt-float-more')?.addEventListener('click', () => openMenu('colors'));
     $('mkt-float-draw')?.addEventListener('click', () => toggleDrawSheet());
