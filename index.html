@@ -11860,6 +11860,27 @@ window.addEventListener('resize', () => {
     followDragCrosshair(loc);
     redrawDrawings();
   }
+  let phoneDrawHit = null;
+  function phoneDrawingToolActive(){
+    return isPhoneChart() && !phoneChartBrowseTool();
+  }
+  function selectPhoneDrawing(hit){
+    if(!hit || drawingsHidden) return false;
+    selectedDrawId = hit.id;
+    drawToolbarId = hit.id;
+    drawPending = null;
+    phoneDrawHit = null;
+    syncDrawUi();
+    redrawDrawings();
+    return true;
+  }
+  function showPhoneDrawCrosshair(loc){
+    if(!phoneDrawingToolActive()) return;
+    const box = typeof drawLayerBox === 'function' ? drawLayerBox() : null;
+    const pt = loc && loc.x != null ? loc : { x: (box && box.w ? box.w : 160) / 2, y: (box && box.h ? box.h : 160) / 2 };
+    chartPointerInside = true;
+    followDragCrosshair(pt);
+  }
   let chartDrawHost = null;
   let crossDrawPointer = null;
   const DRAW_NEED = { trend:2, ray:2, hray:1, channel:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
@@ -13329,7 +13350,11 @@ window.addEventListener('resize', () => {
       hovering = false;
       if(candles.length) renderQuote(candles[candles.length - 1], false);
     }
+    phoneDrawHit = null;
+    if(phoneDrawingToolActive()) showPhoneDrawCrosshair();
+    else if(isPhoneChart() && phoneChartBrowseTool() && !phoneChartInspect) hideChartCrosshair();
     syncDrawUi();
+    redrawDrawings();
   }
   function deleteSelectedDrawing(){
     if(!selectedDrawId) return;
@@ -15059,6 +15084,17 @@ window.addEventListener('resize', () => {
       try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
       return;
     }
+    if(phoneDrawingToolActive()){
+      showPhoneDrawCrosshair(loc);
+      const hit = !drawPending ? hitDraw(loc.x, loc.y) : null;
+      if(hit){
+        phoneDrawHit = hit;
+        try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+        redrawDrawings();
+        return;
+      }
+      phoneDrawHit = null;
+    }
     if(drawTool === 'cursor'){
       const hitFib = hitDraw(loc.x, loc.y);
       if(attemptFibDoubleActivate(loc, hitFib, event)) return;
@@ -15144,6 +15180,18 @@ window.addEventListener('resize', () => {
       redrawDrawings();
       return;
     }
+    if(phoneDrawingToolActive()) showPhoneDrawCrosshair(loc);
+    if(phoneDrawHit && drawDown && !drawPending){
+      if(Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > PHONE_HOLD_PX){
+        drawMoved = true;
+        phoneDrawHit = null;
+        const pt = dataFrom(drawDown);
+        if(pt) drawPending = { type: drawTool, points:[pt], preview: pt };
+      } else {
+        redrawDrawings();
+        return;
+      }
+    }
     if(phoneChartViewing() && drawDown && !drawDrag){
       if(Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > PHONE_HOLD_PX){
         drawMoved = true;
@@ -15227,8 +15275,12 @@ window.addEventListener('resize', () => {
       phoneInspectHoldUp = false;
       drawDown = null;
       drawMoved = false;
-      if(tapExit) exitPhoneChartInspect();
-      else {
+      if(tapExit){
+        const hit = hitDraw(loc.x, loc.y);
+        phoneChartInspect = false;
+        if(hit) selectPhoneDrawing(hit);
+        else exitPhoneChartInspect();
+      } else {
         followDragCrosshair(loc);
         redrawDrawings();
       }
@@ -15236,12 +15288,26 @@ window.addEventListener('resize', () => {
     }
     if(phoneChartViewing() && !drawDrag){
       clearPhoneHold();
+      const hit = !drawMoved ? hitDraw(loc.x, loc.y) : null;
       drawDown = null;
       drawMoved = false;
-      hideChartCrosshair();
+      if(hit) selectPhoneDrawing(hit);
+      else {
+        hideChartCrosshair();
+        redrawDrawings();
+      }
+      return;
+    }
+    if(phoneDrawHit && !drawMoved){
+      const hit = phoneDrawHit;
+      phoneDrawHit = null;
+      drawDown = null;
+      selectPhoneDrawing(hit);
+      showPhoneDrawCrosshair(loc);
       redrawDrawings();
       return;
     }
+    phoneDrawHit = null;
     clearPhoneHold();
     if(drawDrag){
       const panning = drawDrag.mode === 'pan';
@@ -15282,6 +15348,7 @@ window.addEventListener('resize', () => {
       drawDown = null;
       return;
     }
+    if(phoneDrawingToolActive()) showPhoneDrawCrosshair(loc);
     if(drawPending && drawPending.type === 'brush'){
       if(drawPending.points.length > 1){
         const item = normalizeDrawing({ id: uidDraw(), type:'brush', points: drawPending.points.slice(), color: drawLinePrefs.color, width: drawLinePrefs.width, dash: drawLinePrefs.dash });
