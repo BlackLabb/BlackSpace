@@ -429,6 +429,8 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-plot-legend{position:absolute;left:0;top:0;z-index:5;max-width:min(92%,520px);pointer-events:none}
 .mkt-plot-ohlc{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;padding:2px 4px 1px;font-size:11px;line-height:1.35;color:#787b86;font-family:var(--num-font);font-variant-numeric:tabular-nums;text-shadow:0 0 3px #fff,0 0 6px #fff,0 1px 0 #fff}
 .mkt-crosshair-price{position:absolute;right:0;z-index:6;pointer-events:none;transform:translateY(-50%);background:#2962ff;color:#fff;font-size:11px;font-family:var(--num-font);font-variant-numeric:tabular-nums;font-weight:700;padding:1px 7px 2px;border-radius:2px 0 0 2px;line-height:1.3;white-space:nowrap}
+.mkt-crosshair-time{position:absolute;bottom:2px;z-index:6;pointer-events:none;transform:translateX(-50%);background:#131722;color:#fff;font-size:11px;font-family:var(--num-font);font-weight:700;padding:2px 6px;border-radius:2px;line-height:1.3;white-space:nowrap}
+.mkt-crosshair-time[hidden]{display:none !important}
 .mkt-crosshair-price[hidden]{display:none !important}
 .mkt-plot-ohlc.is-hover .mkt-ohlc-c{color:#131722}
 .mkt-ohlc-chg{font-weight:600;margin-left:2px}
@@ -490,6 +492,7 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-menu[hidden]{display:none}
 .mkt-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#131722;font-size:13px;font-weight:600}
 .mkt-menu button.active,.mkt-menu button:hover{background:#f0f3fa}
+.mkt-menu > button{margin-top:4px}
 .mkt-menu button.mkt-color-swatch-btn{width:36px;min-width:36px;max-width:36px;height:28px;flex:0 0 36px;padding:0;display:block;justify-content:unset}
 .mkt-menu button.mkt-color-swatch-btn:hover,.mkt-menu button.mkt-color-swatch-btn.active{background:transparent}
 .mkt-fib-row .mkt-color-swatch-btn{width:32px;min-width:32px;max-width:32px;height:24px;flex:0 0 32px;padding:0}
@@ -2837,6 +2840,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
                   </div>
                   <span class="mkt-pane-tag mkt-pane-tag-rsi" id="mkt-rsi-tag" hidden>RSI</span>
                   <span class="mkt-crosshair-price" id="mkt-crosshair-price" hidden></span>
+                  <span class="mkt-crosshair-time" id="mkt-crosshair-time" hidden></span>
                   <div class="mkt-overlay" id="mkt-overlay"></div>
                   <div class="mkt-time-axis-labels" id="mkt-time-axis-labels" aria-hidden="true"></div>
                   <span class="mkt-time-edge-year" id="mkt-time-edge-year" hidden></span>
@@ -13774,16 +13778,18 @@ window.addEventListener('resize', () => {
     if(drawDown || drawDrag || drawPending) return;
     chartCrosshairPx = { x, y };
     updateCrosshairPriceFromXY(x, y);
+    let time = null;
+    try { time = chart.timeScale().coordinateToTime(x); } catch(_){}
+    updateCrosshairTimeLabel(x, time);
     if(pointerInRsiPane(y)){
       hovering = true;
       noteDrawHover({ x, y });
       return;
     }
-    let time = null;
-    try { time = chart.timeScale().coordinateToTime(x); } catch(_){}
     if(time == null){
       hovering = false;
       noteDrawHover(null);
+      hideCrosshairTimeLabel();
       renderQuote(candles[candles.length - 1], false);
       return;
     }
@@ -13800,6 +13806,44 @@ window.addEventListener('resize', () => {
   function hideCrosshairPriceLabel(){
     const el = $('mkt-crosshair-price');
     if(el) el.hidden = true;
+    hideCrosshairTimeLabel();
+  }
+  function hideCrosshairTimeLabel(){
+    const el = $('mkt-crosshair-time');
+    if(el) el.hidden = true;
+  }
+  function formatCrosshairTimeLabel(time){
+    let sec = chartCoerceTickTimeSec(time);
+    if(sec == null && typeof time === 'number') sec = time;
+    if(sec == null && time && typeof time === 'object' && Number.isFinite(time.year)){
+      sec = Math.floor(Date.UTC(time.year, (time.month || 1) - 1, time.day || 1) / 1000);
+    }
+    if(sec == null) return '';
+    const date = new Date(sec * 1000);
+    if(curLang === 'zh'){
+      return date.toLocaleDateString('zh-HK', { timeZone:'UTC', weekday:'short', year:'numeric', month:'short', day:'numeric' });
+    }
+    const weekday = date.toLocaleDateString('en-GB', { timeZone:'UTC', weekday:'short' });
+    const day = date.toLocaleDateString('en-GB', { timeZone:'UTC', day:'numeric' });
+    const month = date.toLocaleDateString('en-GB', { timeZone:'UTC', month:'short' });
+    const year = String(date.getUTCFullYear()).slice(-2);
+    return weekday + ' ' + day + ' ' + month + " '" + year;
+  }
+  function updateCrosshairTimeLabel(x, time){
+    const el = $('mkt-crosshair-time');
+    const host = $('mkt-chart');
+    if(!el || !host) return;
+    const found = time != null ? candleAtTime(time) : null;
+    const text = found ? formatCrosshairTimeLabel(found.time) : '';
+    if(!text || x == null || !Number.isFinite(x)){
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.textContent = text;
+    const half = Math.max(36, el.offsetWidth / 2);
+    const maxX = Math.max(half + 4, host.clientWidth - chartRightPriceScaleWidthPx() - half - 4);
+    el.style.left = Math.round(Math.max(half + 4, Math.min(maxX, x))) + 'px';
   }
   function updateCrosshairPriceLabel(param){
     const el = $('mkt-crosshair-price');
@@ -13817,6 +13861,7 @@ window.addEventListener('resize', () => {
     el.hidden = false;
     el.textContent = fmtPx(price);
     el.style.top = Math.round(pt.y) + 'px';
+    updateCrosshairTimeLabel(pt.x, param.time);
   }
   function onCrosshair(param){
     const point = param && param.seriesData && param.seriesData.get ? param.seriesData.get(candleSeries) : null;
@@ -13832,6 +13877,7 @@ window.addEventListener('resize', () => {
     hovering = true;
     chartCrosshairPx = param.point && param.point.x != null ? { x: param.point.x, y: param.point.y } : null;
     updateCrosshairPriceLabel(param);
+    if(param.point) updateCrosshairTimeLabel(param.point.x, param.time);
     const found = candleAtTime(param.time);
     renderQuote(found || { time:param.time, open:point.open, high:point.high, low:point.low, close:point.close, vol:0 }, true);
     noteDrawHover(param.point);
@@ -13880,6 +13926,9 @@ window.addEventListener('resize', () => {
       visible: rsiOn
     }, 1);
     try { rsiSeries.priceScale().applyOptions({ textColor: 'rgba(0,0,0,0)', ticksVisible: false, entireTextOnly: false }); } catch(_){}
+    [75, 50, 25].forEach(price => {
+      rsiSeries.createPriceLine({ price, color: '#787b86', lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
+    });
     applyRsiPaneLayout();
     applyVolumeVisibility();
     applyChartGrid();
