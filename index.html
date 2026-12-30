@@ -393,7 +393,7 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-rows,.mkt-watch{min-height:0}
 .mkt-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;border-bottom:1px solid #eceff3;background:#fff;text-align:left;color:#131722}
 .mkt-row.active{background:#f8f9fd}
-.mkt-badge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:11px;font-weight:700;letter-spacing:-.03em}
+.mkt-badge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:11px;font-weight:700;letter-spacing:-.03em;overflow:hidden;padding:3px;box-sizing:border-box;object-fit:contain}
 .mkt-row-main{display:flex;flex-direction:column;min-width:0;flex:1}
 .mkt-row-name{display:block;font-size:16px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .mkt-row-sub{display:block;margin-top:2px;font-size:12px;color:#787b86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -413,7 +413,8 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-head-line{width:auto;display:flex;align-items:center;flex-wrap:nowrap;gap:6px 8px;min-width:0}
 .mkt-head-symrow{flex:1;min-width:0;gap:8px}
 .mkt-sym-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#131722;padding:0;max-width:100%;font:inherit;cursor:pointer}
-.mkt-sym-badge{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:9px;font-weight:700;letter-spacing:-.03em}
+.mkt-sym-badge{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:9px;font-weight:700;letter-spacing:-.03em;overflow:hidden;padding:2px;box-sizing:border-box;line-height:1}
+.mkt-sym-badge img,.mkt-badge img{width:100%;height:100%;object-fit:contain;display:block}
 .mkt-top-name{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
 .mkt-chev{font-size:11px;color:#787b86;line-height:1;margin-left:1px}
 .mkt-tf-btn,.mkt-bar{border:0;background:transparent;color:#131722;font-size:14px;font-weight:600;padding:2px 4px}
@@ -427,6 +428,8 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-head-price .mkt-live{margin-left:2px;flex-shrink:0}
 .mkt-plot-legend{position:absolute;left:0;top:0;z-index:5;max-width:min(92%,520px);pointer-events:none}
 .mkt-plot-ohlc{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;padding:2px 4px 1px;font-size:11px;line-height:1.35;color:#787b86;font-family:var(--num-font);font-variant-numeric:tabular-nums;text-shadow:0 0 3px #fff,0 0 6px #fff,0 1px 0 #fff}
+.mkt-crosshair-price{position:absolute;right:0;z-index:6;pointer-events:none;transform:translateY(-50%);background:#2962ff;color:#fff;font-size:11px;font-family:var(--num-font);font-variant-numeric:tabular-nums;font-weight:700;padding:1px 7px 2px;border-radius:2px 0 0 2px;line-height:1.3;white-space:nowrap}
+.mkt-crosshair-price[hidden]{display:none !important}
 .mkt-plot-ohlc.is-hover .mkt-ohlc-c{color:#131722}
 .mkt-ohlc-chg{font-weight:600;margin-left:2px}
 .mkt-ohlc-chg.up{color:#089981}.mkt-ohlc-chg.down{color:#f23645}
@@ -810,6 +813,16 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 [data-theme="trader"] #view-charts .mkt-float-tf,
 [data-theme="dark"] #view-charts .mkt-float-icon,
 [data-theme="trader"] #view-charts .mkt-float-icon{background:#000;border:1px solid #2a2e39;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-sym-sheet,
+[data-theme="trader"] #view-charts .mkt-sym-sheet{background:#000;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-sym-sheet-close,
+[data-theme="trader"] #view-charts .mkt-sym-sheet-close{background:#1e222d;color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-sym-sheet-row,
+[data-theme="trader"] #view-charts .mkt-sym-sheet-row{color:#d1d4dc}
+[data-theme="dark"] #view-charts .mkt-sym-sheet-name,
+[data-theme="trader"] #view-charts .mkt-sym-sheet-name{color:#787b86}
+[data-theme="dark"] #view-charts .mkt-sym-sheet-search,
+[data-theme="trader"] #view-charts .mkt-sym-sheet-search{background:#000;border-color:#2a2e39;color:#d1d4dc}
 
 .stockresearch-host{display:block;min-height:640px}
 .stockresearch-host .app{width:100%;max-width:none;margin:0;padding:16px;box-sizing:border-box}
@@ -1225,10 +1238,28 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-float-dock{display:flex}
   #view-charts.is-chart .mkt-tf-btn{display:none}
   #view-charts.is-chart .mkt-desk-tfs,#view-charts.is-chart .mkt-tools,#view-charts.is-chart .mkt-watch{display:none}
-  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;padding-left:calc(10px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(10px + max(12px, env(safe-area-inset-right,0px)));align-items:center;justify-content:flex-start;gap:8px}
-  #view-charts.is-chart .mkt-head-main{justify-content:flex-start;width:100%}
-  #view-charts.is-chart .mkt-head-price{flex-wrap:nowrap}
+  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;padding-left:calc(10px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(10px + max(12px, env(safe-area-inset-right,0px)));align-items:flex-start;justify-content:flex-start;gap:8px}
+  #view-charts.is-chart .mkt-head-main{justify-content:flex-start;width:100%;flex-direction:column;align-items:flex-start;gap:1px}
+  #view-charts.is-chart .mkt-head-symrow{flex-direction:column;align-items:flex-start;gap:1px;width:100%}
+  #view-charts.is-chart .mkt-sym-btn .mkt-chev{display:none}
+  #view-charts.is-chart .mkt-sym-badge{width:26px;height:26px;padding:3px;object-fit:contain}
+  #view-charts.is-chart .mkt-head-price{flex-wrap:nowrap;width:100%}
   #view-charts.is-chart .mkt-last,#view-charts.is-chart .mkt-chg,#view-charts.is-chart .mkt-top-name{font-size:15px}
+  #view-charts.is-chart .mkt-shell,
+  #view-charts.is-chart .mkt-chart,
+  #view-charts.is-chart .mkt-canvas,
+  #view-charts.is-chart .mkt-plot-legend,
+  #view-charts.is-chart .mkt-workspace{
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+  }
+  #view-charts.is-list .mkt-list,
+  #view-charts.is-list .mkt-rows{
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+  }
+  #view-charts.is-chart .mkt-shell input,
+  #view-charts.is-list .mkt-list input{
+    user-select:text;-webkit-user-select:text
+  }
   #view-charts.is-chart.mkt-ai-open .mkt-ai-panel{display:flex!important;position:fixed;left:0;right:0;width:auto;min-width:0;max-width:none;border-left:0;border-top:1px solid #eceff3;border-radius:20px 20px 0 0;bottom:var(--mkt-dock-stack,78px);top:auto;z-index:11;box-shadow:0 -10px 36px rgba(19,23,34,.14);padding-bottom:env(safe-area-inset-bottom,0px);overflow:hidden;touch-action:pan-y}
   #view-charts.is-chart.mkt-ai-open .mkt-ai-panel-head{align-items:center;padding:4px 16px 6px;border-bottom:0;position:relative}
   #view-charts.is-chart.mkt-ai-open .mkt-ai-panel-title{font-size:17px;font-weight:800}
@@ -1239,25 +1270,45 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-ind-btn,#view-charts.is-chart #mkt-style-btn{display:none}
   #view-charts.is-chart .mkt-plot-legend{left:max(12px, env(safe-area-inset-left,0px));max-width:min(calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),520px)}
   #view-charts.is-chart .mkt-plot-ohlc,#view-charts.is-chart .mkt-head-ind{padding-left:8px;padding-right:8px}
-  #view-charts.is-chart .mkt-plot-ohlc{max-width:calc(100% - 52px);overflow:hidden}
-  #view-charts.is-chart .mkt-plot-legend.is-collapsed .mkt-plot-ohlc{display:none}
+  #view-charts.is-chart .mkt-plot-ohlc{display:none !important}
   #view-charts.is-chart .mkt-plot-legend.is-collapsed{max-width:72px}
   #view-charts.is-chart .mkt-legend-fold{padding:4px 8px;gap:3px;width:auto;min-width:44px;border-radius:8px;border:1px solid #e0e3eb;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(19,23,34,.06)}
   #view-charts.is-chart .mkt-legend-fold .mkt-fold-count{font-size:12px;font-weight:700;color:#131722;font-family:var(--num-font);line-height:1}
   #view-charts.is-chart .mkt-legend-fold .mkt-fold-glyph{font-size:11px;line-height:1}
   #view-charts.is-chart .mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:none;margin:0}
   #view-charts.is-chart .mkt-workspace{padding-bottom:var(--mkt-float-stack,78px)}
-  .mkt-float-dock{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:center;gap:8px;max-width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));pointer-events:none}
-  .mkt-float-dock .mkt-back,.mkt-float-dock .mkt-float{pointer-events:auto}
-  #view-charts.is-chart .mkt-float-dock .mkt-back{display:flex;width:44px;height:44px;margin-top:0;flex-shrink:0;box-shadow:0 10px 28px rgba(19,23,34,.12)}
-  #view-charts.is-chart .mkt-float-dock .mkt-back-icon{width:22px;height:22px;margin-left:2px}
-  .mkt-float{display:flex;position:relative;left:auto;right:auto;bottom:auto;width:max-content;max-width:min(360px, calc(100vw - 88px));height:52px;padding:6px;align-items:center;justify-content:center;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);flex-shrink:1;min-width:0}
+  .mkt-float-dock{display:none;position:absolute;left:0;right:0;transform:none;bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:stretch;gap:8px;width:auto;max-width:none;padding:0 8px;box-sizing:border-box;pointer-events:none}
+  .mkt-float-dock .mkt-float{pointer-events:auto}
+  #view-charts.is-chart .mkt-canvas > .mkt-back{display:flex;position:absolute;left:max(8px, env(safe-area-inset-left,0px));z-index:7;width:40px;height:40px;margin-top:0;flex-shrink:0;box-shadow:0 10px 28px rgba(19,23,34,.12)}
+  #view-charts.is-chart .mkt-canvas > .mkt-back .mkt-back-icon{width:22px;height:22px;margin-left:2px}
+  .mkt-float{display:flex;position:relative;left:auto;right:auto;bottom:auto;width:100%;max-width:none;height:52px;padding:6px 8px;align-items:center;justify-content:space-between;gap:8px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);flex-shrink:1;min-width:0;box-sizing:border-box}
+  .mkt-float-left,.mkt-float-right{display:flex;align-items:center;gap:6px;min-width:0}
+  .mkt-float-left{flex:1}
+  .mkt-float-right{flex:0 0 auto}
   .mkt-float-symbol{display:flex;align-items:center;gap:8px;min-width:0;padding:0 8px 0 4px;border:0;background:transparent;color:#131722;font-weight:700}
-  .mkt-float-symbol .mkt-badge{width:28px;height:28px;font-size:10px}
+  .mkt-float-symbol .mkt-badge{width:28px;height:28px;font-size:10px;padding:3px;object-fit:contain}
   .mkt-float-tf,.mkt-float-icon{height:36px;border:0;border-radius:12px;background:#f0f3fa;color:#131722;font-weight:700}
-  .mkt-float-tf{padding:0 12px}
+  .mkt-float-tf{padding:0 12px;flex-shrink:0}
   .mkt-float-icon{width:36px;display:grid;place-items:center}
   .mkt-float-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+  .mkt-sym-sheet{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;z-index:20;max-height:78vh;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -10px 36px rgba(19,23,34,.18);padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));pointer-events:auto}
+  .mkt-sym-sheet[hidden]{display:none !important}
+  .mkt-sym-sheet-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .mkt-sym-sheet-hd .mkt-sym-search{flex:1;margin-bottom:0}
+  .mkt-sym-sheet-close{width:36px;height:36px;border:0;border-radius:50%;background:#f0f3fa;color:#131722;font-size:22px;line-height:1;flex-shrink:0}
+  .mkt-sym-sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
+  .mkt-sym-sheet-sec{font-size:12px;font-weight:700;color:#787b86;padding:10px 4px 6px}
+  .mkt-sym-sheet-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 6px;border:0;border-radius:10px;background:transparent;color:#131722;text-align:left}
+  .mkt-sym-sheet-row .mkt-sym-badge,.mkt-sym-sheet-row .mkt-badge{width:32px;height:32px;font-size:10px}
+  .mkt-sym-sheet-meta{display:flex;flex-direction:column;min-width:0;flex:1}
+  .mkt-sym-sheet-ticker{font-size:15px;font-weight:700}
+  .mkt-sym-sheet-name{font-size:12px;color:#787b86;font-weight:500}
+  .mkt-sym-sheet-px{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;font-family:var(--num-font);font-variant-numeric:tabular-nums}
+  .mkt-sym-sheet-last{font-size:15px;font-weight:700}
+  .mkt-sym-sheet-chg{font-size:12px;font-weight:600}
+  .mkt-sym-sheet-chg.up{color:#089981}
+  .mkt-sym-sheet-chg.down{color:#f23645}
+  .mkt-sym-sheet-row:hover{background:#f0f3fa}
   [data-theme="dark"] .bottom-nav { background: rgba(7,7,8,.94) !important; border: 1px solid rgba(212,181,106,.16) !important; box-shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 .5px rgba(212,181,106,.08) inset !important; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
   [data-theme="trader"] .bottom-nav { background: rgba(10,10,10,.92) !important; border: 1px solid rgba(255,255,255,.08) !important; box-shadow: 0 8px 28px rgba(0,0,0,.55) !important; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
   .bottom-nav-btn { flex: 0 0 auto; width: 42px; height: 40px; min-width: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); border: none; background: transparent; cursor: pointer; transition: color var(--trans), background var(--trans), transform .15s; padding: 0; border-radius: 999px; }
@@ -2767,6 +2818,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
             <div class="mkt-workspace">
               <div class="mkt-tools" id="mkt-tools" aria-label="繪圖工具"></div>
               <div class="mkt-canvas" id="mkt-canvas">
+                <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單"><svg class="mkt-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"></path></svg></button>
                 <div class="mkt-chart" id="mkt-chart">
                   <div class="mkt-plot-legend" id="mkt-plot-legend">
                     <div class="mkt-plot-ohlc" id="mkt-plot-ohlc" aria-live="polite"></div>
@@ -2774,6 +2826,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
                     <button type="button" class="mkt-legend-fold" id="mkt-legend-fold" aria-expanded="true" aria-label="收起指標列"><span class="mkt-fold-glyph" aria-hidden="true">⌃</span></button>
                   </div>
                   <span class="mkt-pane-tag mkt-pane-tag-rsi" id="mkt-rsi-tag" hidden>RSI</span>
+                  <span class="mkt-crosshair-price" id="mkt-crosshair-price" hidden></span>
                   <div class="mkt-overlay" id="mkt-overlay"></div>
                   <div class="mkt-time-axis-labels" id="mkt-time-axis-labels" aria-hidden="true"></div>
                   <span class="mkt-time-edge-year" id="mkt-time-edge-year" hidden></span>
@@ -2800,14 +2853,24 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
             <div class="mkt-draw-sheet" id="mkt-draw-sheet" hidden></div>
             <div id="mkt-color-popup" class="mkt-color-popup" hidden role="dialog" aria-label="Color"></div>
             <div class="mkt-float-dock" id="mkt-float-dock">
-              <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單"><svg class="mkt-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"></path></svg></button>
               <div class="mkt-float" id="mkt-float">
-                <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
-                <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
-                <button type="button" class="mkt-float-icon" id="mkt-float-draw" aria-label="繪圖"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"></path><path d="m13 7 4 4"></path></svg></button>
-                <button type="button" class="mkt-float-icon" id="mkt-float-ind" aria-label="指標"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 4-5 3 3 5-7"></path></svg></button>
-                <button type="button" class="mkt-float-icon" id="mkt-float-more" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="18" cy="12" r="1"></circle></svg></button>
+                <div class="mkt-float-left">
+                  <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
+                  <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
+                </div>
+                <div class="mkt-float-right">
+                  <button type="button" class="mkt-float-icon" id="mkt-float-draw" aria-label="繪圖"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"></path><path d="m13 7 4 4"></path></svg></button>
+                  <button type="button" class="mkt-float-icon" id="mkt-float-ind" aria-label="指標"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 4-5 3 3 5-7"></path></svg></button>
+                  <button type="button" class="mkt-float-icon" id="mkt-float-more" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="18" cy="12" r="1"></circle></svg></button>
+                </div>
               </div>
+            </div>
+            <div class="mkt-sym-sheet" id="mkt-sym-sheet" hidden>
+              <div class="mkt-sym-sheet-hd">
+                <input type="search" class="mkt-sym-search" id="mkt-sym-sheet-search" autocomplete="off" placeholder="搜尋">
+                <button type="button" class="mkt-sym-sheet-close" id="mkt-sym-sheet-close" aria-label="關閉">×</button>
+              </div>
+              <div class="mkt-sym-sheet-body" id="mkt-sym-sheet-body"></div>
             </div>
           </section>
         </div>
@@ -4465,7 +4528,7 @@ const VIEW_META = {
   news:{title:'Stock News',sub:'Company news'},
   fundflow:{title:'Fund Flow',sub:'ETF prices'},stockresearch:{title:'Stock Research',sub:'Valuation'},
   calendar:{title:'Calendar',sub:'Macro & earnings'},
-  charts:{title:'Charts',sub:'OKX market'},
+  charts:{title:'Charts',sub:'Market'},
 };
 function setView(v){
   if(!$('view-'+v)) v='dashboard';
@@ -4900,28 +4963,28 @@ Object.assign(I18N.zh, {
   'title-stockresearch':'股票研究',
   'sub-stockresearch':'估值分析',
   'title-charts':'圖表',
-  'sub-charts':'OKX 行情',
+  'sub-charts':'行情',
   'bnav-charts':'圖表',
   'mkt-open':'開','mkt-high':'高','mkt-low':'低','mkt-close':'收',
   'mkt-vol':'成交量','mkt-updated':'K 線時間',
   'mkt-loading':'載入 K 線…','mkt-live':'即時','mkt-connecting':'連線中','mkt-reconnecting':'重新連線',
   'mkt-error':'載入失敗','mkt-empty':'沒有 K 線',
   'mkt-bars-count':'{n} 根 K 線',
-  'mkt-note':'OKX 合約報價，並非官方指數。休市或無成交時，最新 K 線會維持不變，成交量可以是 0。',
+  'mkt-note':'加密貨幣走勢來自 Binance 現貨，美股與指數來自 Yahoo Finance（瀏覽器可讀來源，對應 TickWire 的 Alpaca 路徑）。休市或無成交時，最新 K 線會維持不變，成交量可以是 0。',
   'mkt-hover':'十字線','mkt-latest':'最新'
 });
 Object.assign(I18N.en, {
   'title-stockresearch':'Stock Research',
   'sub-stockresearch':'Valuation',
   'title-charts':'Charts',
-  'sub-charts':'OKX market',
+  'sub-charts':'Market',
   'bnav-charts':'Charts',
   'mkt-open':'Open','mkt-high':'High','mkt-low':'Low','mkt-close':'Close',
   'mkt-vol':'Volume','mkt-updated':'Candle time',
   'mkt-loading':'Loading candles…','mkt-live':'Live','mkt-connecting':'Connecting','mkt-reconnecting':'Reconnecting',
   'mkt-error':'Load failed','mkt-empty':'No candles',
   'mkt-bars-count':'{n} candles',
-  'mkt-note':'OKX contract prices, not the official index. When the market is closed or there are no trades, the latest candle stays unchanged and volume can be 0.',
+  'mkt-note':'Crypto from Binance spot; US stocks and index proxies from Yahoo Finance (browser-accessible stand-in for TickWire Alpaca). When the market is closed or there are no trades, the latest candle stays unchanged and volume can be 0.',
   'mkt-hover':'Crosshair','mkt-latest':'Latest'
 });
 
@@ -7370,27 +7433,29 @@ window.addEventListener('resize', () => {
   if (curView === 'dashboard') renderLineChart('dash-line-chart');
 });
 
-// ── MARKET CHART (OKX public candles + TradingView Lightweight Charts) ──
+// ── MARKET CHART (TickWire-aligned: Binance spot crypto + Yahoo US equities) ──
 // Lightweight Charts™ 5.4.0, Apache-2.0. The chart keeps the TradingView attribution logo.
 (function(){
   const SYMBOL_CATALOG = [
-    { id:'US500-USDT-SWAP', zh:'標普500', en:'S&P 500', sub:'US500-USDT-SWAP', badge:'500', color:'#f23645' },
-    { id:'US100-USDT-SWAP', zh:'納指', en:'Nasdaq', sub:'US100-USDT-SWAP', badge:'100', color:'#2962ff' },
-    { id:'SPY-USDT-SWAP', zh:'SPY', en:'SPY', sub:'SPY-USDT-SWAP', badge:'SPY', color:'#089981' },
-    { id:'QQQ-USDT-SWAP', zh:'QQQ', en:'QQQ', sub:'QQQ-USDT-SWAP', badge:'QQQ', color:'#7b1fa2' },
-    { id:'AAPL-USDT-SWAP', zh:'AAPL', en:'AAPL', sub:'AAPL-USDT-SWAP', badge:'A', color:'#131722' },
-    { id:'BTC-USDT', zh:'BTC', en:'BTC', sub:'BTC-USDT', badge:'₿', color:'#f7931a' },
-    { id:'ETH-USDT', zh:'ETH', en:'ETH', sub:'ETH-USDT', badge:'Ξ', color:'#627eea' },
-    { id:'SOL-USDT-SWAP', zh:'SOL', en:'SOL', sub:'SOL-USDT-SWAP', badge:'S', color:'#14b8a6' }
+    { id:'^GSPC', zh:'標普500', en:'S&P 500', sub:'^GSPC', badge:'500', color:'#f23645', kind:'index' },
+    { id:'^NDX', zh:'納指', en:'Nasdaq', sub:'^NDX', badge:'100', color:'#2962ff', kind:'index' },
+    { id:'SPY', zh:'SPY', en:'SPY', sub:'SPY', badge:'SPY', color:'#089981', kind:'etf' },
+    { id:'QQQ', zh:'QQQ', en:'QQQ', sub:'QQQ', badge:'QQQ', color:'#7b1fa2', kind:'etf' },
+    { id:'AAPL', zh:'AAPL', en:'AAPL', sub:'AAPL', badge:'A', color:'#131722', kind:'stock' },
+    { id:'BTCUSDT', zh:'BTC', en:'BTC', sub:'BTCUSDT', badge:'₿', color:'#f7931a', kind:'crypto' },
+    { id:'ETHUSDT', zh:'ETH', en:'ETH', sub:'ETHUSDT', badge:'Ξ', color:'#627eea', kind:'crypto' },
+    { id:'SOLUSDT', zh:'SOL', en:'SOL', sub:'SOLUSDT', badge:'S', color:'#14b8a6', kind:'crypto' }
   ];
+  const VENUE_YAHOO = 'yahoo';
   const VENUE_OKX = 'okx';
   const VENUE_HL = 'hl';
   const VENUE_BITGET = 'bitget';
   const VENUE_GATE = 'gate';
   const VENUE_BINANCE = 'binance';
   const VENUE_COINBASE = 'coinbase';
-  const MARKET_VENUES = [VENUE_OKX, VENUE_HL, VENUE_BITGET, VENUE_GATE, VENUE_BINANCE, VENUE_COINBASE];
+  const MARKET_VENUES = [VENUE_YAHOO, VENUE_BINANCE, VENUE_OKX, VENUE_HL, VENUE_BITGET, VENUE_GATE, VENUE_COINBASE];
   const VENUE_BLOCKLIST = {
+    yahoo: new Set(),
     okx: new Set(['SPX-USDT-SWAP']),
     hl: new Set(['SPX']),
     bitget: new Set(['SPXUSDT']),
@@ -7400,29 +7465,41 @@ window.addEventListener('resize', () => {
   };
   const HL_INFO_URL = 'https://api.hyperliquid.xyz/info';
   const HL_WS_URL = 'wss://api.hyperliquid.xyz/ws';
-  const HL_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w' };
-  const BITGET_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1H', '1D':'1D', '1W':'1W' };
-  const GATE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'7d' };
-  const BINANCE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w' };
-  const COINBASE_GRAN_MAP = { '1m':60, '5m':300, '1H':3600, '1D':86400, '1W':86400 };
+  const HL_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
+  const BITGET_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1H', '1D':'1D', '1W':'1W', '1M':'1M' };
+  const GATE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'7d', '1M':'30d' };
+  const BINANCE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
+  const YAHOO_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'60m', '1D':'1d', '1W':'1wk', '1M':'1mo' };
+  const YAHOO_RANGE_MAP = { '1m':'7d', '5m':'60d', '1H':'730d', '1D':'5y', '1W':'10y', '1M':'max' };
+  const COINBASE_GRAN_MAP = { '1m':60, '5m':300, '1H':3600, '1D':86400, '1W':86400, '1M':86400 };
   const MARKET_SEARCH_GROUPS = [
-    { id:'sp500', zh:'標普500', en:'S&P 500', terms:['spx','sp500','us500','500','標普','标普','s&p'],
-      venues:{ okx:'US500-USDT-SWAP', hl:'xyz:SP500', bitget:'SP500USDT', gate:'SPX500_USDT' } },
+    { id:'sp500', zh:'標普500', en:'S&P 500', terms:['spx','sp500','us500','500','標普','标普','s&p','gspc'],
+      venues:{ yahoo:'^GSPC' } },
     { id:'ndx', zh:'納指', en:'Nasdaq 100', terms:['ndx','nasdaq','us100','xyz100','100','納指','纳指'],
-      venues:{ okx:'US100-USDT-SWAP', hl:'xyz:XYZ100', bitget:'NDX100USDT', gate:'NAS100_USDT' } },
+      venues:{ yahoo:'^NDX' } },
     { id:'spy', zh:'SPY', en:'SPY', terms:['spy'],
-      venues:{ okx:'SPY-USDT-SWAP', bitget:'SPYUSDT', gate:'SPY_USDT' } },
+      venues:{ yahoo:'SPY' } },
     { id:'qqq', zh:'QQQ', en:'QQQ', terms:['qqq'],
-      venues:{ okx:'QQQ-USDT-SWAP', bitget:'QQQUSDT', gate:'QQQ_USDT' } },
+      venues:{ yahoo:'QQQ' } },
     { id:'aapl', zh:'AAPL', en:'AAPL', terms:['aapl'],
-      venues:{ okx:'AAPL-USDT-SWAP', hl:'xyz:AAPL', bitget:'AAPLUSDT', gate:'AAPL_USDT' } },
+      venues:{ yahoo:'AAPL' } },
     { id:'btc', zh:'BTC', en:'BTC', terms:['btc','bitcoin','比特'],
-      venues:{ okx:'BTC-USDT', hl:'BTC', bitget:'BTCUSDT', gate:'BTC_USDT', binance:'BTCUSDT', coinbase:'BTC-USD' } },
+      venues:{ binance:'BTCUSDT' } },
     { id:'eth', zh:'ETH', en:'ETH', terms:['eth','ethereum','以太'],
-      venues:{ okx:'ETH-USDT', hl:'ETH', bitget:'ETHUSDT', gate:'ETH_USDT', binance:'ETHUSDT', coinbase:'ETH-USD' } },
+      venues:{ binance:'ETHUSDT' } },
     { id:'sol', zh:'SOL', en:'SOL', terms:['sol','solana'],
-      venues:{ okx:'SOL-USDT-SWAP', hl:'SOL', bitget:'SOLUSDT', gate:'SOL_USDT', binance:'SOLUSDT', coinbase:'SOL-USD' } }
+      venues:{ binance:'SOLUSDT' } }
   ];
+  const LEGACY_MARKET_KEY_MAP = {
+    'okx:US500-USDT-SWAP':'yahoo:^GSPC', 'US500-USDT-SWAP':'yahoo:^GSPC', 'hl:xyz:SP500':'yahoo:^GSPC', 'bitget:SP500USDT':'yahoo:^GSPC', 'gate:SPX500_USDT':'yahoo:^GSPC',
+    'okx:US100-USDT-SWAP':'yahoo:^NDX', 'US100-USDT-SWAP':'yahoo:^NDX', 'hl:xyz:XYZ100':'yahoo:^NDX', 'bitget:NDX100USDT':'yahoo:^NDX', 'gate:NAS100_USDT':'yahoo:^NDX',
+    'okx:SPY-USDT-SWAP':'yahoo:SPY', 'SPY-USDT-SWAP':'yahoo:SPY', 'bitget:SPYUSDT':'yahoo:SPY', 'gate:SPY_USDT':'yahoo:SPY',
+    'okx:QQQ-USDT-SWAP':'yahoo:QQQ', 'QQQ-USDT-SWAP':'yahoo:QQQ', 'bitget:QQQUSDT':'yahoo:QQQ', 'gate:QQQ_USDT':'yahoo:QQQ',
+    'okx:AAPL-USDT-SWAP':'yahoo:AAPL', 'AAPL-USDT-SWAP':'yahoo:AAPL', 'hl:xyz:AAPL':'yahoo:AAPL', 'bitget:AAPLUSDT':'yahoo:AAPL', 'gate:AAPL_USDT':'yahoo:AAPL',
+    'okx:BTC-USDT':'binance:BTCUSDT', 'BTC-USDT':'binance:BTCUSDT', 'okx:BTC-USDT-SWAP':'binance:BTCUSDT', 'hl:BTC':'binance:BTCUSDT', 'bitget:BTCUSDT':'binance:BTCUSDT', 'gate:BTC_USDT':'binance:BTCUSDT', 'coinbase:BTC-USD':'binance:BTCUSDT',
+    'okx:ETH-USDT':'binance:ETHUSDT', 'ETH-USDT':'binance:ETHUSDT', 'okx:ETH-USDT-SWAP':'binance:ETHUSDT', 'hl:ETH':'binance:ETHUSDT', 'bitget:ETHUSDT':'binance:ETHUSDT', 'gate:ETH_USDT':'binance:ETHUSDT', 'coinbase:ETH-USD':'binance:ETHUSDT',
+    'okx:SOL-USDT-SWAP':'binance:SOLUSDT', 'SOL-USDT-SWAP':'binance:SOLUSDT', 'hl:SOL':'binance:SOLUSDT', 'bitget:SOLUSDT':'binance:SOLUSDT', 'gate:SOL_USDT':'binance:SOLUSDT', 'coinbase:SOL-USD':'binance:SOLUSDT'
+  };
   const symbolMetaExtra = {};
   let okxInstrumentSet = null;
   let okxSearchList = null;
@@ -7437,6 +7514,7 @@ window.addEventListener('resize', () => {
   let binanceSearchLoad = null;
   let coinbaseProductSet = null;
   let coinbaseSearchLoad = null;
+  let yahooInstrumentSet = null;
   let hlAllMids = null;
   let hlMidsAt = 0;
   let hlPrevDayMap = null;
@@ -7444,7 +7522,7 @@ window.addEventListener('resize', () => {
   let chartQuoteSnap = {};
   let hlPollTimer = null;
   let venuePollTimer = null;
-  const DEFAULT_WATCHLIST = ['US500-USDT-SWAP','US100-USDT-SWAP','SPY-USDT-SWAP','QQQ-USDT-SWAP','AAPL-USDT-SWAP','BTC-USDT'];
+  const DEFAULT_WATCHLIST = ['yahoo:^GSPC','yahoo:^NDX','yahoo:SPY','yahoo:QQQ','yahoo:AAPL','binance:BTCUSDT'];
   function watchlistTitle(){ return curLang === 'zh' ? '觀察名單' : 'Watchlist'; }
   const DEFAULT_IND_STYLES = {
     ma:[
@@ -7820,7 +7898,8 @@ window.addEventListener('resize', () => {
     { bar:'5m', channel:'candle5m', zh:'5分', en:'5m' },
     { bar:'1H', channel:'candle1H', zh:'1小時', en:'1H' },
     { bar:'1D', channel:'candle1D', zh:'1日', en:'1D' },
-    { bar:'1W', channel:'candle1W', zh:'1週', en:'1W' }
+    { bar:'1W', channel:'candle1W', zh:'1週', en:'1W' },
+    { bar:'1M', channel:'candle1M', zh:'1月', en:'1M' }
   ];
   const LIB_SRC = 'https://unpkg.com/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js';
 
@@ -7832,17 +7911,17 @@ window.addEventListener('resize', () => {
     if(!Number.isFinite(n)) return fallback;
     return Math.max(2, Math.min(400, n));
   }
-  let symbolId = 'okx:US500-USDT-SWAP';
+  let symbolId = 'yahoo:^GSPC';
   const DEFAULT_CHART_BAR = '1D';
   let barId = DEFAULT_CHART_BAR;
   let maLines = [{ period:20, on:true }, { period:50, on:true }, { period:200, on:true }];
   let rsiOn = true;
   let volOn = true;
   let chartGridOn = true;
-  let watchlistIds = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
+  let watchlistIds = DEFAULT_WATCHLIST.slice();
   const WATCHLIST_UNGROUPED_ID = '__ungrouped__';
   function uidWatchGroup(){ return 'g' + Math.random().toString(36).slice(2, 10); }
-  let watchlistUngrouped = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
+  let watchlistUngrouped = DEFAULT_WATCHLIST.slice();
   let watchlistGroups = [];
   function normalizeSymbolList(list){
     return (list || [])
@@ -7883,7 +7962,7 @@ window.addEventListener('resize', () => {
       group.symbols.forEach(key => { if(keys.indexOf(key) < 0) keys.push(key); });
     });
     watchlistIds = keys;
-    if(!watchlistIds.length) watchlistIds = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
+    if(!watchlistIds.length) watchlistIds = DEFAULT_WATCHLIST.slice();
   }
   function loadWatchlistStorage(){
     try {
@@ -7908,11 +7987,12 @@ window.addEventListener('resize', () => {
         return;
       }
     } catch(_){}
-    watchlistUngrouped = DEFAULT_WATCHLIST.map(id => encodeMarketKey(VENUE_OKX, id));
+    watchlistUngrouped = DEFAULT_WATCHLIST.slice();
     watchlistGroups = [];
     syncWatchlistIdsFromGroups();
   }
   loadWatchlistStorage();
+  migrateWatchlistKeys();
   const THEME_CANDLE_COLORS = { up:'#089981', down:'#f23645', upBorder:'#089981', downBorder:'#f23645', wick:'#089981' };
   const LEGACY_CANDLE_COLORS = { up:'#ffffff', down:'#131722', upBorder:'#131722', downBorder:'#131722', wick:'#131722' };
   const CANDLE_CUSTOM_KEY = 'bs_mkt_candle_colors_custom';
@@ -7959,7 +8039,77 @@ window.addEventListener('resize', () => {
     if(MARKET_VENUES.indexOf(venue) >= 0) return { venue, instrument, key: encodeMarketKey(venue, instrument) };
     return { venue: VENUE_OKX, instrument: key, key: encodeMarketKey(VENUE_OKX, key) };
   }
+  function migrateWatchlistKey(key){
+    if(!key || typeof key !== 'string') return key;
+    if(LEGACY_MARKET_KEY_MAP[key]) return LEGACY_MARKET_KEY_MAP[key];
+    const parsed = decodeMarketKey(key);
+    if(!parsed) return key;
+    if(parsed.venue === VENUE_YAHOO || parsed.venue === VENUE_BINANCE) return parsed.key;
+    if(LEGACY_MARKET_KEY_MAP[parsed.key]) return LEGACY_MARKET_KEY_MAP[parsed.key];
+    if(LEGACY_MARKET_KEY_MAP[parsed.instrument]) return LEGACY_MARKET_KEY_MAP[parsed.instrument];
+    if(parsed.venue === VENUE_OKX || parsed.venue === VENUE_HL || parsed.venue === VENUE_BITGET || parsed.venue === VENUE_GATE || parsed.venue === VENUE_COINBASE){
+      const inst = parsed.instrument.replace(/^xyz:/, '');
+      const m = /^([A-Z0-9]+)[-_]?USDT(-SWAP)?$/.exec(inst) || /^([A-Z0-9]+)-(USD|USDT)$/.exec(inst);
+      if(m) return encodeMarketKey(VENUE_BINANCE, m[1] + 'USDT');
+    }
+    return parsed.key;
+  }
+  function migrateWatchlistKeys(){
+    let changed = false;
+    const mapList = list => {
+      const next = [];
+      (list || []).forEach(id => {
+        const mapped = migrateWatchlistKey(id);
+        if(mapped !== id) changed = true;
+        if(mapped && next.indexOf(mapped) < 0) next.push(mapped);
+      });
+      return next;
+    };
+    watchlistUngrouped = mapList(watchlistUngrouped);
+    watchlistGroups.forEach(group => {
+      group.symbols = mapList(group.symbols);
+    });
+    syncWatchlistIdsFromGroups();
+    const nextSym = migrateWatchlistKey(symbolId);
+    if(nextSym && nextSym !== symbolId){
+      symbolId = nextSym;
+      changed = true;
+    }
+    try {
+      const savedSym = localStorage.getItem('bs_mkt_symbol');
+      if(savedSym){
+        const mappedSaved = migrateWatchlistKey(savedSym);
+        if(mappedSaved !== savedSym) localStorage.setItem('bs_mkt_symbol', mappedSaved);
+      }
+    } catch(_){}
+    try {
+      const prefixes = ['bs_draw_', 'bs_draw_ts_'];
+      prefixes.forEach(prefix => {
+        const keys = [];
+        for(let i = 0; i < localStorage.length; i++){
+          const k = localStorage.key(i);
+          if(k && k.startsWith(prefix) && (prefix !== 'bs_draw_' || !k.startsWith('bs_draw_ts_'))) keys.push(k);
+        }
+        keys.forEach(k => {
+          const oldId = k.slice(prefix.length);
+          const newId = migrateWatchlistKey(oldId);
+          if(!newId || newId === oldId) return;
+          const dest = prefix + newId;
+          if(!localStorage.getItem(dest)) localStorage.setItem(dest, localStorage.getItem(k));
+          changed = true;
+        });
+      });
+    } catch(_){}
+    if(changed){
+      try {
+        localStorage.setItem('bs_mkt_symbol', symbolId);
+        localStorage.setItem('bs_mkt_watchlist_groups', JSON.stringify({ ungrouped: watchlistUngrouped, groups: watchlistGroups }));
+        localStorage.setItem('bs_mkt_watchlist', JSON.stringify(watchlistIds));
+      } catch(_){}
+    }
+  }
   function venueInstrumentSet(venue){
+    if(venue === VENUE_YAHOO) return yahooInstrumentSet;
     if(venue === VENUE_OKX) return okxInstrumentSet;
     if(venue === VENUE_HL) return hlInstrumentSet;
     if(venue === VENUE_BITGET) return bitgetInstrumentSet;
@@ -7984,6 +8134,7 @@ window.addEventListener('resize', () => {
   }
   function venueLabel(venue){
     const labels = {
+      yahoo:'Yahoo',
       okx:'OKX',
       hl:'Hyperliquid',
       bitget:'Bitget',
@@ -7993,13 +8144,27 @@ window.addEventListener('resize', () => {
     };
     return labels[venue] || venue;
   }
+  function symbolBadgeHtml(sym, extraClass){
+    if(!sym) return '';
+    const cls = extraClass ? extraClass : 'mkt-sym-badge';
+    const color = sym.color || '#787b86';
+    if(sym.logo){
+      return '<span class="' + cls + '" style="background:' + color + '"><img alt="" src="' + String(sym.logo).replace(/"/g, '') + '"></span>';
+    }
+    return '<span class="' + cls + '" style="background:' + color + '">' + (sym.badge || '') + '</span>';
+  }
+  function isEtfSymbol(sym){
+    if(!sym) return false;
+    if(sym.kind === 'etf') return true;
+    const inst = String(sym.instrument || sym.sub || sym.id || '').replace(/^yahoo:/, '').toUpperCase();
+    return inst === 'SPY' || inst === 'QQQ';
+  }
   function symbolBadgeFromInstrument(instrument){
     const base = instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, '');
     return base.length <= 4 ? base : base.slice(0, 3);
   }
   function symbolColorFromInstrument(instrument){
-    const okxId = instrument.includes('USDT') ? instrument : null;
-    const known = okxId && SYMBOL_CATALOG.find(s => s.id === okxId);
+    const known = SYMBOL_CATALOG.find(s => s.id === instrument);
     if(known) return known.color;
     let h = 0;
     for(let i = 0; i < instrument.length; i++) h = (h * 31 + instrument.charCodeAt(i)) >>> 0;
@@ -8008,17 +8173,17 @@ window.addEventListener('resize', () => {
   function catalogNameFor(parsed){
     const group = findMarketGroup(parsed);
     if(group) return curLang === 'zh' ? group.zh : group.en;
-    const known = parsed.venue === VENUE_OKX ? SYMBOL_CATALOG.find(s => s.id === parsed.instrument) : null;
+    const known = SYMBOL_CATALOG.find(s => s.id === parsed.instrument);
     if(known) return curLang === 'zh' ? known.zh : known.en;
-    const base = parsed.instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, '');
+    const base = parsed.instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, '').replace(/USDT$/, '');
     return base;
   }
   function buildSymbolMeta(parsed){
     const instrument = parsed.instrument;
     const group = findMarketGroup(parsed) || MARKET_SEARCH_GROUPS.find(row => row.venues && Object.values(row.venues).indexOf(instrument) >= 0);
-    const knownOkx = SYMBOL_CATALOG.find(s => s.id === instrument);
-    const zh = group ? group.zh : (knownOkx ? knownOkx.zh : instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, ''));
-    const en = group ? group.en : (knownOkx ? knownOkx.en : instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, ''));
+    const known = SYMBOL_CATALOG.find(s => s.id === instrument);
+    const zh = group ? group.zh : (known ? known.zh : instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, '').replace(/USDT$/, ''));
+    const en = group ? group.en : (known ? known.en : instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, '').replace(/USDT$/, ''));
     return {
       id: parsed.key,
       marketKey: parsed.key,
@@ -8027,8 +8192,9 @@ window.addEventListener('resize', () => {
       zh,
       en,
       sub: instrument,
-      badge: knownOkx ? knownOkx.badge : symbolBadgeFromInstrument(instrument),
-      color: knownOkx ? knownOkx.color : symbolColorFromInstrument(instrument),
+      badge: known ? known.badge : symbolBadgeFromInstrument(instrument),
+      color: known ? known.color : symbolColorFromInstrument(instrument),
+      kind: known ? known.kind : (parsed.venue === VENUE_YAHOO ? 'stock' : parsed.venue === VENUE_BINANCE ? 'crypto' : ''),
       sourceLabel: venueLabel(parsed.venue)
     };
   }
@@ -8037,9 +8203,9 @@ window.addEventListener('resize', () => {
     const parsed = decodeMarketKey(marketKey);
     if(!parsed) return null;
     if(symbolMetaExtra[parsed.key]) return symbolMetaExtra[parsed.key];
-    const knownOkx = parsed.venue === VENUE_OKX ? SYMBOL_CATALOG.find(s => s.id === parsed.instrument) : null;
-    if(knownOkx){
-      const meta = Object.assign({}, knownOkx, buildSymbolMeta(parsed));
+    const known = SYMBOL_CATALOG.find(s => s.id === parsed.instrument);
+    if(known){
+      const meta = Object.assign({}, known, buildSymbolMeta(parsed));
       symbolMetaExtra[parsed.key] = meta;
       return meta;
     }
@@ -8146,24 +8312,33 @@ window.addEventListener('resize', () => {
     });
     return gateSearchLoad;
   }
+  function ensureYahooSymbols(){
+    if(yahooInstrumentSet) return yahooInstrumentSet;
+    const set = new Set();
+    MARKET_SEARCH_GROUPS.forEach(row => { if(row.venues && row.venues.yahoo) set.add(row.venues.yahoo); });
+    SYMBOL_CATALOG.forEach(sym => {
+      if(sym && (sym.kind === 'index' || sym.kind === 'etf' || sym.kind === 'stock')) set.add(sym.id);
+    });
+    yahooInstrumentSet = set;
+    return set;
+  }
   async function ensureBinanceSymbols(){
     if(binanceSymbolSet) return binanceSymbolSet;
     if(binanceSearchLoad) return binanceSearchLoad;
     binanceSearchLoad = (async () => {
-      const res = await fetch('https://fapi.binance.com/fapi/v1/exchangeInfo', { cache:'no-store' });
-      const json = await res.json();
+      const json = await fetchBinanceRest('/api/v3/exchangeInfo');
       const set = new Set();
       (json.symbols || []).forEach(row => {
         if(!row || row.status !== 'TRADING' || row.quoteAsset !== 'USDT') return;
-        if(row.contractType && row.contractType !== 'PERPETUAL' && row.contractType !== 'TRADIFI_PERPETUAL') return;
         if(VENUE_BLOCKLIST.binance.has(row.symbol)) return;
         set.add(row.symbol);
       });
+      ['BTCUSDT','ETHUSDT','SOLUSDT'].forEach(sym => set.add(sym));
       binanceSymbolSet = set;
       return set;
     })().catch(() => {
       binanceSearchLoad = null;
-      binanceSymbolSet = new Set();
+      binanceSymbolSet = new Set(['BTCUSDT','ETHUSDT','SOLUSDT']);
       return binanceSymbolSet;
     });
     return binanceSearchLoad;
@@ -8192,14 +8367,8 @@ window.addEventListener('resize', () => {
     return coinbaseSearchLoad;
   }
   async function ensureMarketSearchData(){
-    await Promise.all([
-      ensureOkxSearchList(),
-      ensureHlInstruments(),
-      ensureBitgetInstruments(),
-      ensureGateContracts(),
-      ensureBinanceSymbols(),
-      ensureCoinbaseProducts()
-    ]);
+    ensureYahooSymbols();
+    await ensureBinanceSymbols();
   }
   function offerSearchScore(tokens, q){
     const needle = String(q || '').trim().toLowerCase();
@@ -8212,7 +8381,9 @@ window.addEventListener('resize', () => {
   }
   function catalogSearchTokens(venue, instrument){
     const tokens = [instrument];
-    if(venue === VENUE_OKX){
+    if(venue === VENUE_YAHOO){
+      tokens.push(instrument.replace(/^\^/, ''));
+    } else if(venue === VENUE_OKX){
       tokens.push(instrument.replace(/-USDT-SWAP$/, '').replace(/-USDT$/, ''));
       if(/^X[A-Z0-9]+-USDT$/.test(instrument)) tokens.push(instrument.slice(1, -5));
     } else if(venue === VENUE_BITGET || venue === VENUE_BINANCE){
@@ -8271,10 +8442,9 @@ window.addEventListener('resize', () => {
       offers.sort((a, b) => a.score - b.score || a.inWatch - b.inWatch || a.key.localeCompare(b.key));
       if(!q){
         const prefer = [
-          encodeMarketKey(VENUE_OKX, 'US500-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:SP500'), encodeMarketKey(VENUE_BITGET, 'SP500USDT'), encodeMarketKey(VENUE_GATE, 'SPX500_USDT'),
-          encodeMarketKey(VENUE_OKX, 'US100-USDT-SWAP'), encodeMarketKey(VENUE_HL, 'xyz:XYZ100'), encodeMarketKey(VENUE_BITGET, 'NDX100USDT'), encodeMarketKey(VENUE_GATE, 'NAS100_USDT'),
-          encodeMarketKey(VENUE_OKX, 'BTC-USDT'), encodeMarketKey(VENUE_HL, 'BTC'), encodeMarketKey(VENUE_BITGET, 'BTCUSDT'), encodeMarketKey(VENUE_GATE, 'BTC_USDT'),
-          encodeMarketKey(VENUE_BINANCE, 'BTCUSDT'), encodeMarketKey(VENUE_COINBASE, 'BTC-USD')
+          encodeMarketKey(VENUE_YAHOO, '^GSPC'), encodeMarketKey(VENUE_YAHOO, '^NDX'),
+          encodeMarketKey(VENUE_YAHOO, 'SPY'), encodeMarketKey(VENUE_YAHOO, 'QQQ'), encodeMarketKey(VENUE_YAHOO, 'AAPL'),
+          encodeMarketKey(VENUE_BINANCE, 'BTCUSDT'), encodeMarketKey(VENUE_BINANCE, 'ETHUSDT'), encodeMarketKey(VENUE_BINANCE, 'SOLUSDT')
         ];
         const head = prefer.map(key => offers.find(row => row.key === key)).filter(Boolean);
         const rest = offers.filter(row => prefer.indexOf(row.key) < 0 && !row.inWatch).slice(0, Math.max(0, 28 - head.length));
@@ -8289,12 +8459,8 @@ window.addEventListener('resize', () => {
       if(group.venues) Object.entries(group.venues).forEach(([venue, instrument]) => pushOffer(venue, instrument, q ? Math.min(score, offerSearchScore(catalogSearchTokens(venue, instrument), q)) : 0));
     });
     if(!q) return finish();
-    scanVenueCatalog(VENUE_OKX, okxInstrumentSet, q, pushOffer);
-    scanVenueCatalog(VENUE_HL, hlInstrumentSet, q, pushOffer);
-    scanVenueCatalog(VENUE_BITGET, bitgetInstrumentSet, q, pushOffer);
-    scanVenueCatalog(VENUE_GATE, gateContractSet, q, pushOffer);
+    scanVenueCatalog(VENUE_YAHOO, yahooInstrumentSet, q, pushOffer);
     scanVenueCatalog(VENUE_BINANCE, binanceSymbolSet, q, pushOffer);
-    scanVenueCatalog(VENUE_COINBASE, coinbaseProductSet, q, pushOffer);
     return finish();
   }
   function listedSymbols(){ return watchlistIds.map(id => catalogSymbol(id)).filter(Boolean); }
@@ -8382,7 +8548,8 @@ window.addEventListener('resize', () => {
   }
   try {
     const savedSym = localStorage.getItem('bs_mkt_symbol');
-    symbolId = normalizeMarketKey(allowed(watchlistIds, savedSym ? normalizeMarketKey(savedSym) : symbolId, symbolId));
+    const migratedSym = savedSym ? migrateWatchlistKey(savedSym) : symbolId;
+    symbolId = normalizeMarketKey(allowed(watchlistIds, migratedSym, watchlistIds[0] || DEFAULT_WATCHLIST[0]));
   } catch(_){}
   try {
     const saved = JSON.parse(localStorage.getItem('bs_mkt_ma') || 'null');
@@ -8422,8 +8589,8 @@ window.addEventListener('resize', () => {
   const CHART_HIST_FETCH_MAX_FROM = 220;
   const CHART_BAR_SPACING_MIN = 0.006;
   const CHART_ZOOM_OUT_POW = 1.03;
-  const CHART_PINCH_ZOOM_GAIN = 0.11;
-  const CHART_PINCH_ZOOM_OUT_GAIN = 0.13;
+  const CHART_PINCH_ZOOM_GAIN = 0.38;
+  const CHART_PINCH_ZOOM_OUT_GAIN = 0.42;
   const CHART_ZOOM_SIDE_PAD = 8;
   const CHART_ZOOM_DATA_FILL = 0.91;
   const CHART_ZOOM_OUTER_PAD_MAX = 22;
@@ -8632,7 +8799,7 @@ window.addEventListener('resize', () => {
     maLines.forEach((line, index) => {
       if(maSeries[index]) maSeries[index].applyOptions({ color: maColor(index), lineWidth: maWidth(index), visible: !!line.on, priceFormat: priceFormat() });
     });
-    if(rsiSeries) rsiSeries.applyOptions({ color: chartColorCss(indStyles.rsi.color, DEFAULT_IND_STYLES.rsi.color), lineWidth: maWidthFrom(indStyles.rsi.width), visible: rsiOn });
+    if(rsiSeries) rsiSeries.applyOptions({ color: chartColorCss(indStyles.rsi.color, DEFAULT_IND_STYLES.rsi.color), lineWidth: maWidthFrom(indStyles.rsi.width), visible: rsiOn, lastValueVisible: false, priceLineVisible: false });
     if(volumeSeries){
       volumeSeries.applyOptions({ barWidthRatio: volBarWidthRatio() });
       if(candles.length) volumeSeries.setData(candles.map(bar => ({ time: bar.time, value: bar.vol, color: volBarColor(bar) })));
@@ -8713,7 +8880,7 @@ window.addEventListener('resize', () => {
     const date = new Date(Number(sec) * 1000);
     const locale = curLang === 'zh' ? 'zh-HK' : 'en-GB';
     const base = { timeZone:'Asia/Hong_Kong', hour12:false };
-    if(barId === '1D' || barId === '1W'){
+    if(barId === '1D' || barId === '1W' || barId === '1M'){
       return date.toLocaleDateString(locale, Object.assign({ year:'numeric', month:'short', day:'numeric' }, base));
     }
     return date.toLocaleString(locale, Object.assign({ month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }, base));
@@ -8992,7 +9159,7 @@ window.addEventListener('resize', () => {
   function toggleRsi(){
     rsiOn = !rsiOn;
     saveIndicators();
-    if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn });
+    if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn, lastValueVisible: false, priceLineVisible: false });
     if(rsiOn) applyRsiPaneLayout();
     renderMenu();
     positionPaneTags();
@@ -9312,6 +9479,23 @@ window.addEventListener('resize', () => {
         ));
         menu.appendChild(line);
       });
+      const addFibToggle = (label, getOn, setOn) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = getOn() ? 'active' : '';
+        btn.textContent = label + (getOn() ? '  ·  開' : '  ·  關');
+        btn.addEventListener('click', () => { setOn(!getOn()); saveFibPrefs(); renderMenu(); });
+        menu.appendChild(btn);
+      };
+      addFibToggle(curLang === 'zh' ? '背景填充' : 'Fill', () => fibFillOn, v => { fibFillOn = v; });
+      addFibToggle(curLang === 'zh' ? '向左延伸' : 'Extend left', () => fibExtendLeft, v => { fibExtendLeft = v; });
+      addFibToggle(curLang === 'zh' ? '向右延伸' : 'Extend right', () => fibExtendRight, v => { fibExtendRight = v; });
+      const noExt = document.createElement('button');
+      noExt.type = 'button';
+      noExt.className = (!fibExtendLeft && !fibExtendRight) ? 'active' : '';
+      noExt.textContent = curLang === 'zh' ? '不延伸' : 'No extend';
+      noExt.addEventListener('click', () => { fibExtendLeft = false; fibExtendRight = false; saveFibPrefs(); renderMenu(); });
+      menu.appendChild(noExt);
       const hint = document.createElement('div');
       hint.className = 'mkt-style-hd';
       hint.style.fontWeight = '500';
@@ -9370,6 +9554,11 @@ window.addEventListener('resize', () => {
     const parsed = decodeMarketKey(sym.id);
     if(!parsed) return sym.badge || sym.en;
     const inst = parsed.instrument.replace(/^xyz:/, '');
+    if(parsed.venue === VENUE_YAHOO){
+      if(inst === '^GSPC') return 'US500';
+      if(inst === '^NDX') return 'US100';
+      return inst;
+    }
     if(parsed.venue === VENUE_OKX) return inst.replace(/-USDT(-SWAP)?$/, '').replace(/^X/, '');
     if(parsed.venue === VENUE_COINBASE) return inst.replace(/-(USD|USDT)$/, '');
     if(parsed.venue === VENUE_GATE) return inst.replace(/_USDT$/, '');
@@ -9900,7 +10089,7 @@ window.addEventListener('resize', () => {
     setText('mkt-float-tf', label);
     const floatSym = $('mkt-float-symbol');
     if(floatSym){
-      floatSym.innerHTML = '<span class="mkt-badge" style="background:' + sym.color + '">' + sym.badge + '</span><span>' + (curLang === 'zh' ? sym.zh : sym.en) + '</span>';
+      floatSym.innerHTML = symbolBadgeHtml(sym, 'mkt-badge') + '<span>' + (curLang === 'zh' ? sym.zh : sym.en) + '</span>';
     }
     const barRoot = $('mkt-bars');
     if(barRoot){
@@ -9940,6 +10129,11 @@ window.addEventListener('resize', () => {
   function renderPlotOhlc(bar, hover){
     const ohlc = $('mkt-plot-ohlc');
     if(!ohlc || !bar) return;
+    if(isPhone()){
+      ohlc.innerHTML = '';
+      ohlc.classList.remove('is-hover');
+      return;
+    }
     const chg = barChangeFromPrev(bar);
     const sign = chg && chg.diff > 0 ? '+' : '';
     const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
@@ -9983,25 +10177,32 @@ window.addEventListener('resize', () => {
   }
   function positionPaneTags(){
     const tag = $('mkt-rsi-tag');
-    if(!tag) return;
-    if(!chart || !rsiOn){
-      tag.hidden = true;
-      return;
-    }
-    const panes = chart.panes();
-    if(panes.length < 2){
-      tag.hidden = true;
-      return;
-    }
     const host = $('mkt-chart');
-    if(!host) return;
-    const total = host.clientHeight;
-    let topPx = Math.round(total * 0.74);
-    if(panes[0] && typeof panes[0].getHeight === 'function'){
-      topPx = panes[0].getHeight() + 6;
+    const back = $('mkt-back');
+    let rsiTop = null;
+    if(tag){
+      if(!chart || !rsiOn){
+        tag.hidden = true;
+      } else {
+        const panes = chart.panes();
+        if(panes.length < 2 || !host){
+          tag.hidden = true;
+        } else {
+          const total = host.clientHeight;
+          let topPx = Math.round(total * 0.74);
+          if(panes[0] && typeof panes[0].getHeight === 'function'){
+            topPx = panes[0].getHeight() + 6;
+          }
+          tag.style.top = topPx + 'px';
+          tag.hidden = false;
+          rsiTop = topPx;
+        }
+      }
     }
-    tag.style.top = topPx + 'px';
-    tag.hidden = false;
+    if(back && isPhone() && phoneChart && host){
+      const top = rsiTop != null ? Math.max(8, rsiTop - 44) : Math.max(8, (host.clientHeight || 240) - 88);
+      back.style.top = top + 'px';
+    }
   }
   function renderChrome(){
     applyChartAiShellLang();
@@ -10101,6 +10302,11 @@ window.addEventListener('resize', () => {
           };
           return;
         }
+        if(parsed.venue === VENUE_YAHOO){
+          const q = await fetchYahooQuote(parsed.instrument);
+          if(q) quotes[sym.id] = q;
+          return;
+        }
         if(parsed.venue === VENUE_OKX){
           const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + encodeURIComponent(parsed.instrument), { cache:'no-store' });
           const json = await res.json();
@@ -10141,8 +10347,7 @@ window.addEventListener('resize', () => {
           return;
         }
         if(parsed.venue === VENUE_BINANCE){
-          const url = 'https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument);
-          const row = await (await fetch(url, { cache:'no-store' })).json();
+          const row = await fetchBinanceRest('/api/v3/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument));
           if(!row || !row.lastPrice) return;
           quotes[sym.id] = {
             last: Number(row.lastPrice),
@@ -10244,8 +10449,7 @@ window.addEventListener('resize', () => {
           return;
         }
         if(parsed.venue === VENUE_BINANCE){
-          const url = 'https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument);
-          const row = await (await fetch(url, { cache:'no-store' })).json();
+          const row = await fetchBinanceRest('/api/v3/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument));
           if(!row || !row.lastPrice) return;
           commitWlQuote(key, {
             last: Number(row.lastPrice),
@@ -10253,6 +10457,11 @@ window.addEventListener('resize', () => {
             lastText: String(row.lastPrice),
             openText: String(row.openPrice)
           });
+          return;
+        }
+        if(parsed.venue === VENUE_YAHOO){
+          const q = await fetchYahooQuote(parsed.instrument);
+          if(q) commitWlQuote(key, q);
           return;
         }
         if(parsed.venue === VENUE_COINBASE){
@@ -10305,6 +10514,45 @@ window.addEventListener('resize', () => {
         if(!Number.isFinite(last)) return;
         const open24h = quotes[marketKey] && Number.isFinite(quotes[marketKey].open24h) ? quotes[marketKey].open24h : last;
         commitWlQuote(marketKey, { last, open24h, lastText: String(lastText), openText: String(open24h) });
+      });
+    };
+    socket.onerror = () => { try { socket.close(); } catch(_){} };
+    socket.onclose = () => {
+      if(gen !== wlTickerGen || paused || curView !== 'charts') return;
+      wlTickerLive = wlTickerSockets.some(s => s !== socket && s.readyState === 1);
+      scheduleWatchlistTickerReconnect();
+    };
+  }
+  function connectBinanceWatchlistTickers(gen, binanceKeys){
+    if(!binanceKeys.length) return;
+    const streams = binanceKeys.map(parsed => String(parsed.instrument || '').toLowerCase() + '@miniTicker').filter(s => s.indexOf('@') > 0);
+    if(!streams.length) return;
+    const url = streams.length === 1
+      ? 'wss://stream.binance.com:9443/ws/' + streams[0]
+      : 'wss://stream.binance.com:9443/stream?streams=' + streams.join('/');
+    let socket;
+    try { socket = new WebSocket(url); } catch(_){ return; }
+    wlTickerSockets.push(socket);
+    socket.onopen = () => {
+      if(gen !== wlTickerGen) return;
+      wlTickerLive = true;
+    };
+    socket.onmessage = (event) => {
+      if(gen !== wlTickerGen) return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch(_){ return; }
+      const row = msg && msg.data ? msg.data : msg;
+      if(!row || !row.s || row.c == null) return;
+      const marketKey = encodeMarketKey(VENUE_BINANCE, row.s);
+      if(watchlistIds.indexOf(marketKey) < 0) return;
+      const last = Number(row.c);
+      const open24h = Number(row.o);
+      if(!Number.isFinite(last)) return;
+      commitWlQuote(marketKey, {
+        last,
+        open24h: Number.isFinite(open24h) ? open24h : last,
+        lastText: String(row.c),
+        openText: String(Number.isFinite(open24h) ? row.o : row.c)
       });
     };
     socket.onerror = () => { try { socket.close(); } catch(_){} };
@@ -10369,32 +10617,21 @@ window.addEventListener('resize', () => {
     closeWatchlistTickers();
     const gen = wlTickerGen;
     const byVenue = watchlistKeysByVenue();
-    const okx = byVenue[VENUE_OKX] || [];
-    const hl = byVenue[VENUE_HL] || [];
-    connectOkxWatchlistTickers(gen, okx);
-    connectHlWatchlistMids(gen, hl);
-    const auxKeys = watchlistIds.filter(key => {
+    const binance = byVenue[VENUE_BINANCE] || [];
+    connectBinanceWatchlistTickers(gen, binance);
+    const yahooKeys = watchlistIds.filter(key => {
       const parsed = decodeMarketKey(key);
-      return parsed && parsed.venue !== VENUE_OKX && parsed.venue !== VENUE_HL;
+      return parsed && parsed.venue === VENUE_YAHOO;
     });
-    if(auxKeys.length){
-      refreshWlAuxVenueQuotes(auxKeys);
+    if(yahooKeys.length){
+      refreshWlAuxVenueQuotes(yahooKeys);
       if(wlTickerAuxTimer) clearInterval(wlTickerAuxTimer);
       wlTickerAuxTimer = setInterval(() => {
         if(gen !== wlTickerGen || paused || curView !== 'charts') return;
-        refreshWlAuxVenueQuotes(auxKeys);
+        refreshWlAuxVenueQuotes(yahooKeys);
       }, 5000);
     }
-    if(wlTickerPingTimer) clearInterval(wlTickerPingTimer);
-    wlTickerPingTimer = setInterval(() => {
-      if(gen !== wlTickerGen) return;
-      wlTickerSockets.forEach(socket => {
-        if(socket.readyState === 1){
-          try { socket.send('ping'); } catch(_){}
-        }
-      });
-    }, 15000);
-    if(!wlTickerSockets.length && auxKeys.length) wlTickerLive = false;
+    if(!wlTickerSockets.length && yahooKeys.length) wlTickerLive = false;
   }
   let drawings = [];
   let selectedDrawId = null;
@@ -10403,6 +10640,7 @@ window.addEventListener('resize', () => {
   let magnetOn = false;
   let stayDraw = false;
   let drawPlacementCrosshair = null;
+  let chartCrosshairPx = null;
   let drawingsHidden = false;
   let drawingsLocked = false;
   let drawPending = null;
@@ -10425,6 +10663,9 @@ window.addEventListener('resize', () => {
     { value:0.5, on:true, color:'#089981' }, { value:0.618, on:true, color:'#f23645' }, { value:0.786, on:true, color:'#ab47bc' }, { value:1, on:true, color:'#787b86' }
   ];
   let fibLevelPrefs = DEFAULT_FIB_LEVEL_DEFS.map(row => Object.assign({}, row));
+  let fibFillOn = false;
+  let fibExtendLeft = false;
+  let fibExtendRight = false;
   let fibPrefsTs = 0;
   function cloneFibPrefs(list){
     return (list || []).map(row => ({ value: row.value, on: row.on !== false, color: row.color || '#2962ff' }));
@@ -10451,12 +10692,19 @@ window.addEventListener('resize', () => {
     fibLevelPrefs = [...map.values()].sort((a, b) => a.value - b.value);
     try { localStorage.setItem('bs_mkt_fib_prefs', JSON.stringify(fibLevelPrefs)); } catch(_){}
   }
+  function applyFibDrawFlags(item){
+    if(!item || item.type !== 'fib') return;
+    item.fibFillOn = !!fibFillOn;
+    item.fibExtendLeft = !!fibExtendLeft;
+    item.fibExtendRight = !!fibExtendRight;
+  }
   function applyFibPrefsToDrawings(){
     const snap = cloneFibPrefs(fibLevelPrefs);
     let changed = false;
     drawings.forEach(item => {
       if(item.type !== 'fib') return;
       item.fibLevels = snap.map(row => Object.assign({}, row));
+      applyFibDrawFlags(item);
       changed = true;
     });
     if(changed) saveDrawings();
@@ -10473,6 +10721,12 @@ window.addEventListener('resize', () => {
     if(remoteTs && remoteTs < localTs) return;
     if(!remoteTs && !legacyArray && localTs > 0) return;
     mergeFibPrefRows(levels);
+    if(!legacyArray){
+      if(bundle.fillOn != null) fibFillOn = !!bundle.fillOn;
+      if(bundle.extendLeft != null) fibExtendLeft = !!bundle.extendLeft;
+      if(bundle.extendRight != null) fibExtendRight = !!bundle.extendRight;
+      try { localStorage.setItem('bs_mkt_fib_draw_prefs', JSON.stringify({ fillOn: fibFillOn, extendLeft: fibExtendLeft, extendRight: fibExtendRight })); } catch(_){}
+    }
     if(remoteTs) fibPrefsTs = remoteTs;
     try { if(remoteTs) localStorage.setItem(CHART_FIB_TS_KEY, String(remoteTs)); } catch(_){}
     applyFibPrefsToDrawings();
@@ -10482,13 +10736,20 @@ window.addEventListener('resize', () => {
       fibPrefsTs = readFibPrefsTs();
       const saved = JSON.parse(localStorage.getItem('bs_mkt_fib_prefs') || 'null');
       if(Array.isArray(saved) && saved.length) mergeFibPrefRows(saved);
+      const drawPrefs = JSON.parse(localStorage.getItem('bs_mkt_fib_draw_prefs') || 'null');
+      if(drawPrefs && typeof drawPrefs === 'object'){
+        if(drawPrefs.fillOn != null) fibFillOn = !!drawPrefs.fillOn;
+        if(drawPrefs.extendLeft != null) fibExtendLeft = !!drawPrefs.extendLeft;
+        if(drawPrefs.extendRight != null) fibExtendRight = !!drawPrefs.extendRight;
+      }
     } catch(_){}
   }
   function saveFibPrefs(){
     try { localStorage.setItem('bs_mkt_fib_prefs', JSON.stringify(fibLevelPrefs)); } catch(_){}
+    try { localStorage.setItem('bs_mkt_fib_draw_prefs', JSON.stringify({ fillOn: fibFillOn, extendLeft: fibExtendLeft, extendRight: fibExtendRight })); } catch(_){}
     fibPrefsTs = Date.now();
     try { localStorage.setItem(CHART_FIB_TS_KEY, String(fibPrefsTs)); } catch(_){}
-    if(typeof window._fbSaveChartFibPrefs === 'function') window._fbSaveChartFibPrefs({ updatedAt: fibPrefsTs, levels: fibLevelPrefs });
+    if(typeof window._fbSaveChartFibPrefs === 'function') window._fbSaveChartFibPrefs({ updatedAt: fibPrefsTs, levels: fibLevelPrefs, fillOn: fibFillOn, extendLeft: fibExtendLeft, extendRight: fibExtendRight });
     applyFibPrefsToDrawings();
   }
   function fibLevelsForItem(item){
@@ -10977,17 +11238,33 @@ window.addEventListener('resize', () => {
     if(!item.width) item.width = 2;
     if(item.dash == null) item.dash = 0;
     if(item.type === 'channel'){
-      if(!Number.isFinite(item.channelHalfPx) || item.channelHalfPx < 4) item.channelHalfPx = 24;
+      if(!Number.isFinite(item.channelOffsetTopPx) || !Number.isFinite(item.channelOffsetBottomPx)){
+        const half = Number.isFinite(item.channelHalfPx) && item.channelHalfPx >= 4 ? item.channelHalfPx : 24;
+        item.channelOffsetTopPx = half;
+        item.channelOffsetBottomPx = half;
+      }
+      item.channelOffsetTopPx = Math.max(4, item.channelOffsetTopPx);
+      item.channelOffsetBottomPx = Math.max(4, item.channelOffsetBottomPx);
       if(item.channelMid == null) item.channelMid = true;
+    }
+    if(item.type === 'fib'){
+      if(item.fibFillOn == null) item.fibFillOn = fibFillOn;
+      if(item.fibExtendLeft == null) item.fibExtendLeft = fibExtendLeft;
+      if(item.fibExtendRight == null) item.fibExtendRight = fibExtendRight;
     }
     return item;
   }
   function channelLineOffsets(item, pts){
-    const half = item && Number.isFinite(item.channelHalfPx) ? item.channelHalfPx : 24;
     const dx = pts[1].x - pts[0].x, dy = pts[1].y - pts[0].y;
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len, ny = dx / len;
-    return { nx, ny, half };
+    let top = item && Number.isFinite(item.channelOffsetTopPx) ? item.channelOffsetTopPx : 24;
+    let bottom = item && Number.isFinite(item.channelOffsetBottomPx) ? item.channelOffsetBottomPx : 24;
+    if((!Number.isFinite(item && item.channelOffsetTopPx) || !Number.isFinite(item && item.channelOffsetBottomPx)) && item && Number.isFinite(item.channelHalfPx)){
+      top = bottom = item.channelHalfPx;
+    }
+    const half = (top + bottom) / 2;
+    return { nx, ny, top, bottom, half };
   }
   function lineAcrossPane(ax, ay, bx, by, w, h){
     const dx = bx - ax, dy = by - ay;
@@ -11020,16 +11297,30 @@ window.addEventListener('resize', () => {
     if(!drawItem || drawItem.type !== 'channel' || drawItem.points.length < 1) return;
     const end = drawItem.preview || drawItem.points[drawItem.points.length - 1];
     const half = computeChannelHalfPx(drawItem.points[0], end, loc);
-    if(half >= 14) drawItem.channelHalfPx = half;
-    else if(!Number.isFinite(drawItem.channelHalfPx)) drawItem.channelHalfPx = defaultChannelHalfPx(drawItem.points[0], end);
+    const next = half >= 14 ? Math.max(14, half) : (Number.isFinite(drawItem.channelOffsetTopPx) ? drawItem.channelOffsetTopPx : defaultChannelHalfPx(drawItem.points[0], end));
+    drawItem.channelOffsetTopPx = next;
+    drawItem.channelOffsetBottomPx = next;
+    drawItem.channelHalfPx = next;
+  }
+  function channelRailHandleXY(item, pts, which){
+    if(!pts || pts.length < 2) return null;
+    const { nx, ny, top, bottom } = channelLineOffsets(item, pts);
+    const off = which === 'top' ? top : -bottom;
+    return {
+      x: (pts[0].x + pts[1].x) / 2 + nx * off,
+      y: (pts[0].y + pts[1].y) / 2 + ny * off
+    };
   }
   function channelWidthHandleXY(item, pts){
-    if(!pts || pts.length < 2) return null;
-    const { nx, ny, half } = channelLineOffsets(item, pts);
-    return {
-      x: (pts[0].x + pts[1].x) / 2 + nx * half,
-      y: (pts[0].y + pts[1].y) / 2 + ny * half
-    };
+    return channelRailHandleXY(item, pts, 'top');
+  }
+  function channelSignedOffsetPx(p0, p1, loc){
+    const a = toXY(p0), b = toXY(p1);
+    if(!a || !b || !loc) return 0;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    return (loc.x - a.x) * nx + (loc.y - a.y) * ny;
   }
   function formatDuration(sec){
     if(sec == null || !Number.isFinite(sec)) return '';
@@ -11103,8 +11394,10 @@ window.addEventListener('resize', () => {
           if(ty != null && Math.hypot(x - hx, y - ty) <= 8) return { id: item.id, handle: 2 };
         }
         if(item.type === 'channel' && pts.length > 1){
-          const hw = channelWidthHandleXY(item, pts);
-          if(hw && Math.hypot(x - hw.x, y - hw.y) <= 9) return { id: item.id, handle: 2 };
+          const hu = channelRailHandleXY(item, pts, 'top');
+          const hl = channelRailHandleXY(item, pts, 'bottom');
+          if(hu && Math.hypot(x - hu.x, y - hu.y) <= 9) return { id: item.id, handle: 3 };
+          if(hl && Math.hypot(x - hl.x, y - hl.y) <= 9) return { id: item.id, handle: 4 };
         }
       }
       let near = false;
@@ -11121,16 +11414,24 @@ window.addEventListener('resize', () => {
       } else if(item.type === 'text' || item.type === 'icon') near = Math.hypot(x - pts[0].x, y - pts[0].y) <= 16;
       else if(item.type === 'fib' && pts.length > 1 && item.points.length > 1){
         const box = paneBox();
+        const xA = Math.min(pts[0].x, pts[1].x);
+        const xB = Math.max(pts[0].x, pts[1].x);
+        const extendL = item.fibExtendLeft != null ? !!item.fibExtendLeft : fibExtendLeft;
+        const extendR = item.fibExtendRight != null ? !!item.fibExtendRight : fibExtendRight;
+        const x0 = extendL ? 0 : xA;
+        const x1 = extendR ? box.w : xB;
         fibLevelsForItem(item).forEach(row => {
           const price = item.points[0].price + (item.points[1].price - item.points[0].price) * row.value;
           const yy = priceToY(price);
-          if(yy != null && Math.abs(y - yy) <= 6 && x >= Math.min(pts[0].x, pts[1].x) - 4 && x <= box.w) near = true;
+          if(yy != null && Math.abs(y - yy) <= 6 && x >= x0 - 4 && x <= x1 + 4) near = true;
         });
       } else if(item.type === 'ray' && pts.length > 1) near = distSeg(x, y, pts[0].x, pts[0].y, pts[1].x, pts[1].y, true) <= 6;
       else if(item.type === 'channel' && pts.length > 1){
-        const { nx, ny, half } = channelLineOffsets(item, pts);
-        [-1, 0, 1].forEach(sign => {
-          const ox = nx * half * sign, oy = ny * half * sign;
+        const { nx, ny, top, bottom } = channelLineOffsets(item, pts);
+        const offs = [top, item.channelMid !== false ? 0 : null, -bottom];
+        offs.forEach(off => {
+          if(off == null) return;
+          const ox = nx * off, oy = ny * off;
           if(distSeg(x, y, pts[0].x + ox, pts[0].y + oy, pts[1].x + ox, pts[1].y + oy, false) <= 6) near = true;
         });
       } else {
@@ -11188,11 +11489,11 @@ window.addEventListener('resize', () => {
       const end = rayEnd(pts[0], pts[1], box.w, box.h);
       ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(end.x, end.y); ctx.stroke();
     } else if(item.type === 'channel' && pts.length > 1){
-      const { nx, ny, half } = channelLineOffsets(item, pts);
-      const rails = [{ sign: 1, dash: false }, { sign: -1, dash: false }];
-      if(item.channelMid !== false) rails.splice(1, 0, { sign: 0, dash: true });
+      const { nx, ny, top, bottom } = channelLineOffsets(item, pts);
+      const rails = [{ off: top, dash: false }, { off: -bottom, dash: false }];
+      if(item.channelMid !== false) rails.splice(1, 0, { off: 0, dash: true });
       rails.forEach(row => {
-        const ox = nx * half * row.sign, oy = ny * half * row.sign;
+        const ox = nx * row.off, oy = ny * row.off;
         const x0 = pts[0].x + ox, y0 = pts[0].y + oy;
         const x1 = pts[1].x + ox, y1 = pts[1].y + oy;
         ctx.setLineDash(row.dash ? [7, 5] : []);
@@ -11224,17 +11525,24 @@ window.addEventListener('resize', () => {
       ctx.ellipse((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2, Math.max(rx, 1), Math.max(ry, 1), 0, 0, Math.PI * 2);
       ctx.globalAlpha = 0.08; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
     } else if(item.type === 'fib' && raw.length > 1){
-      const x0 = Math.min(pts[0].x, pts[1].x);
-      const x1 = Math.max(pts[0].x, pts[1].x);
+      const xA = Math.min(pts[0].x, pts[1].x);
+      const xB = Math.max(pts[0].x, pts[1].x);
+      const extendL = item.fibExtendLeft != null ? !!item.fibExtendLeft : fibExtendLeft;
+      const extendR = item.fibExtendRight != null ? !!item.fibExtendRight : fibExtendRight;
+      const fillOn = item.fibFillOn != null ? !!item.fibFillOn : fibFillOn;
+      const x0 = extendL ? 0 : xA;
+      const x1 = extendR ? box.w : xB;
       ctx.setLineDash([]);
-      ctx.fillStyle = chartColorWithAlpha(item.color, 0.12, '#2962ff');
-      ctx.fillRect(x0, Math.min(pts[0].y, pts[1].y), x1 - x0, Math.abs(pts[1].y - pts[0].y));
+      if(fillOn){
+        ctx.fillStyle = chartColorWithAlpha(item.color, 0.12, '#2962ff');
+        ctx.fillRect(x0, Math.min(pts[0].y, pts[1].y), Math.max(1, x1 - x0), Math.abs(pts[1].y - pts[0].y));
+      }
       fibLevelsForItem(item).forEach(row => {
         const price = raw[0].price + (raw[1].price - raw[0].price) * row.value;
         const y = priceToY(price);
         if(y == null) return;
         ctx.strokeStyle = chartColorCss(fibLevelColor(row, item.color), '#2962ff');
-        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(box.w, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
         paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + price.toFixed(precision), fibLabelX(x0, y), y - 4);
       });
     } else if(item.type === 'pos' && raw.length > 1){
@@ -11291,8 +11599,10 @@ window.addEventListener('resize', () => {
         if(ty != null) strokeHandle(ctx, { x: hx, y: ty });
       }
       if(item.type === 'channel' && pts.length > 1){
-        const hw = channelWidthHandleXY(item, pts);
-        if(hw) strokeHandle(ctx, hw);
+        const hu = channelRailHandleXY(item, pts, 'top');
+        const hl = channelRailHandleXY(item, pts, 'bottom');
+        if(hu) strokeHandle(ctx, hu);
+        if(hl) strokeHandle(ctx, hl);
       }
     }
     ctx.restore();
@@ -11330,21 +11640,24 @@ window.addEventListener('resize', () => {
       const preview = { type: drawPending.type, points: drawPending.points.slice(), preview: drawPending.preview, color:'#2962ff', width:2, dash:0 };
       if(drawPending.type === 'channel'){
         preview.channelHalfPx = drawPending.channelHalfPx;
+        preview.channelOffsetTopPx = drawPending.channelOffsetTopPx;
+        preview.channelOffsetBottomPx = drawPending.channelOffsetBottomPx;
         preview.channelMid = true;
       }
       if(preview.preview && preview.points.length && preview.preview === preview.points[preview.points.length - 1]) preview.preview = null;
       drawOne(ctx, preview, true);
     }
-    if(drawPlacementCrosshair){
+    const hair = drawPlacementCrosshair || chartCrosshairPx;
+    if(hair && hair.x != null && hair.y != null){
       ctx.save();
       ctx.strokeStyle = 'rgba(120,123,134,.9)';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.moveTo(drawPlacementCrosshair.x, 0);
-      ctx.lineTo(drawPlacementCrosshair.x, box.h);
-      ctx.moveTo(0, drawPlacementCrosshair.y);
-      ctx.lineTo(box.w, drawPlacementCrosshair.y);
+      ctx.moveTo(hair.x, 0);
+      ctx.lineTo(hair.x, box.h);
+      ctx.moveTo(0, hair.y);
+      ctx.lineTo(box.w, hair.y);
       ctx.stroke();
       ctx.restore();
     }
@@ -11509,11 +11822,19 @@ window.addEventListener('resize', () => {
       if(item.type === 'channel'){
         const p0 = item.points[0];
         const p1 = item.points[item.points.length - 1];
-        drawing.channelHalfPx = Number.isFinite(item.channelHalfPx) && item.channelHalfPx >= 14
-          ? item.channelHalfPx
-          : defaultChannelHalfPx(p0, p1);
+        const half = Number.isFinite(item.channelOffsetTopPx) && item.channelOffsetTopPx >= 14
+          ? item.channelOffsetTopPx
+          : (Number.isFinite(item.channelHalfPx) && item.channelHalfPx >= 14 ? item.channelHalfPx : defaultChannelHalfPx(p0, p1));
+        drawing.channelOffsetTopPx = Number.isFinite(item.channelOffsetTopPx) ? item.channelOffsetTopPx : half;
+        drawing.channelOffsetBottomPx = Number.isFinite(item.channelOffsetBottomPx) ? item.channelOffsetBottomPx : half;
+        drawing.channelHalfPx = half;
       }
-      if(item.type === 'fib') drawing.fibLevels = cloneFibPrefs(fibLevelPrefs);
+      if(item.type === 'fib'){
+        drawing.fibLevels = cloneFibPrefs(fibLevelPrefs);
+        drawing.fibFillOn = !!fibFillOn;
+        drawing.fibExtendLeft = !!fibExtendLeft;
+        drawing.fibExtendRight = !!fibExtendRight;
+      }
       if(item.type === 'icon'){
         const marks = ['▲','▼','●','★'];
         drawing.mark = marks[drawings.filter(entry => entry.type === 'icon').length % marks.length];
@@ -11671,7 +11992,7 @@ window.addEventListener('resize', () => {
       maSeries[index].setData(maData(line.period));
     });
     if(rsiSeries){
-      rsiSeries.applyOptions({ visible: rsiOn, color: indStyles.rsi.color, lineWidth: maWidthFrom(indStyles.rsi.width) });
+      rsiSeries.applyOptions({ visible: rsiOn, color: indStyles.rsi.color, lineWidth: maWidthFrom(indStyles.rsi.width), lastValueVisible: false, priceLineVisible: false });
       rsiSeries.setData(rsiData(14));
     }
     redrawDrawings();
@@ -11889,7 +12210,7 @@ window.addEventListener('resize', () => {
     const newWidth = Math.max(2, width * scale);
     return setChartVisibleRangeFromAnchor(anchor, newWidth, range);
   }
-  function chartApplyBarSpacingZoom(anchor, range, zoomIn){
+  function chartApplyBarSpacingZoom(anchor, range, zoomIn, stepMul){
     if(!chart || !range) return false;
     if(zoomIn) releaseChartPriceScaleForTimeZoom();
     const ts = chart.timeScale();
@@ -11897,7 +12218,8 @@ window.addEventListener('resize', () => {
     let barSpacing = 6;
     try { barSpacing = ts.options().barSpacing || barSpacing; } catch(_){}
     if(zoomIn){
-      const next = Math.min(72, barSpacing * 1.032);
+      const mul = (typeof stepMul === 'number' && stepMul > 1) ? stepMul : 1.032;
+      const next = Math.min(72, barSpacing * mul);
       if(Math.abs(next - barSpacing) < 0.02) return chartZoomTimeScaleLogical(anchor, range, true);
       try {
         chart.applyOptions({ timeScale: { barSpacing: next } });
@@ -11928,7 +12250,7 @@ window.addEventListener('resize', () => {
     const ratio = width > 0 ? (anchor - range.from) / width : 0.5;
     if(zoomIn){
       const pinch = { dist: 100, range: { from: range.from, to: range.to }, anchor, ratio };
-      applyChartPinchScale(pinch, 1.038);
+      applyChartPinchScale(pinch, 1.07);
     } else {
       chartZoomOutStep(Math.max(0.1, Math.min(1, ratio)), true);
     }
@@ -11953,10 +12275,11 @@ window.addEventListener('resize', () => {
   }
   function applyChartPinchScale(pinch, scaleFactor){
     if(!chart || !candles.length || !pinch || !Number.isFinite(scaleFactor) || scaleFactor <= 0) return;
-    const zoomIn = scaleFactor > 1.02;
-    if(Math.abs(scaleFactor - 1) < 0.008) return;
+    const zoomIn = scaleFactor > 1.008;
+    if(Math.abs(scaleFactor - 1) < 0.004) return;
     if(zoomIn){
-      if(chartApplyBarSpacingZoom(pinch.anchor, pinch.range, true)) { /* spacing */ }
+      const mul = Math.max(1.06, Math.min(1.08, 1 + (scaleFactor - 1) * 1.2));
+      if(chartApplyBarSpacingZoom(pinch.anchor, pinch.range, true, mul)) { /* spacing */ }
       else chartZoomTimeScaleLogical(pinch.anchor, pinch.range, true);
     } else {
       const span = Math.max(2, pinch.range.to - pinch.range.from);
@@ -12276,7 +12599,7 @@ window.addEventListener('resize', () => {
     try { range = chart.timeScale().getVisibleLogicalRange(); } catch(_){ return false; }
     if(!range) return false;
     const span = range.to - range.from;
-    if(barId === '1D' || barId === '1W') return span > 120;
+    if(barId === '1D' || barId === '1W' || barId === '1M') return span > 120;
     if(barId === '1H') return span > 96;
     return span > 72;
   }
@@ -12712,10 +13035,22 @@ window.addEventListener('resize', () => {
         item.targetPrice = now.price;
         return;
       }
-      if(item.type === 'channel' && drawDrag.handle === 2){
+      if(item.type === 'channel' && (drawDrag.handle === 2 || drawDrag.handle === 3 || drawDrag.handle === 4)){
         const p0 = drawDrag.orig[0];
         const p1 = drawDrag.orig[1] || item.points[1];
-        if(p0 && p1) item.channelHalfPx = resolveChannelHalfPx(p0, p1, loc, true);
+        if(p0 && p1){
+          const signed = channelSignedOffsetPx(p0, p1, loc);
+          if(drawDrag.handle === 4){
+            item.channelOffsetBottomPx = Math.max(4, -signed);
+          } else if(drawDrag.handle === 3){
+            item.channelOffsetTopPx = Math.max(4, signed);
+          } else {
+            const half = resolveChannelHalfPx(p0, p1, loc, true);
+            item.channelOffsetTopPx = half;
+            item.channelOffsetBottomPx = half;
+            item.channelHalfPx = half;
+          }
+        }
         return;
       }
       item.points = drawDrag.orig.map((pt, index) => index === drawDrag.handle ? now : { time: pt.time, price: pt.price });
@@ -12971,7 +13306,10 @@ window.addEventListener('resize', () => {
       if(drawPending.points.length >= DRAW_NEED[drawTool]) commitDrawing();
     } else if(drawPending && drawPending.type === drawTool && DRAW_NEED[drawTool] === 2 && drawPending.points.length === 1){
       if(drawTool === 'channel'){
-        drawPending.channelHalfPx = resolveChannelHalfPx(drawPending.points[0], pt, loc, false);
+        const half = resolveChannelHalfPx(drawPending.points[0], pt, loc, false);
+        drawPending.channelHalfPx = half;
+        drawPending.channelOffsetTopPx = half;
+        drawPending.channelOffsetBottomPx = half;
       }
       drawPending.points.push(pt);
       commitDrawing();
@@ -13140,6 +13478,8 @@ window.addEventListener('resize', () => {
     drawCanvas.addEventListener('pointerleave', () => {
       if(drawDown || drawDrag || drawPending) return;
       drawPlacementCrosshair = null;
+      chartCrosshairPx = null;
+      hideCrosshairPriceLabel();
       hovering = false;
       redrawDrawings();
       if(candles.length) renderQuote(candles[candles.length - 1], false);
@@ -13218,7 +13558,7 @@ window.addEventListener('resize', () => {
       },
       timeScale: {
         borderColor:c.border,
-        timeVisible: barId !== '1D' && barId !== '1W',
+        timeVisible: barId !== '1D' && barId !== '1W' && barId !== '1M',
         secondsVisible:false,
         rightOffset:10,
         minBarSpacing:CHART_BAR_SPACING_MIN,
@@ -13227,7 +13567,11 @@ window.addEventListener('resize', () => {
         ticksVisible: phone ? false : true,
         tickMarkFormatter: chartTimeTickMarkFormatter
       },
-      crosshair: { mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0 },
+      crosshair: {
+        mode: LC && LC.CrosshairMode ? LC.CrosshairMode.Normal : 0,
+        vertLine: { visible: false, labelVisible: false },
+        horzLine: { visible: false, labelVisible: false }
+      },
       localization: { timeFormatter: formatTime },
       handleScroll: {
         mouseWheel: false,
@@ -13238,7 +13582,7 @@ window.addEventListener('resize', () => {
       handleScale: {
         mouseWheel: false,
         pinch: false,
-        axisPressedMouseMove: { time: true, price: true }
+        axisPressedMouseMove: phone ? { time: true, price: true } : { time: false, price: false }
       }
     };
   }
@@ -13337,13 +13681,13 @@ window.addEventListener('resize', () => {
     maLines.forEach((line, index) => {
       if(maSeries[index]) maSeries[index].applyOptions({ color: maColor(index), lineWidth: maWidth(index), visible: !!line.on, priceFormat: priceFormat() });
     });
-    if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn, color: indStyles.rsi.color, lineWidth: maWidthFrom(indStyles.rsi.width) });
+    if(rsiSeries) rsiSeries.applyOptions({ visible: rsiOn, color: indStyles.rsi.color, lineWidth: maWidthFrom(indStyles.rsi.width), lastValueVisible: false, priceLineVisible: false });
     positionPaneTags();
     applyChartLayoutTimePadding();
   }
   function paint(){
     if(chartAwaitingFit) resetChartPriceScale();
-    chart.timeScale().applyOptions({ timeVisible: barId !== '1D' && barId !== '1W', secondsVisible:false });
+    chart.timeScale().applyOptions({ timeVisible: barId !== '1D' && barId !== '1W' && barId !== '1M', secondsVisible:false });
     refreshChartSeriesData();
     applyVolumeVisibility();
     const pendingFit = chartAwaitingFit;
@@ -13376,9 +13720,23 @@ window.addEventListener('resize', () => {
     });
     return best;
   }
+  function updateCrosshairPriceFromXY(x, y){
+    const el = $('mkt-crosshair-price');
+    if(!el) return;
+    const price = yToPrice(y);
+    if(price == null || !Number.isFinite(price)){
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.textContent = fmtPx(price);
+    el.style.top = Math.round(y) + 'px';
+  }
   function updateHoverFromChartXY(x, y){
     if(!chart || !candleSeries || !candles.length) return;
     if(drawDown || drawDrag || drawPending) return;
+    chartCrosshairPx = { x, y };
+    updateCrosshairPriceFromXY(x, y);
     let time = null;
     try { time = chart.timeScale().coordinateToTime(x); } catch(_){}
     if(time == null){
@@ -13397,18 +13755,45 @@ window.addEventListener('resize', () => {
     renderQuote(found, true);
     noteDrawHover({ x, y });
   }
+  function hideCrosshairPriceLabel(){
+    const el = $('mkt-crosshair-price');
+    if(el) el.hidden = true;
+  }
+  function updateCrosshairPriceLabel(param){
+    const el = $('mkt-crosshair-price');
+    if(!el) return;
+    const pt = param && param.point;
+    const data = param && param.seriesData && param.seriesData.get ? param.seriesData.get(candleSeries) : null;
+    let price = data && data.close != null ? data.close : null;
+    if(price == null && pt && candleSeries){
+      try { price = candleSeries.coordinateToPrice(pt.y); } catch(_){}
+    }
+    if(!param || param.time == null || !pt || price == null || !Number.isFinite(price)){
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.textContent = fmtPx(price);
+    el.style.top = Math.round(pt.y) + 'px';
+  }
   function onCrosshair(param){
     const point = param && param.seriesData && param.seriesData.get ? param.seriesData.get(candleSeries) : null;
     if(!param || param.time == null || !point || point.open == null){
       hovering = false;
+      chartCrosshairPx = null;
+      hideCrosshairPriceLabel();
       noteDrawHover(null);
       if(candles.length) renderQuote(candles[candles.length - 1], false);
+      scheduleRedrawDrawings();
       return;
     }
     hovering = true;
+    chartCrosshairPx = param.point && param.point.x != null ? { x: param.point.x, y: param.point.y } : null;
+    updateCrosshairPriceLabel(param);
     const found = candleAtTime(param.time);
     renderQuote(found || { time:param.time, open:point.open, high:point.high, low:point.low, close:point.close, vol:0 }, true);
     noteDrawHover(param.point);
+    scheduleRedrawDrawings();
   }
   function ensureChart(){
     if(chart) return;
@@ -13446,7 +13831,8 @@ window.addEventListener('resize', () => {
       color: indStyles.rsi.color,
       lineWidth: maWidthFrom(indStyles.rsi.width),
       priceLineVisible: false,
-      lastValueVisible: true,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
       priceFormat: { type:'price', precision:2, minMove:0.01 },
       autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
       visible: rsiOn
@@ -13500,9 +13886,43 @@ window.addEventListener('resize', () => {
     if(paused || curView !== 'charts') return;
     const parsed = decodeMarketKey(symbolId);
     if(!parsed) return;
-    if(parsed.venue === VENUE_OKX) connectOkxWs();
-    else if(parsed.venue === VENUE_HL) connectHlWs(parsed.instrument);
+    if(parsed.venue === VENUE_BINANCE) connectBinanceWs(parsed.instrument);
     else connectVenuePoll(parsed);
+  }
+  function connectBinanceWs(symbol){
+    closeWs();
+    const gen = wsGen;
+    const interval = BINANCE_BAR_MAP[barId] || '1d';
+    const stream = String(symbol || '').toLowerCase() + '@kline_' + interval;
+    let socket;
+    try { socket = new WebSocket('wss://stream.binance.com:9443/ws/' + stream); }
+    catch(_){ setLive('error'); return; }
+    ws = socket;
+    socket.onopen = () => {
+      if(gen !== wsGen) return;
+      retry = 0;
+      setLive('live');
+    };
+    socket.onmessage = (event) => {
+      if(gen !== wsGen) return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch(_){ return; }
+      const k = msg && msg.k;
+      if(!k) return;
+      const time = Math.floor(Number(k.t) / 1000);
+      const open = Number(k.o), high = Number(k.h), low = Number(k.l), close = Number(k.c);
+      const vol = Number(k.v);
+      if(!Number.isFinite(time) || !Number.isFinite(open)) return;
+      applyLiveBar({ time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 });
+    };
+    socket.onerror = () => { try { socket.close(); } catch(_){} };
+    socket.onclose = () => {
+      if(gen !== wsGen || paused || curView !== 'charts') return;
+      setLive('reconnecting');
+      const wait = Math.min(15000, 1000 * Math.pow(2, retry));
+      retry += 1;
+      setTimeout(() => { if(gen === wsGen && !paused && curView === 'charts') connectWs(); }, wait);
+    };
   }
   function connectVenuePoll(parsed){
     closeWs();
@@ -13606,7 +14026,7 @@ window.addEventListener('resize', () => {
       try {
         const interval = HL_BAR_MAP[barId] || '1d';
         const now = Date.now();
-        const msPer = { '1m':60000,'5m':300000,'1H':3600000,'1D':86400000,'1W':604800000 }[barId] || 86400000;
+        const msPer = { '1m':60000,'5m':300000,'1H':3600000,'1D':86400000,'1W':604800000,'1M':2592000000 }[barId] || 86400000;
         const res = await fetch(HL_INFO_URL, {
           method:'POST',
           headers:{'Content-Type':'application/json'},
@@ -13747,14 +14167,8 @@ window.addEventListener('resize', () => {
   }
   async function fetchBinanceCandlesBefore(symbol, bar, beforeSec){
     const interval = BINANCE_BAR_MAP[bar] || '1d';
-    const url = new URL('https://fapi.binance.com/fapi/v1/klines');
-    url.searchParams.set('symbol', symbol);
-    url.searchParams.set('interval', interval);
-    url.searchParams.set('limit', '1500');
-    url.searchParams.set('endTime', String(Math.floor(beforeSec * 1000) - 1));
-    const res = await fetch(url.toString(), { cache:'no-store' });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json();
+    const path = '/api/v3/klines?symbol=' + encodeURIComponent(symbol) + '&interval=' + encodeURIComponent(interval) + '&limit=1000&endTime=' + String(Math.floor(beforeSec * 1000) - 1);
+    const rows = await fetchBinanceRest(path);
     if(!Array.isArray(rows)) throw new Error('Binance candles');
     const list = rows.map(row => {
       const time = Math.floor(Number(row[0]) / 1000);
@@ -13767,7 +14181,7 @@ window.addEventListener('resize', () => {
   }
   async function fetchHlCandlesBefore(coin, bar, beforeSec){
     const interval = HL_BAR_MAP[bar] || '1d';
-    const msPer = { '1m':60000,'5m':300000,'1H':3600000,'1D':86400000,'1W':604800000 }[bar] || 86400000;
+    const msPer = { '1m':60000,'5m':300000,'1H':3600000,'1D':86400000,'1W':604800000,'1M':2592000000 }[bar] || 86400000;
     const endTime = beforeSec * 1000 - 1;
     const startTime = endTime - msPer * 4000;
     const res = await fetch(HL_INFO_URL, {
@@ -13789,16 +14203,21 @@ window.addEventListener('resize', () => {
     const parsed = decodeMarketKey(marketKey);
     if(!parsed || !Number.isFinite(oldestTimeSec)) return { candles: [], exhausted: true };
     try {
-      if(parsed.venue === VENUE_OKX){
-        const r = await fetchOkxCandlesOlder(parsed.instrument, bar, oldestTimeSec);
+      if(parsed.venue === VENUE_YAHOO){
+        const r = await fetchYahooCandlesBefore(parsed.instrument, bar, oldestTimeSec);
         const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
-        const exhausted = !!r.exhausted && older.length < 40;
-        return { candles: older, exhausted };
+        return { candles: older, exhausted: older.length < 40 };
       }
       if(parsed.venue === VENUE_BINANCE){
         const r = await fetchBinanceCandlesBefore(parsed.instrument, bar, oldestTimeSec);
         const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
         return { candles: older, exhausted: older.length < 80 };
+      }
+      if(parsed.venue === VENUE_OKX){
+        const r = await fetchOkxCandlesOlder(parsed.instrument, bar, oldestTimeSec);
+        const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
+        const exhausted = !!r.exhausted && older.length < 40;
+        return { candles: older, exhausted };
       }
       if(parsed.venue === VENUE_HL){
         const r = await fetchHlCandlesBefore(parsed.instrument, bar, oldestTimeSec);
@@ -13854,12 +14273,13 @@ window.addEventListener('resize', () => {
   async function fetchMarketCandles(marketKey, bar){
     const parsed = decodeMarketKey(marketKey);
     if(!parsed) throw new Error('symbol');
+    if(parsed.venue === VENUE_YAHOO) return fetchYahooCandles(parsed.instrument, bar);
+    if(parsed.venue === VENUE_BINANCE) return fetchBinanceCandles(parsed.instrument, bar);
     if(parsed.venue === VENUE_HL) return fetchHlCandles(parsed.instrument, bar);
     if(parsed.venue === VENUE_BITGET) return fetchBitgetCandles(parsed.instrument, bar);
     if(parsed.venue === VENUE_GATE) return fetchGateCandles(parsed.instrument, bar);
-    if(parsed.venue === VENUE_BINANCE) return fetchBinanceCandles(parsed.instrument, bar);
     if(parsed.venue === VENUE_COINBASE) return fetchCoinbaseCandles(parsed.instrument, bar);
-    return fetchOkxCandles(parsed.instrument, bar);
+    throw new Error('unsupported venue');
   }
   async function fetchBitgetCandles(symbol, bar){
     const granularity = BITGET_BAR_MAP[bar] || '1D';
@@ -13898,15 +14318,89 @@ window.addEventListener('resize', () => {
     }).filter(Boolean);
     return mergeCandlesWithPrecision(list);
   }
+  async function fetchJsonWithCors(url, timeoutMs){
+    const ms = timeoutMs || 12000;
+    try {
+      const res = await fetch(url, { cache:'no-store', signal: AbortSignal.timeout(ms) });
+      if(res.ok) return await res.json();
+    } catch(_){}
+    try {
+      const res = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url), { cache:'no-store', signal: AbortSignal.timeout(ms) });
+      if(res.ok) return await res.json();
+    } catch(err){ throw err; }
+    throw new Error('fetch');
+  }
+  const BINANCE_REST_HOSTS = ['https://api.binance.com', 'https://data-api.binance.vision', 'https://api1.binance.com'];
+  async function fetchBinanceRest(pathQuery, timeoutMs){
+    const ms = timeoutMs || 12000;
+    let lastErr = null;
+    for(const host of BINANCE_REST_HOSTS){
+      try {
+        const res = await fetch(host + pathQuery, { cache:'no-store', signal: AbortSignal.timeout(ms) });
+        if(!res.ok){ lastErr = new Error('HTTP ' + res.status); continue; }
+        const json = await res.json();
+        if(json && typeof json === 'object' && !Array.isArray(json) && json.msg && /restricted location/i.test(String(json.msg))){
+          lastErr = new Error('Binance geo');
+          continue;
+        }
+        return json;
+      } catch(err){ lastErr = err; }
+    }
+    throw lastErr || new Error('Binance');
+  }
+  function parseYahooChartJson(json){
+    const result = json && json.chart && Array.isArray(json.chart.result) ? json.chart.result[0] : null;
+    if(!result) return { candles: [], precision: 2 };
+    const ts = result.timestamp || [];
+    const quote = (result.indicators && result.indicators.quote && result.indicators.quote[0]) || {};
+    const opens = quote.open || [];
+    const highs = quote.high || [];
+    const lows = quote.low || [];
+    const closes = quote.close || [];
+    const vols = quote.volume || [];
+    const list = [];
+    for(let i = 0; i < ts.length; i++){
+      const time = Number(ts[i]);
+      const open = Number(opens[i]), high = Number(highs[i]), low = Number(lows[i]), close = Number(closes[i]);
+      const vol = Number(vols[i]);
+      if(!Number.isFinite(time) || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close)) continue;
+      list.push({ time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 });
+    }
+    return mergeCandlesWithPrecision(list);
+  }
+  async function fetchYahooCandles(symbol, bar){
+    const interval = YAHOO_BAR_MAP[bar] || '1d';
+    const range = YAHOO_RANGE_MAP[bar] || '5y';
+    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=' + encodeURIComponent(interval) + '&range=' + encodeURIComponent(range) + '&includeAdjustedClose=true';
+    const json = await fetchJsonWithCors(url);
+    return parseYahooChartJson(json);
+  }
+  async function fetchYahooCandlesBefore(symbol, bar, beforeSec){
+    const interval = YAHOO_BAR_MAP[bar] || '1d';
+    const span = { '1m':7*86400, '5m':60*86400, '1H':180*86400, '1D':800*86400, '1W':2000*86400, '1M':4000*86400 }[bar] || 800*86400;
+    const period2 = Math.floor(beforeSec) - 1;
+    const period1 = Math.max(0, period2 - span);
+    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=' + encodeURIComponent(interval) + '&period1=' + period1 + '&period2=' + period2 + '&includeAdjustedClose=true';
+    const json = await fetchJsonWithCors(url);
+    return parseYahooChartJson(json);
+  }
+  async function fetchYahooQuote(symbol){
+    try {
+      const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=1d&range=5d';
+      const json = await fetchJsonWithCors(url, 8000);
+      const result = json && json.chart && json.chart.result && json.chart.result[0];
+      const meta = result && result.meta;
+      const last = meta && (meta.regularMarketPrice != null ? Number(meta.regularMarketPrice) : Number(meta.chartPreviousClose));
+      const prev = meta && (meta.chartPreviousClose != null ? Number(meta.chartPreviousClose) : Number(meta.previousClose));
+      if(!Number.isFinite(last)) return null;
+      const open24h = Number.isFinite(prev) ? prev : last;
+      return { last, open24h, lastText: String(last), openText: String(open24h) };
+    } catch(_){ return null; }
+  }
   async function fetchBinanceCandles(symbol, bar){
     const interval = BINANCE_BAR_MAP[bar] || '1d';
-    const url = new URL('https://fapi.binance.com/fapi/v1/klines');
-    url.searchParams.set('symbol', symbol);
-    url.searchParams.set('interval', interval);
-    url.searchParams.set('limit', '1500');
-    const res = await fetch(url.toString(), { cache:'no-store' });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json();
+    const path = '/api/v3/klines?symbol=' + encodeURIComponent(symbol) + '&interval=' + encodeURIComponent(interval) + '&limit=1000';
+    const rows = await fetchBinanceRest(path);
     if(!Array.isArray(rows)) throw new Error('Binance candles');
     const list = rows.map(row => {
       const time = Math.floor(Number(row[0]) / 1000);
@@ -13939,7 +14433,7 @@ window.addEventListener('resize', () => {
   }
   async function fetchHlCandles(coin, bar){
     const interval = HL_BAR_MAP[bar] || '1d';
-    const msPer = { '1m':60000,'5m':300000,'1H':3600000,'1D':86400000,'1W':604800000 }[bar] || 86400000;
+    const msPer = { '1m':60000,'5m':300000,'1H':3600000,'1D':86400000,'1W':604800000,'1M':2592000000 }[bar] || 86400000;
     const now = Date.now();
     const startTime = now - msPer * 5000;
     const res = await fetch(HL_INFO_URL, {
@@ -14044,12 +14538,76 @@ window.addEventListener('resize', () => {
       if(chartAiOpen) renderChartAiPanelError();
     }
   }
+  function closeSymbolSheet(){
+    const sheet = $('mkt-sym-sheet');
+    if(sheet) sheet.hidden = true;
+  }
+  function symbolSheetMatches(sym, query){
+    const q = String(query || '').trim().toLowerCase();
+    if(!q) return true;
+    const ticker = watchlistTicker(sym).toLowerCase();
+    const tokens = [sym.zh, sym.en, sym.badge, sym.sub, sym.instrument, ticker, sym.id];
+    return tokens.some(t => String(t || '').toLowerCase().indexOf(q) >= 0);
+  }
+  function renderSymbolSheet(){
+    const body = $('mkt-sym-sheet-body');
+    const search = $('mkt-sym-sheet-search');
+    if(!body) return;
+    const q = search ? search.value : '';
+    const rows = watchlistIds.map(id => catalogSymbol(id)).filter(Boolean).filter(sym => symbolSheetMatches(sym, q));
+    const etf = rows.filter(isEtfSymbol);
+    const main = rows.filter(sym => !isEtfSymbol(sym));
+    const paintSec = (title, list) => {
+      if(!list.length) return '';
+      let html = '<div class="mkt-sym-sheet-sec">' + title + '</div>';
+      list.forEach(sym => {
+        const qv = quoteOf(sym.id);
+        const digits = qv ? digitsOf(qv.lastText) : 2;
+        const chg = qv ? changeOf(qv.last, qv.open24h) : null;
+        const sign = chg && chg.diff > 0 ? '+' : '';
+        const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
+        html += '<button type="button" class="mkt-sym-sheet-row" data-sym-key="' + sym.id + '">'
+          + symbolBadgeHtml(sym, 'mkt-badge')
+          + '<span class="mkt-sym-sheet-meta"><span class="mkt-sym-sheet-ticker">' + watchlistTicker(sym) + '</span>'
+          + '<span class="mkt-sym-sheet-name">' + (curLang === 'zh' ? sym.zh : sym.en) + '</span></span>'
+          + '<span class="mkt-sym-sheet-px"><span class="mkt-sym-sheet-last">' + (qv ? fmtDigits(qv.last, digits) : '—') + '</span>'
+          + '<span class="mkt-sym-sheet-chg' + chgClass + '">' + (chg ? sign + chg.pct.toFixed(2) + '%' : '—') + '</span></span></button>';
+      });
+      return html;
+    };
+    body.innerHTML = paintSec(curLang === 'zh' ? '主要' : 'Main', main) + paintSec('ETF', etf);
+    if(!main.length && !etf.length){
+      body.innerHTML = '<div class="mkt-sym-hint">' + (curLang === 'zh' ? '沒有符合的結果' : 'No matches') + '</div>';
+    }
+    body.querySelectorAll('[data-sym-key]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectSymbol(btn.getAttribute('data-sym-key'), true);
+        closeSymbolSheet();
+      });
+    });
+  }
+  function openSymbolSheet(){
+    closeMenu();
+    closeDrawSheet();
+    const sheet = $('mkt-sym-sheet');
+    if(!sheet) return;
+    const search = $('mkt-sym-sheet-search');
+    if(search){
+      search.placeholder = curLang === 'zh' ? '搜尋' : 'Search';
+      search.value = '';
+    }
+    sheet.hidden = false;
+    renderSymbolSheet();
+    search && search.focus();
+  }
   function ensureUi(){
     if(uiReady) return;
     uiReady = true;
-    $('mkt-back')?.addEventListener('click', () => { phoneChart = false; closeMenu(); applyScreen(); });
-    $('mkt-sym-btn')?.addEventListener('click', () => { if(isPhone()){ phoneChart = false; closeMenu(); applyScreen(); } });
-    $('mkt-float-symbol')?.addEventListener('click', () => { phoneChart = false; closeMenu(); applyScreen(); });
+    $('mkt-back')?.addEventListener('click', () => { phoneChart = false; closeSymbolSheet(); closeMenu(); applyScreen(); });
+    $('mkt-sym-btn')?.addEventListener('click', () => { if(isPhone() && phoneChart){ openSymbolSheet(); } else if(isPhone()){ phoneChart = false; closeMenu(); applyScreen(); } });
+    $('mkt-float-symbol')?.addEventListener('click', () => { if(isPhone()) openSymbolSheet(); });
+    $('mkt-sym-sheet-close')?.addEventListener('click', closeSymbolSheet);
+    $('mkt-sym-sheet-search')?.addEventListener('input', renderSymbolSheet);
     $('mkt-legend-fold')?.addEventListener('click', toggleLegendCollapsed);
     $('mkt-tf-btn')?.addEventListener('click', () => openMenu('tf'));
     $('mkt-float-tf')?.addEventListener('click', () => openMenu('tf'));
@@ -14064,13 +14622,14 @@ window.addEventListener('resize', () => {
       if(!event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMktColorPicker();
       if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn') && !event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMenu();
       if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
+      if(!event.target.closest('#mkt-sym-sheet') && !event.target.closest('#mkt-float-symbol') && !event.target.closest('#mkt-sym-btn')) closeSymbolSheet();
     });
     document.addEventListener('keydown', (event) => {
       if(curView !== 'charts') return;
       const tag = event.target && event.target.tagName;
       if(tag === 'INPUT' || tag === 'TEXTAREA') return;
       if((event.key === 'Delete' || event.key === 'Backspace') && selectedDrawId){ deleteSelectedDrawing(); event.preventDefault(); }
-      if(event.key === 'Escape'){ closeMktColorPicker(); cancelDrawing(); }
+      if(event.key === 'Escape'){ closeMktColorPicker(); closeSymbolSheet(); cancelDrawing(); }
     });
     renderDrawTools();
     loadStoredDrawings();
@@ -14204,20 +14763,17 @@ window.addEventListener('resize', () => {
     probeChannelEndpointIndependence(){
       const clonePts = pts => pts.map(pt => ({ time: pt.time, price: pt.price }));
       const orig = clonePts([{ time: 1, price: 100 }, { time: 2, price: 200 }]);
-      const item = { type: 'channel', points: clonePts(orig), channelHalfPx: 28 };
+      const item = { type: 'channel', points: clonePts(orig), channelOffsetTopPx: 28, channelOffsetBottomPx: 28 };
       const drawDrag = { mode: 'handle', handle: 0, orig: clonePts(orig) };
       const now = { time: 1.15, price: 150 };
       item.points = drawDrag.orig.map((pt, index) => index === drawDrag.handle ? now : { time: pt.time, price: pt.price });
       const endpointOnly = item.points[1].time === orig[1].time && item.points[1].price === orig[1].price
         && item.points[0].price === now.price;
-      const itemW = { type: 'channel', points: clonePts(orig), channelHalfPx: 28 };
-      const dragW = { handle: 2, orig: clonePts(orig) };
-      const p0 = dragW.orig[0];
-      const p1 = dragW.orig[1];
-      if(p0 && p1) itemW.channelHalfPx = 52;
+      const itemW = { type: 'channel', points: clonePts(orig), channelOffsetTopPx: 28, channelOffsetBottomPx: 28 };
+      itemW.channelOffsetTopPx = 52;
       const widthHandleKeepsEndpoints = itemW.points[0].time === orig[0].time && itemW.points[0].price === orig[0].price
         && itemW.points[1].time === orig[1].time && itemW.points[1].price === orig[1].price
-        && itemW.channelHalfPx !== 28;
+        && itemW.channelOffsetTopPx !== 28 && itemW.channelOffsetBottomPx === 28;
       return { endpointOnly, widthHandleKeepsEndpoints };
     },
     getPriceLabelClearance(){
