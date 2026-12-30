@@ -417,8 +417,11 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-head-line{width:auto;display:flex;align-items:center;flex-wrap:nowrap;gap:6px 8px;min-width:0}
 .mkt-head-symrow{flex:1;min-width:0;gap:8px}
 .mkt-sym-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#131722;padding:0;max-width:100%;font:inherit;cursor:pointer}
-.mkt-sym-badge{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:9px;font-weight:700;letter-spacing:-.03em;overflow:hidden;padding:2px;box-sizing:border-box;line-height:1}
-.mkt-sym-badge img,.mkt-badge img{width:100%;height:100%;object-fit:contain;display:block}
+.mkt-sym-badge{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:9px;font-weight:700;letter-spacing:-.03em;overflow:hidden;padding:2px;box-sizing:border-box;line-height:1;position:relative}
+.mkt-badge{position:relative}
+.mkt-sym-badge img,.mkt-badge img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;display:block}
+.mkt-sym-badge:has(img),.mkt-badge:has(img){color:transparent}
+.mkt-sym-results .mkt-badge{width:22px;height:22px;font-size:9px}
 .mkt-top-name{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
 .mkt-chev{font-size:11px;color:#787b86;line-height:1;margin-left:1px}
 .mkt-tf-btn,.mkt-bar{border:0;background:transparent;color:#131722;font-size:14px;font-weight:600;padding:2px 4px}
@@ -1278,7 +1281,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-head-main,
   #view-charts.is-chart .mkt-head-symrow,
   #view-charts.is-chart .mkt-stage{overflow:visible}
-  #view-charts.is-chart .mkt-head-price{flex-wrap:nowrap;width:100%}
+  #view-charts.is-chart .mkt-head-price{display:flex;align-items:center;flex-wrap:nowrap;width:100%;gap:8px}
   #view-charts.is-chart .mkt-last,#view-charts.is-chart .mkt-chg,#view-charts.is-chart .mkt-top-name{font-size:15px}
   #view-charts.is-chart .mkt-shell,
   #view-charts.is-chart .mkt-chart,
@@ -8285,14 +8288,1126 @@ window.addEventListener('resize', () => {
     };
     return labels[venue] || venue;
   }
+  const TV_LOGO_IDS = {
+    "binance:0GUSDT":"crypto/XTVC0G",
+    "binance:1000SATSUSDT":"crypto/XTVC1000SATS",
+    "binance:1INCHUSDT":"crypto/XTVC1INCH",
+    "binance:1MBABYDOGEUSDT":"crypto/XTVC1MBABYDOGE",
+    "binance:2ZUSDT":"crypto/XTVC2Z",
+    "binance:AAVEUSDT":"crypto/XTVCAAVE",
+    "binance:ACEUSDT":"crypto/XTVCACEF",
+    "binance:ACHUSDT":"crypto/XTVCACH",
+    "binance:ACMUSDT":"crypto/XTVCACMFT",
+    "binance:ACTUSDT":"crypto/XTVCACTI",
+    "binance:ADAUSDT":"crypto/XTVCADA",
+    "binance:ADXUSDT":"crypto/XTVCADX",
+    "binance:AEROUSDT":"crypto/XTVCAEROD",
+    "binance:AEVOUSDT":"crypto/XTVCAEVO",
+    "binance:AGLDUSDT":"crypto/XTVCAGLD",
+    "binance:AIGENSYNUSDT":"crypto/XTVCAIGEN",
+    "binance:AIUSDT":"crypto/XTVCAISL",
+    "binance:AIXBTUSDT":"crypto/XTVCAIXBT",
+    "binance:ALGOUSDT":"crypto/XTVCALGO",
+    "binance:ALICEUSDT":"crypto/XTVCALICE",
+    "binance:ALLOUSDT":"crypto/XTVCALLO",
+    "binance:ALPINEUSDT":"crypto/XTVCALPINEFT",
+    "binance:ALTUSDT":"crypto/XTVCALTL",
+    "binance:AMPUSDT":"crypto/XTVCAMP2",
+    "binance:ANIMEUSDT":"crypto/XTVCANIMEC",
+    "binance:ANKRUSDT":"crypto/XTVCANKR",
+    "binance:APEUSDT":"crypto/XTVCAPE",
+    "binance:API3USDT":"crypto/XTVCAPI3",
+    "binance:APTUSDT":"crypto/XTVCAPTO",
+    "binance:ARBUSDT":"crypto/XTVCARBI",
+    "binance:ARKMUSDT":"crypto/XTVCARKM",
+    "binance:ARKUSDT":"crypto/XTVCARK",
+    "binance:ARPAUSDT":"crypto/XTVCARPA",
+    "binance:ARUSDT":"crypto/XTVCAR",
+    "binance:ASRUSDT":"crypto/XTVCASRFT",
+    "binance:ASTERUSDT":"crypto/XTVCASTER2",
+    "binance:ASTRUSDT":"crypto/XTVCASTR",
+    "binance:ATMUSDT":"crypto/XTVCATM",
+    "binance:ATOMUSDT":"crypto/XTVCATOM",
+    "binance:ATUSDT":"crypto/XTVCATAP",
+    "binance:AUCTIONUSDT":"crypto/XTVCAUCTION",
+    "binance:AUDIOUSDT":"crypto/XTVCAUDIO",
+    "binance:AUSDT":"crypto/XTVCAVU",
+    "binance:AVAUSDT":"crypto/XTVCAVA",
+    "binance:AVAXUSDT":"crypto/XTVCAVAX",
+    "binance:AVNTUSDT":"crypto/XTVCAVNT",
+    "binance:AWEUSDT":"crypto/XTVCAWE",
+    "binance:AXLUSDT":"crypto/XTVCAXL",
+    "binance:AXSUSDT":"crypto/XTVCAXS",
+    "binance:BABYUSDT":"crypto/XTVCBABYL",
+    "binance:BANANAS31USDT":"crypto/XTVCBANANAFO",
+    "binance:BANANAUSDT":"crypto/XTVCBANANAG",
+    "binance:BANDUSDT":"crypto/XTVCBAND",
+    "binance:BANKUSDT":"crypto/XTVCBANKLO",
+    "binance:BARDUSDT":"crypto/XTVCBARDL",
+    "binance:BARUSDT":"crypto/XTVCBARFT",
+    "binance:BATUSDT":"crypto/XTVCBAT",
+    "binance:BBUSDT":"crypto/XTVCBBBOU",
+    "binance:BCHUSDT":"crypto/XTVCBCH",
+    "binance:BEAMXUSDT":"crypto/XTVCBEAM2",
+    "binance:BELUSDT":"crypto/XTVCBEL",
+    "binance:BERAUSDT":"crypto/XTVCBERA",
+    "binance:BFUSDUSDT":"crypto/XTVCBFUSD",
+    "binance:BICOUSDT":"crypto/XTVCBICO",
+    "binance:BIGTIMEUSDT":"crypto/XTVCBIGTIME",
+    "binance:BIOUSDT":"crypto/XTVCBIOPR",
+    "binance:BLURUSDT":"crypto/XTVCBLUR",
+    "binance:BMTUSDT":"crypto/XTVCBMTB",
+    "binance:BNBUSDT":"crypto/XTVCBNB",
+    "binance:BNSOLUSDT":"crypto/XTVCBNSOL",
+    "binance:BNTUSDT":"crypto/XTVCBNT",
+    "binance:BOMEUSDT":"crypto/XTVCBOME",
+    "binance:BONKUSDT":"crypto/XTVCBONK",
+    "binance:BREVUSDT":"crypto/XTVCBREV",
+    "binance:BROCCOLI714USDT":"crypto/XTVCBROCCOLI",
+    "binance:BTCUSDT":"crypto/XTVCBTC",
+    "binance:BTTCUSDT":"crypto/XTVCBTT",
+    "binance:C98USDT":"crypto/XTVCC98",
+    "binance:CAKEUSDT":"crypto/XTVCCAKE",
+    "binance:CATIUSDT":"crypto/XTVCCATIZ",
+    "binance:CELOUSDT":"crypto/XTVCCELO",
+    "binance:CELRUSDT":"crypto/XTVCCELR",
+    "binance:CETUSUSDT":"crypto/XTVCCETUS",
+    "binance:CFGUSDT":"crypto/XTVCCFG",
+    "binance:CFXUSDT":"crypto/XTVCCFX",
+    "binance:CGPTUSDT":"crypto/XTVCCGPT",
+    "binance:CHIPUSDT":"crypto/XTVCCHIPUS",
+    "binance:CHRUSDT":"crypto/XTVCCHR",
+    "binance:CHZUSDT":"crypto/XTVCCHZ",
+    "binance:CITYUSDT":"crypto/XTVCCITYFT",
+    "binance:CKBUSDT":"crypto/XTVCCKB",
+    "binance:COMPUSDT":"crypto/XTVCCOMP",
+    "binance:COOKIEUSDT":"crypto/XTVCCOOKIE2",
+    "binance:COTIUSDT":"crypto/XTVCCOTI",
+    "binance:COWUSDT":"crypto/XTVCCOW",
+    "binance:CRCLBUSDT":"crypto/XTVCCRCLB",
+    "binance:CRVUSDT":"crypto/XTVCCRV",
+    "binance:CTKUSDT":"crypto/XTVCCTK",
+    "binance:CTSIUSDT":"crypto/XTVCCTSI",
+    "binance:CUSDT":"crypto/XTVCCH",
+    "binance:CVCUSDT":"crypto/XTVCCVC",
+    "binance:CVXUSDT":"crypto/XTVCCVXCONVEXFINANCE",
+    "binance:CYBERUSDT":"crypto/XTVCCYBERC",
+    "binance:DASHUSDT":"crypto/XTVCDASH",
+    "binance:DCRUSDT":"crypto/XTVCDCR",
+    "binance:DEXEUSDT":"crypto/XTVCDEXE",
+    "binance:DGBUSDT":"crypto/XTVCDGB",
+    "binance:DIAUSDT":"crypto/XTVCDIA",
+    "binance:DODOUSDT":"crypto/XTVCDODO",
+    "binance:DOGEUSDT":"crypto/XTVCDOGE",
+    "binance:DOGSUSDT":"crypto/XTVCDOGS2",
+    "binance:DOLOUSDT":"crypto/XTVCDOLO",
+    "binance:DOTUSDT":"crypto/XTVCDOT",
+    "binance:DUSKUSDT":"crypto/XTVCDUSK",
+    "binance:DYDXUSDT":"crypto/XTVCDYDXN",
+    "binance:DYMUSDT":"crypto/XTVCDYM",
+    "binance:EDENUSDT":"crypto/XTVCEDENO",
+    "binance:EDUUSDT":"crypto/XTVCEDUO",
+    "binance:EGLDUSDT":"crypto/XTVCEGLD",
+    "binance:EIGENUSDT":"crypto/XTVCEIGEN",
+    "binance:ENAUSDT":"crypto/XTVCENA",
+    "binance:ENJUSDT":"crypto/XTVCENJ",
+    "binance:ENSOUSDT":"crypto/XTVCENSO",
+    "binance:ENSUSDT":"crypto/XTVCENS",
+    "binance:ERAUSDT":"crypto/XTVCERAC",
+    "binance:ESPUSDT":"crypto/XTVCESPRES",
+    "binance:ETCUSDT":"crypto/XTVCETC",
+    "binance:ETHFIUSDT":"crypto/XTVCETHFI",
+    "binance:ETHUSDT":"crypto/XTVCETH",
+    "binance:EULUSDT":"crypto/XTVCEUL",
+    "binance:EURIUSDT":"crypto/XTVCEURI",
+    "binance:EURUSDT":"country/EU",
+    "binance:FDUSDUSDT":"crypto/XTVCFDUSD",
+    "binance:FETUSDT":"crypto/XTVCFET",
+    "binance:FFUSDT":"crypto/XTVCFF",
+    "binance:FIDAUSDT":"crypto/XTVCFIDA",
+    "binance:FILUSDT":"crypto/XTVCFIL",
+    "binance:FLOKIUSDT":"crypto/XTVCFLOKI",
+    "binance:FLOWUSDT":"crypto/XTVCFLOW",
+    "binance:FLUXUSDT":"crypto/XTVCFLUX",
+    "binance:FOGOUSDT":"crypto/XTVCFOGO",
+    "binance:FORMUSDT":"crypto/XTVCFORMF",
+    "binance:FRAXUSDT":"crypto/XTVCFRAX",
+    "binance:FTTUSDT":"crypto/XTVCFTT",
+    "binance:FUSDT":"crypto/XTVCF",
+    "binance:GALAUSDT":"crypto/XTVCGALA",
+    "binance:GASUSDT":"crypto/XTVCGAS",
+    "binance:GENIUSUSDT":"crypto/XTVCGENIUS",
+    "binance:GIGGLEUSDT":"crypto/XTVCGIGGLEF",
+    "binance:GLMUSDT":"crypto/XTVCGLM",
+    "binance:GMTUSDT":"crypto/XTVCGMTSTEPN",
+    "binance:GMXUSDT":"crypto/XTVCGMX",
+    "binance:GNOUSDT":"crypto/XTVCGNO",
+    "binance:GPSUSDT":"crypto/XTVCGPS",
+    "binance:GRAMUSDT":"crypto/XTVCGRAM",
+    "binance:GRTUSDT":"crypto/XTVCGRAPH",
+    "binance:GTCUSDT":"crypto/XTVCGTCG",
+    "binance:GUNUSDT":"crypto/XTVCGUN",
+    "binance:GUSDT":"crypto/XTVCGGRA",
+    "binance:HAEDALUSDT":"crypto/XTVCHAEDAL",
+    "binance:HBARUSDT":"crypto/XTVCHBAR",
+    "binance:HEMIUSDT":"crypto/XTVCHEMI",
+    "binance:HIVEUSDT":"crypto/XTVCHIVE",
+    "binance:HMSTRUSDT":"crypto/XTVCHMSTR",
+    "binance:HOLOUSDT":"crypto/XTVCHOLOW",
+    "binance:HOMEUSDT":"crypto/XTVCHOMED",
+    "binance:HOTUSDT":"crypto/XTVCHOT",
+    "binance:HUMAUSDT":"crypto/XTVCHUMA",
+    "binance:HYPERUSDT":"crypto/XTVCHYPERL",
+    "binance:HYPEUSDT":"crypto/XTVCHYPEH",
+    "binance:ICPUSDT":"crypto/XTVCICP",
+    "binance:IDUSDT":"crypto/XTVCID",
+    "binance:ILVUSDT":"crypto/XTVCILV",
+    "binance:IMXUSDT":"crypto/XTVCIMXIMMUTABLEX",
+    "binance:INITUSDT":"crypto/XTVCINIT",
+    "binance:INJUSDT":"crypto/XTVCINJ",
+    "binance:IOSTUSDT":"crypto/XTVCIOST",
+    "binance:IOTAUSDT":"crypto/XTVCIOTA",
+    "binance:IOTXUSDT":"crypto/XTVCIOTX",
+    "binance:IOUSDT":"crypto/XTVCIONE",
+    "binance:IQUSDT":"crypto/XTVCIQ",
+    "binance:JASMYUSDT":"crypto/XTVCJASMY",
+    "binance:JOEUSDT":"crypto/XTVCJOE",
+    "binance:JSTUSDT":"crypto/XTVCJST",
+    "binance:JTOUSDT":"crypto/XTVCJTO",
+    "binance:JUPUSDT":"crypto/XTVCJUPI",
+    "binance:JUVUSDT":"crypto/XTVCJUVFT",
+    "binance:KAIAUSDT":"crypto/XTVCKAIA",
+    "binance:KAITOUSDT":"crypto/XTVCKAITO",
+    "binance:KATUSDT":"crypto/XTVCKATAN",
+    "binance:KAVAUSDT":"crypto/XTVCKAVA",
+    "binance:KERNELUSDT":"crypto/XTVCKERNEL",
+    "binance:KGSTUSDT":"crypto/XTVCKGST",
+    "binance:KITEUSDT":"crypto/XTVCKITE",
+    "binance:KMNOUSDT":"crypto/XTVCKMNO",
+    "binance:KNCUSDT":"crypto/XTVCKNC",
+    "binance:KSMUSDT":"crypto/XTVCKSM",
+    "binance:LAUSDT":"crypto/XTVCLAGR",
+    "binance:LAYERUSDT":"crypto/XTVCLAYERS",
+    "binance:LAZIOUSDT":"crypto/XTVCLAZIO",
+    "binance:LDOUSDT":"crypto/XTVCLDO",
+    "binance:LINEAUSDT":"crypto/XTVCLINEA",
+    "binance:LINKUSDT":"crypto/XTVCLINK",
+    "binance:LISTAUSDT":"crypto/XTVCLISTA",
+    "binance:LPTUSDT":"crypto/XTVCLPT",
+    "binance:LQTYUSDT":"crypto/XTVCLQTY",
+    "binance:LSKUSDT":"crypto/XTVCLSK",
+    "binance:LTCUSDT":"crypto/XTVCLTC",
+    "binance:LUMIAUSDT":"crypto/XTVCLUMIA",
+    "binance:LUNAUSDT":"crypto/XTVCLUNA",
+    "binance:LUNCUSDT":"crypto/XTVCLUNC",
+    "binance:MAGICUSDT":"crypto/XTVCMAGICMAGIC",
+    "binance:MANAUSDT":"crypto/XTVCMANA",
+    "binance:MANTAUSDT":"crypto/XTVCMANTA",
+    "binance:MANTRAUSDT":"crypto/XTVCMANTRA",
+    "binance:MARSCOINUSDT":"crypto/XTVCMARSCOIN6",
+    "binance:MASKUSDT":"crypto/XTVCMASK",
+    "binance:MAVUSDT":"crypto/XTVCMAVE",
+    "binance:MBLUSDT":"crypto/XTVCMBL",
+    "binance:MEGAUSDT":"crypto/XTVCMEGAE",
+    "binance:MEMEUSDT":"crypto/XTVCMEMECO",
+    "binance:METISUSDT":"crypto/XTVCMETIS",
+    "binance:METUSDT":"crypto/XTVCMETE",
+    "binance:MEUSDT":"crypto/XTVCME2",
+    "binance:MINAUSDT":"crypto/XTVCMINA",
+    "binance:MIRAUSDT":"crypto/XTVCMIRAN",
+    "binance:MITOUSDT":"crypto/XTVCMITO",
+    "binance:MMTUSDT":"crypto/XTVCMMTMO",
+    "binance:MONUSDT":"crypto/XTVCMONAD",
+    "binance:MORPHOUSDT":"crypto/XTVCMORPHO",
+    "binance:MOVEUSDT":"crypto/XTVCMOVEM",
+    "binance:MTLUSDT":"crypto/XTVCMTL",
+    "binance:MUBARAKUSDT":"crypto/XTVCMUBARAK",
+    "binance:NEARUSDT":"crypto/XTVCNEAR",
+    "binance:NEIROUSDT":"crypto/XTVCNEIROF",
+    "binance:NEOUSDT":"crypto/XTVCNEO",
+    "binance:NEWTUSDT":"crypto/XTVCNEWT",
+    "binance:NEXOUSDT":"crypto/XTVCNEXO",
+    "binance:NIGHTUSDT":"crypto/XTVCNIGHTMI",
+    "binance:NILUSDT":"crypto/XTVCNIL",
+    "binance:NMRUSDT":"crypto/XTVCNMR",
+    "binance:NOMUSDT":"crypto/XTVCNOMI",
+    "binance:NOTUSDT":"crypto/XTVCNOT",
+    "binance:NXPCUSDT":"crypto/XTVCNXPC",
+    "binance:OGNUSDT":"crypto/XTVCOGN",
+    "binance:OGUSDT":"crypto/XTVCOGFT",
+    "binance:ONDOUSDT":"crypto/XTVCONDO",
+    "binance:ONEUSDT":"crypto/XTVCONE",
+    "binance:ONGUSDT":"crypto/XTVCONG",
+    "binance:ONTUSDT":"crypto/XTVCONT",
+    "binance:OPENUSDT":"crypto/XTVCOPENL",
+    "binance:OPGUSDT":"crypto/XTVCOPGOPE",
+    "binance:OPNUSDT":"crypto/XTVCOPNOP",
+    "binance:OPUSDT":"crypto/XTVCOP",
+    "binance:ORCAUSDT":"crypto/XTVCORCAORCA",
+    "binance:ORDIUSDT":"crypto/XTVCORDI",
+    "binance:OSMOUSDT":"crypto/XTVCOSMO",
+    "binance:PARTIUSDT":"crypto/XTVCPARTI",
+    "binance:PAXGUSDT":"crypto/XTVCPAXG",
+    "binance:PENDLEUSDT":"crypto/XTVCPENDLEPENDLE",
+    "binance:PENGUUSDT":"crypto/XTVCPENGUPUD",
+    "binance:PEOPLEUSDT":"crypto/XTVCPEOPLE",
+    "binance:PEPEUSDT":"crypto/XTVCPEPE",
+    "binance:PHAUSDT":"crypto/XTVCPHA",
+    "binance:PIXELUSDT":"crypto/XTVCPIXELS",
+    "binance:PLUMEUSDT":"crypto/XTVCPLUME",
+    "binance:POLUSDT":"crypto/XTVCPOLYG",
+    "binance:POLYXUSDT":"crypto/XTVCPOLYX",
+    "binance:PORTALUSDT":"crypto/XTVCPORTAL3",
+    "binance:PORTOUSDT":"crypto/XTVCPORTOFT",
+    "binance:POWRUSDT":"crypto/XTVCPOWR",
+    "binance:PROMUSDT":"crypto/XTVCPROM",
+    "binance:PROVEUSDT":"crypto/XTVCPROVE",
+    "binance:PSGUSDT":"crypto/XTVCPSGFT",
+    "binance:PUMPUSDT":"crypto/XTVCPUMPF",
+    "binance:PUNDIXUSDT":"crypto/XTVCPUNDIX",
+    "binance:PYTHUSDT":"crypto/XTVCPYTH",
+    "binance:QIUSDT":"crypto/XTVCQIBENQI",
+    "binance:QKCUSDT":"crypto/XTVCQKC",
+    "binance:QNTUSDT":"crypto/XTVCQNT",
+    "binance:QTUMUSDT":"crypto/XTVCQTUM",
+    "binance:RADUSDT":"crypto/XTVCRAD",
+    "binance:RAREUSDT":"crypto/XTVCRARE",
+    "binance:RAYUSDT":"crypto/XTVCRAY",
+    "binance:REDUSDT":"crypto/XTVCREDS",
+    "binance:RENDERUSDT":"crypto/XTVCRNDR",
+    "binance:REQUSDT":"crypto/XTVCREQ",
+    "binance:RESOLVUSDT":"crypto/XTVCRESOLV",
+    "binance:REZUSDT":"crypto/XTVCREZ",
+    "binance:RIFUSDT":"crypto/XTVCRIF",
+    "binance:RLCUSDT":"crypto/XTVCRLC",
+    "binance:RLUSDUSDT":"crypto/XTVCRLUSD",
+    "binance:ROBOUSDT":"crypto/XTVCROBOTO",
+    "binance:RONINUSDT":"crypto/XTVCRON",
+    "binance:ROSEUSDT":"crypto/XTVCROSE",
+    "binance:RPLUSDT":"crypto/XTVCRPL",
+    "binance:RSRUSDT":"crypto/XTVCRSR",
+    "binance:RUNEUSDT":"crypto/XTVCRUNE",
+    "binance:RVNUSDT":"crypto/XTVCRVN",
+    "binance:SAGAUSDT":"crypto/XTVCSAGA2",
+    "binance:SAHARAUSDT":"crypto/XTVCSAHARA",
+    "binance:SANDUSDT":"crypto/XTVCSAND",
+    "binance:SANTOSUSDT":"crypto/XTVCSANTOSFT",
+    "binance:SAPIENUSDT":"crypto/XTVCSAPIEN",
+    "binance:SCRUSDT":"crypto/XTVCSCRO",
+    "binance:SCUSDT":"crypto/XTVCSC",
+    "binance:SEIUSDT":"crypto/XTVCSEI",
+    "binance:SENTUSDT":"crypto/XTVCSENTIE",
+    "binance:SFPUSDT":"crypto/XTVCSFP",
+    "binance:SHELLUSDT":"crypto/XTVCSHELLM",
+    "binance:SHIBUSDT":"crypto/XTVCSHIB",
+    "binance:SIGNUSDT":"crypto/XTVCSIGN2",
+    "binance:SKLUSDT":"crypto/XTVCSKL",
+    "binance:SKYUSDT":"crypto/XTVCSKY2",
+    "binance:SLPUSDT":"crypto/XTVCSLP",
+    "binance:SNXUSDT":"crypto/XTVCSNX",
+    "binance:SOLUSDT":"crypto/XTVCSOL",
+    "binance:SOLVUSDT":"crypto/XTVCSOLV",
+    "binance:SOMIUSDT":"crypto/XTVCSOMI",
+    "binance:SOPHUSDT":"crypto/XTVCSOPHO",
+    "binance:SPCXBUSDT":"crypto/XTVCSPCXB",
+    "binance:SPELLUSDT":"crypto/XTVCSPELL",
+    "binance:SPKUSDT":"crypto/XTVCSPKS",
+    "binance:SSVUSDT":"crypto/XTVCSSV",
+    "binance:STEEMUSDT":"crypto/XTVCSTEEM",
+    "binance:STOUSDT":"crypto/XTVCSTOST",
+    "binance:STRAXUSDT":"crypto/XTVCSTRAX",
+    "binance:STRKUSDT":"crypto/XTVCSTRKS",
+    "binance:STXUSDT":"crypto/XTVCSTXS",
+    "binance:SUIUSDT":"crypto/XTVCSUI",
+    "binance:SUNUSDT":"crypto/XTVCSUN",
+    "binance:SUPERUSDT":"crypto/XTVCSUPER",
+    "binance:SUSDT":"crypto/XTVCSONI",
+    "binance:SUSHIUSDT":"crypto/XTVCSUSHI",
+    "binance:SXTUSDT":"crypto/XTVCSXT",
+    "binance:SYNUSDT":"crypto/XTVCSYNSYNAPSE",
+    "binance:SYRUPUSDT":"crypto/XTVCSYRUP",
+    "binance:TAOUSDT":"crypto/XTVCTAOB",
+    "binance:TFUELUSDT":"crypto/XTVCTFUEL",
+    "binance:THETAUSDT":"crypto/XTVCTHETA",
+    "binance:THEUSDT":"crypto/XTVCTHEN",
+    "binance:TIAUSDT":"crypto/XTVCTIA2",
+    "binance:TKOUSDT":"crypto/XTVCTKO",
+    "binance:TLMUSDT":"crypto/XTVCTLM",
+    "binance:TNSRUSDT":"crypto/XTVCTNSR",
+    "binance:TOWNSUSDT":"crypto/XTVCTOWNS",
+    "binance:TRBUSDT":"crypto/XTVCTRB",
+    "binance:TREEUSDT":"crypto/XTVCTREEH",
+    "binance:TRUMPUSDT":"crypto/XTVCTRUMPOF",
+    "binance:TRXUSDT":"crypto/XTVCTRX",
+    "binance:TSTUSDT":"crypto/XTVCTSTTE",
+    "binance:TURBOUSDT":"crypto/XTVCTURBO",
+    "binance:TURTLEUSDT":"crypto/XTVCTURTLE2",
+    "binance:TUSDT":"crypto/XTVCT",
+    "binance:TUSDUSDT":"crypto/XTVCTUSD",
+    "binance:TUTUSDT":"crypto/XTVCTUTO",
+    "binance:TWTUSDT":"crypto/XTVCTWT",
+    "binance:UMAUSDT":"crypto/XTVCUMA",
+    "binance:UNIUSDT":"crypto/XTVCUNI",
+    "binance:USD1USDT":"crypto/XTVCUSD1W",
+    "binance:USDCUSDT":"crypto/XTVCUSDC",
+    "binance:USDEUSDT":"crypto/XTVCUSDEE",
+    "binance:USDSUSDT":"crypto/XTVCUSDS2",
+    "binance:USTCUSDT":"crypto/XTVCUSTC",
+    "binance:USUALUSDT":"crypto/XTVCUSUAL",
+    "binance:UUSDT":"crypto/XTVCUNITED",
+    "binance:VANAUSDT":"crypto/XTVCVANA2",
+    "binance:VETUSDT":"crypto/XTVCVET",
+    "binance:VIRTUALUSDT":"crypto/XTVCVIRTUAL",
+    "binance:VTHOUSDT":"crypto/XTVCVTHO",
+    "binance:WALUSDT":"crypto/XTVCWALR",
+    "binance:WAXPUSDT":"crypto/XTVCWAXP",
+    "binance:WBETHUSDT":"crypto/XTVCWBETH",
+    "binance:WBTCUSDT":"crypto/XTVCWBTC",
+    "binance:WCTUSDT":"crypto/XTVCWCTW",
+    "binance:WIFUSDT":"crypto/XTVCWIF",
+    "binance:WINUSDT":"crypto/XTVCWIN",
+    "binance:WLDUSDT":"crypto/XTVCWLDW",
+    "binance:WLFIUSDT":"crypto/XTVCWLFIO",
+    "binance:WOOUSDT":"crypto/XTVCWOO",
+    "binance:WUSDT":"crypto/XTVCW",
+    "binance:XAIUSDT":"crypto/XTVCXAI7",
+    "binance:XAUTUSDT":"crypto/XTVCXAUT",
+    "binance:XECUSDT":"crypto/XTVCXEC",
+    "binance:XLMUSDT":"crypto/XTVCXLM",
+    "binance:XNOUSDT":"crypto/XTVCXNON",
+    "binance:XPLUSDT":"crypto/XTVCXPL",
+    "binance:XRPUSDT":"crypto/XTVCXRP",
+    "binance:XTZUSDT":"crypto/XTVCXTZ",
+    "binance:XUSDUSDT":"crypto/XTVCXUSD2",
+    "binance:XVGUSDT":"crypto/XTVCXVG",
+    "binance:XVSUSDT":"crypto/XTVCXVS",
+    "binance:YBUSDT":"crypto/XTVCYB",
+    "binance:YFIUSDT":"crypto/XTVCYFI",
+    "binance:YGGUSDT":"crypto/XTVCYGG",
+    "binance:ZAMAUSDT":"crypto/XTVCZAMA",
+    "binance:ZBTUSDT":"crypto/XTVCZBTZ",
+    "binance:ZECUSDT":"crypto/XTVCZEC",
+    "binance:ZENUSDT":"crypto/XTVCZEN",
+    "binance:ZILUSDT":"crypto/XTVCZIL",
+    "binance:ZKCUSDT":"crypto/XTVCZKCB",
+    "binance:ZKPUSDT":"crypto/XTVCZKPA",
+    "binance:ZKUSDT":"crypto/XTVCZKSY",
+    "binance:ZROUSDT":"crypto/XTVCZROL",
+    "binance:ZRXUSDT":"crypto/XTVCZRX",
+    "hl:0G":"crypto/XTVC0G",
+    "hl:2Z":"crypto/XTVC2Z",
+    "hl:AAVE":"crypto/XTVCAAVE",
+    "hl:ACE":"crypto/XTVCACEF",
+    "hl:ADA":"crypto/XTVCADA",
+    "hl:AERO":"crypto/XTVCAEROD",
+    "hl:AIXBT":"crypto/XTVCAIXBT",
+    "hl:ALGO":"crypto/XTVCALGO",
+    "hl:ALT":"crypto/XTVCALTL",
+    "hl:ANIME":"crypto/XTVCANIMEC",
+    "hl:APE":"crypto/XTVCAPE",
+    "hl:APT":"crypto/XTVCAPTO",
+    "hl:AR":"crypto/XTVCAR",
+    "hl:ARB":"crypto/XTVCARBI",
+    "hl:ASTER":"crypto/XTVCASTER2",
+    "hl:ATOM":"crypto/XTVCATOM",
+    "hl:AVAX":"crypto/XTVCAVAX",
+    "hl:AVNT":"crypto/XTVCAVNT",
+    "hl:AXS":"crypto/XTVCAXS",
+    "hl:BABY":"crypto/XTVCBABYL",
+    "hl:BANANA":"crypto/XTVCBANANAG",
+    "hl:BCH":"crypto/XTVCBCH",
+    "hl:BERA":"crypto/XTVCBERA",
+    "hl:BIGTIME":"crypto/XTVCBIGTIME",
+    "hl:BIO":"crypto/XTVCBIOPR",
+    "hl:BLUR":"crypto/XTVCBLUR",
+    "hl:BNB":"crypto/XTVCBNB",
+    "hl:BOME":"crypto/XTVCBOME",
+    "hl:BTC":"crypto/XTVCBTC",
+    "hl:CAKE":"crypto/XTVCCAKE",
+    "hl:CELO":"crypto/XTVCCELO",
+    "hl:CFX":"crypto/XTVCCFX",
+    "hl:CHIP":"crypto/XTVCCHIPUS",
+    "hl:COMP":"crypto/XTVCCOMP",
+    "hl:CRV":"crypto/XTVCCRV",
+    "hl:DASH":"crypto/XTVCDASH",
+    "hl:DOGE":"crypto/XTVCDOGE",
+    "hl:DOT":"crypto/XTVCDOT",
+    "hl:DYDX":"crypto/XTVCDYDXN",
+    "hl:DYM":"crypto/XTVCDYM",
+    "hl:EIGEN":"crypto/XTVCEIGEN",
+    "hl:ENA":"crypto/XTVCENA",
+    "hl:ENS":"crypto/XTVCENS",
+    "hl:ETC":"crypto/XTVCETC",
+    "hl:ETH":"crypto/XTVCETH",
+    "hl:ETHFI":"crypto/XTVCETHFI",
+    "hl:FET":"crypto/XTVCFET",
+    "hl:FIL":"crypto/XTVCFIL",
+    "hl:FOGO":"crypto/XTVCFOGO",
+    "hl:GALA":"crypto/XTVCGALA",
+    "hl:GAS":"crypto/XTVCGAS",
+    "hl:GMT":"crypto/XTVCGMTSTEPN",
+    "hl:GMX":"crypto/XTVCGMX",
+    "hl:GRAM":"crypto/XTVCGRAM",
+    "hl:HBAR":"crypto/XTVCHBAR",
+    "hl:HEMI":"crypto/XTVCHEMI",
+    "hl:HMSTR":"crypto/XTVCHMSTR",
+    "hl:HYPE":"crypto/XTVCHYPEH",
+    "hl:HYPER":"crypto/XTVCHYPERL",
+    "hl:ICP":"crypto/XTVCICP",
+    "hl:IMX":"crypto/XTVCIMXIMMUTABLEX",
+    "hl:INIT":"crypto/XTVCINIT",
+    "hl:INJ":"crypto/XTVCINJ",
+    "hl:IO":"crypto/XTVCIONE",
+    "hl:IOTA":"crypto/XTVCIOTA",
+    "hl:JTO":"crypto/XTVCJTO",
+    "hl:JUP":"crypto/XTVCJUPI",
+    "hl:KAITO":"crypto/XTVCKAITO",
+    "hl:LAYER":"crypto/XTVCLAYERS",
+    "hl:LDO":"crypto/XTVCLDO",
+    "hl:LINEA":"crypto/XTVCLINEA",
+    "hl:LINK":"crypto/XTVCLINK",
+    "hl:LTC":"crypto/XTVCLTC",
+    "hl:MANTA":"crypto/XTVCMANTA",
+    "hl:ME":"crypto/XTVCME2",
+    "hl:MEGA":"crypto/XTVCMEGAE",
+    "hl:MEME":"crypto/XTVCMEMECO",
+    "hl:MET":"crypto/XTVCMETE",
+    "hl:MINA":"crypto/XTVCMINA",
+    "hl:MON":"crypto/XTVCMONAD",
+    "hl:MORPHO":"crypto/XTVCMORPHO",
+    "hl:MOVE":"crypto/XTVCMOVEM",
+    "hl:NEAR":"crypto/XTVCNEAR",
+    "hl:NEO":"crypto/XTVCNEO",
+    "hl:NIL":"crypto/XTVCNIL",
+    "hl:NOT":"crypto/XTVCNOT",
+    "hl:NXPC":"crypto/XTVCNXPC",
+    "hl:ONDO":"crypto/XTVCONDO",
+    "hl:OP":"crypto/XTVCOP",
+    "hl:ORDI":"crypto/XTVCORDI",
+    "hl:PAXG":"crypto/XTVCPAXG",
+    "hl:PENDLE":"crypto/XTVCPENDLEPENDLE",
+    "hl:PENGU":"crypto/XTVCPENGUPUD",
+    "hl:PEOPLE":"crypto/XTVCPEOPLE",
+    "hl:POL":"crypto/XTVCPOLYG",
+    "hl:POLYX":"crypto/XTVCPOLYX",
+    "hl:PROVE":"crypto/XTVCPROVE",
+    "hl:PUMP":"crypto/XTVCPUMPF",
+    "hl:PYTH":"crypto/XTVCPYTH",
+    "hl:RENDER":"crypto/XTVCRNDR",
+    "hl:RESOLV":"crypto/XTVCRESOLV",
+    "hl:REZ":"crypto/XTVCREZ",
+    "hl:RSR":"crypto/XTVCRSR",
+    "hl:RUNE":"crypto/XTVCRUNE",
+    "hl:S":"crypto/XTVCSONI",
+    "hl:SAGA":"crypto/XTVCSAGA2",
+    "hl:SAND":"crypto/XTVCSAND",
+    "hl:SEI":"crypto/XTVCSEI",
+    "hl:SKY":"crypto/XTVCSKY2",
+    "hl:SNX":"crypto/XTVCSNX",
+    "hl:SOL":"crypto/XTVCSOL",
+    "hl:SOPH":"crypto/XTVCSOPHO",
+    "hl:STRK":"crypto/XTVCSTRKS",
+    "hl:STX":"crypto/XTVCSTXS",
+    "hl:SUI":"crypto/XTVCSUI",
+    "hl:SUPER":"crypto/XTVCSUPER",
+    "hl:SUSHI":"crypto/XTVCSUSHI",
+    "hl:SYRUP":"crypto/XTVCSYRUP",
+    "hl:TAO":"crypto/XTVCTAOB",
+    "hl:TIA":"crypto/XTVCTIA2",
+    "hl:TNSR":"crypto/XTVCTNSR",
+    "hl:TRB":"crypto/XTVCTRB",
+    "hl:TRUMP":"crypto/XTVCTRUMPOF",
+    "hl:TRX":"crypto/XTVCTRX",
+    "hl:TURBO":"crypto/XTVCTURBO",
+    "hl:UMA":"crypto/XTVCUMA",
+    "hl:UNI":"crypto/XTVCUNI",
+    "hl:USUAL":"crypto/XTVCUSUAL",
+    "hl:VIRTUAL":"crypto/XTVCVIRTUAL",
+    "hl:W":"crypto/XTVCW",
+    "hl:WCT":"crypto/XTVCWCTW",
+    "hl:WIF":"crypto/XTVCWIF",
+    "hl:WLD":"crypto/XTVCWLDW",
+    "hl:WLFI":"crypto/XTVCWLFIO",
+    "hl:XAI":"crypto/XTVCXAI7",
+    "hl:XLM":"crypto/XTVCXLM",
+    "hl:XPL":"crypto/XTVCXPL",
+    "hl:XRP":"crypto/XTVCXRP",
+    "hl:YGG":"crypto/XTVCYGG",
+    "hl:ZEC":"crypto/XTVCZEC",
+    "hl:ZEN":"crypto/XTVCZEN",
+    "hl:ZK":"crypto/XTVCZKSY",
+    "hl:ZRO":"crypto/XTVCZROL",
+    "hl:kBONK":"crypto/XTVCBONK",
+    "hl:kFLOKI":"crypto/XTVCFLOKI",
+    "hl:kLUNC":"crypto/XTVCLUNC",
+    "hl:kNEIRO":"crypto/XTVCNEIROF",
+    "hl:kPEPE":"crypto/XTVCPEPE",
+    "hl:kSHIB":"crypto/XTVCSHIB",
+    "hl:xyz:AAOI":"applied-optoelectronics",
+    "hl:xyz:AAPL":"apple",
+    "hl:xyz:ACN":"accenture",
+    "hl:xyz:AMAT":"applied-materials",
+    "hl:xyz:AMD":"advanced-micro-devices",
+    "hl:xyz:AMZN":"amazon",
+    "hl:xyz:ANDURIL":"anduril",
+    "hl:xyz:ANT":"anthropic",
+    "hl:xyz:APP":"applovin-cdr-cad-hedged",
+    "hl:xyz:ARM":"arm",
+    "hl:xyz:ASML":"asml",
+    "hl:xyz:AVGO":"broadcom",
+    "hl:xyz:BABA":"alibaba",
+    "hl:xyz:BB":"blackberry",
+    "hl:xyz:BE":"bloom-energy",
+    "hl:xyz:BIRD":"allbirds",
+    "hl:xyz:BMNR":"bitmine-immersion-technologies",
+    "hl:xyz:BOT":"robostrategy",
+    "hl:xyz:BRENTOIL":"crude-oil",
+    "hl:xyz:BX":"blackstone",
+    "hl:xyz:CBRS":"cerebras-systems",
+    "hl:xyz:CL":"crude-oil",
+    "hl:xyz:COHR":"coherent",
+    "hl:xyz:COIN":"coinbase",
+    "hl:xyz:COST":"costco-wholesale",
+    "hl:xyz:CRCL":"circle-internet-group-inc",
+    "hl:xyz:CRWD":"crowdstrike",
+    "hl:xyz:CRWV":"coreweave",
+    "hl:xyz:CVX":"chevron",
+    "hl:xyz:DELL":"dell",
+    "hl:xyz:DKNG":"draftkings",
+    "hl:xyz:EBAY":"ebay",
+    "hl:xyz:EUR":"country/EU",
+    "hl:xyz:EWJ":"ishares",
+    "hl:xyz:EWT":"ishares",
+    "hl:xyz:EWY":"ishares",
+    "hl:xyz:EWZ":"ishares",
+    "hl:xyz:GBP":"country/GB",
+    "hl:xyz:GEV":"ge-verona",
+    "hl:xyz:GLW":"corning",
+    "hl:xyz:GME":"gamestop",
+    "hl:xyz:GOLD":"metal/gold",
+    "hl:xyz:GOOGL":"alphabet",
+    "hl:xyz:HIMS":"hims-and-hers-health",
+    "hl:xyz:HOOD":"robinhood",
+    "hl:xyz:IBM":"international-bus-mach",
+    "hl:xyz:ICE":"intercontinental-exchange",
+    "hl:xyz:INTC":"intel",
+    "hl:xyz:IREN":"iris-energy",
+    "hl:xyz:JPY":"country/JP",
+    "hl:xyz:KALSHI":"kalshi",
+    "hl:xyz:KORU":"direxion",
+    "hl:xyz:KRAKEN":"kraken",
+    "hl:xyz:KRE":"spdr-sandp500-etf-tr",
+    "hl:xyz:KSTR":"kraneshares",
+    "hl:xyz:LITE":"lumentum-hldgs",
+    "hl:xyz:LLY":"eli-lilly",
+    "hl:xyz:LRCX":"lam-research",
+    "hl:xyz:MELI":"mercadolibre",
+    "hl:xyz:META":"meta-platforms",
+    "hl:xyz:MRNA":"moderna",
+    "hl:xyz:MRVL":"marvell-tech",
+    "hl:xyz:MSFT":"microsoft",
+    "hl:xyz:MSTR":"strategy-cad-hedged-cibc-cdr",
+    "hl:xyz:MU":"micron-technology",
+    "hl:xyz:MUU":"direxion",
+    "hl:xyz:NBIS":"nebius-group-nv",
+    "hl:xyz:NCLD":"roundhmetave-aeoa",
+    "hl:xyz:NET":"cloudflare-inc",
+    "hl:xyz:NFLX":"netflix",
+    "hl:xyz:NOK":"nokia",
+    "hl:xyz:NOW":"servicenow",
+    "hl:xyz:NU":"nu-holdings",
+    "hl:xyz:NVDA":"nvidia",
+    "hl:xyz:OPENAI":"openai",
+    "hl:xyz:ORCL":"oracle",
+    "hl:xyz:PALLADIUM":"metal/palladium",
+    "hl:xyz:PANW":"palo-alto-networks",
+    "hl:xyz:PLATINUM":"metal/platinum",
+    "hl:xyz:PLTR":"palantir",
+    "hl:xyz:QCOM":"qualcomm",
+    "hl:xyz:QNT":"quantinuum",
+    "hl:xyz:RBLX":"roblox",
+    "hl:xyz:RDDT":"reddit",
+    "hl:xyz:REVOLUT":"revolut",
+    "hl:xyz:RIVN":"rivian",
+    "hl:xyz:RKLB":"rocket-lab",
+    "hl:xyz:SHAZ":"sharonai",
+    "hl:xyz:SILVER":"metal/silver",
+    "hl:xyz:SKHY":"sk-telecom",
+    "hl:xyz:SMCI":"super-micro-computer",
+    "hl:xyz:SMH":"vaneck",
+    "hl:xyz:SNDK":"sandisk",
+    "hl:xyz:SNOW":"snowflake",
+    "hl:xyz:SOXL":"direxion",
+    "hl:xyz:SOXS":"direxion",
+    "hl:xyz:SP500":"indices/s-and-p-500",
+    "hl:xyz:SPCX":"spacex",
+    "hl:xyz:STRC":"strategy-cad-hedged-cibc-cdr",
+    "hl:xyz:STRIPE":"stripe",
+    "hl:xyz:STX":"seagate",
+    "hl:xyz:TLT":"ishares",
+    "hl:xyz:TQQQ":"proshares",
+    "hl:xyz:TSLA":"tesla",
+    "hl:xyz:TSM":"taiwan-semiconductor",
+    "hl:xyz:TTWO":"take-two-interactive-software",
+    "hl:xyz:TWST":"twist-bioscience",
+    "hl:xyz:U":"unity",
+    "hl:xyz:UMC":"united-micro-electronics",
+    "hl:xyz:URNM":"sprott",
+    "hl:xyz:USAR":"usa-rare-earth",
+    "hl:xyz:WDC":"webster-financial",
+    "hl:xyz:WULF":"terawulf",
+    "hl:xyz:XBI":"spdr-sandp500-etf-tr",
+    "hl:xyz:XLE":"spdr-sandp500-etf-tr",
+    "hl:xyz:XYZ100":"indices/nasdaq-100",
+    "hl:xyz:ZM":"zoom-video-communications",
+    "okx:AAOI-USDT-SWAP":"applied-optoelectronics",
+    "okx:AAPL-USDT-SWAP":"apple",
+    "okx:ABBV-USDT-SWAP":"abbvie",
+    "okx:ACN-USDT-SWAP":"accenture",
+    "okx:ADBE-USDT-SWAP":"adobe",
+    "okx:ADI-USDT-SWAP":"analog-devices",
+    "okx:AEHR-USDT-SWAP":"aehr-test-systems",
+    "okx:AGPU-USDT-SWAP":"predictive-oncology",
+    "okx:ALAB-USDT-SWAP":"astera-labs",
+    "okx:AMAT-USDT-SWAP":"applied-materials",
+    "okx:AMC-USDT-SWAP":"amc-entertainment-holdings",
+    "okx:AMD-USDT-SWAP":"advanced-micro-devices",
+    "okx:AMDL-USDT-SWAP":"graniteshares",
+    "okx:AMGN-USDT-SWAP":"amgen",
+    "okx:AMZN-USDT-SWAP":"amazon",
+    "okx:APLD-USDT-SWAP":"applied-digital",
+    "okx:APP-USDT-SWAP":"applovin-cdr-cad-hedged",
+    "okx:ARM-USDT-SWAP":"arm",
+    "okx:ASML-USDT-SWAP":"asml",
+    "okx:ASTS-USDT-SWAP":"ast-spacemobile",
+    "okx:AVGO-USDT-SWAP":"broadcom",
+    "okx:AXTI-USDT-SWAP":"axt",
+    "okx:BAC-USDT-SWAP":"bank-of-america",
+    "okx:BB-USDT-SWAP":"blackberry",
+    "okx:BE-USDT-SWAP":"bloom-energy",
+    "okx:BIDU-USDT-SWAP":"baidu",
+    "okx:BILI-USDT-SWAP":"bilibili",
+    "okx:BITO-USDT-SWAP":"proshares",
+    "okx:BMNR-USDT-SWAP":"bitmine-immersion-technologies",
+    "okx:BOT-USDT-SWAP":"robostrategy",
+    "okx:BSP-USDT-SWAP":"bending-spoons-spa",
+    "okx:BWET-USDT-SWAP":"amplify",
+    "okx:BX-USDT-SWAP":"blackstone",
+    "okx:BYD-USDT-SWAP":"boyd-gaming",
+    "okx:CBRS-USDT-SWAP":"cerebras-systems",
+    "okx:CEG-USDT-SWAP":"constellation-energy-cad-hedged-cibc-cdr",
+    "okx:CGNX-USDT-SWAP":"cognex",
+    "okx:CIEN-USDT-SWAP":"ciena",
+    "okx:COHR-USDT-SWAP":"coherent",
+    "okx:COIN-USDT-SWAP":"coinbase",
+    "okx:COST-USDT-SWAP":"costco-wholesale",
+    "okx:CRCL-USDT-SWAP":"circle-internet-group-inc",
+    "okx:CRDO-USDT-SWAP":"credo-technology-ltd",
+    "okx:CRM-USDT-SWAP":"salesforce",
+    "okx:CRML-USDT-SWAP":"critical-metals",
+    "okx:CRWD-USDT-SWAP":"crowdstrike",
+    "okx:CRWV-USDT-SWAP":"coreweave",
+    "okx:CSCO-USDT-SWAP":"cisco",
+    "okx:CVNA-USDT-SWAP":"carvana",
+    "okx:CYPH-USDT-SWAP":"leap-therapeutics",
+    "okx:DAMD-USDT-SWAP":"differential-series-solutions",
+    "okx:DDOG-USDT-SWAP":"datadog",
+    "okx:DELL-USDT-SWAP":"dell",
+    "okx:DIS-USDT-SWAP":"walt-disney",
+    "okx:DJT-USDT-SWAP":"digital-world-acquisition-corp",
+    "okx:DKNG-USDT-SWAP":"draftkings",
+    "okx:EIDO-USDT-SWAP":"ishares",
+    "okx:EQT-USDT-SWAP":"eqt",
+    "okx:EWJ-USDT-SWAP":"ishares",
+    "okx:EWT-USDT-SWAP":"ishares",
+    "okx:EWY-USDT-SWAP":"ishares",
+    "okx:EWZ-USDT-SWAP":"ishares",
+    "okx:EWZS-USDT-SWAP":"ishares",
+    "okx:FLNC-USDT-SWAP":"fluence-energy",
+    "okx:FLY-USDT-SWAP":"firefly-aerospace",
+    "okx:FWDI-USDT-SWAP":"forward-industries",
+    "okx:GE-USDT-SWAP":"ge-aerospace",
+    "okx:GEV-USDT-SWAP":"ge-verona",
+    "okx:GILD-USDT-SWAP":"gilead",
+    "okx:GLW-USDT-SWAP":"corning",
+    "okx:GME-USDT-SWAP":"gamestop",
+    "okx:GOOGL-USDT-SWAP":"alphabet",
+    "okx:GPRO-USDT-SWAP":"gopro",
+    "okx:GS-USDT-SWAP":"golden-sachs-etf-trust-goldman",
+    "okx:GTLB-USDT-SWAP":"gitlab",
+    "okx:HIMS-USDT-SWAP":"hims-and-hers-health",
+    "okx:HOOD-USDT-SWAP":"robinhood",
+    "okx:HPE-USDT-SWAP":"hewlett-packard-enterprise",
+    "okx:HUT-USDT-SWAP":"hut-8-mining",
+    "okx:IBIT-USDT-SWAP":"ishares",
+    "okx:IBKR-USDT-SWAP":"interactive-brokers-group",
+    "okx:IBM-USDT-SWAP":"international-bus-mach",
+    "okx:ILMN-USDT-SWAP":"illumina",
+    "okx:INFQ-USDT-SWAP":"infleqtion",
+    "okx:INTC-USDT-SWAP":"intel",
+    "okx:INTU-USDT-SWAP":"intuit",
+    "okx:INTW-USDT-SWAP":"graniteshares",
+    "okx:IONQ-USDT-SWAP":"ionq",
+    "okx:IREN-USDT-SWAP":"iris-energy",
+    "okx:ISRG-USDT-SWAP":"intuitive-surgical",
+    "okx:IWM-USDT-SWAP":"ishares",
+    "okx:JD-USDT-SWAP":"jd-com",
+    "okx:JNJ-USDT-SWAP":"johnson-and-johnson",
+    "okx:JPM-USDT-SWAP":"jpmorgan-chase",
+    "okx:KLAC-USDT-SWAP":"kla-tencor",
+    "okx:KO-USDT-SWAP":"coca-cola",
+    "okx:KORU-USDT-SWAP":"direxion",
+    "okx:KSTR-USDT-SWAP":"kraneshares",
+    "okx:KWEB-USDT-SWAP":"kraneshares",
+    "okx:LI-USDT-SWAP":"li",
+    "okx:LITE-USDT-SWAP":"lumentum-hldgs",
+    "okx:LLY-USDT-SWAP":"eli-lilly",
+    "okx:LRCX-USDT-SWAP":"lam-research",
+    "okx:LUNR-USDT-SWAP":"intuitive-machines",
+    "okx:MARA-USDT-SWAP":"marathon-digital-holdings",
+    "okx:MCD-USDT-SWAP":"mcdonalds",
+    "okx:MDB-USDT-SWAP":"mongodb",
+    "okx:MELI-USDT-SWAP":"mercadolibre",
+    "okx:META-USDT-SWAP":"meta-platforms",
+    "okx:MP-USDT-SWAP":"mp-materials",
+    "okx:MPWR-USDT-SWAP":"monolithic-power-system",
+    "okx:MRK-USDT-SWAP":"merck-and-co",
+    "okx:MRNA-USDT-SWAP":"moderna",
+    "okx:MRVL-USDT-SWAP":"marvell-tech",
+    "okx:MSFT-USDT-SWAP":"microsoft",
+    "okx:MSTR-USDT-SWAP":"strategy-cad-hedged-cibc-cdr",
+    "okx:MU-USDT-SWAP":"micron-technology",
+    "okx:MUU-USDT-SWAP":"direxion",
+    "okx:MVLL-USDT-SWAP":"graniteshares",
+    "okx:NBIS-USDT-SWAP":"nebius-group-nv",
+    "okx:NET-USDT-SWAP":"cloudflare-inc",
+    "okx:NFLX-USDT-SWAP":"netflix",
+    "okx:NIO-USDT-SWAP":"nio",
+    "okx:NKE-USDT-SWAP":"nike",
+    "okx:NOK-USDT-SWAP":"nokia",
+    "okx:NOW-USDT-SWAP":"servicenow",
+    "okx:NVD-USDT-SWAP":"graniteshares",
+    "okx:NVDA-USDT-SWAP":"nvidia",
+    "okx:NVDL-USDT-SWAP":"graniteshares",
+    "okx:NVO-USDT-SWAP":"novo-nordisk",
+    "okx:OKLO-USDT-SWAP":"altc",
+    "okx:OKTA-USDT-SWAP":"okta",
+    "okx:ON-USDT-SWAP":"on-semiconductor",
+    "okx:ONDS-USDT-SWAP":"ondas",
+    "okx:OPENAI-USDT-SWAP":"openai",
+    "okx:ORCL-USDT-SWAP":"oracle",
+    "okx:OSCR-USDT-SWAP":"oscar-health",
+    "okx:OUST-USDT-SWAP":"ouster",
+    "okx:OXY-USDT-SWAP":"occidental-petroleum",
+    "okx:PANW-USDT-SWAP":"palo-alto-networks",
+    "okx:PDD-USDT-SWAP":"pinduoduo",
+    "okx:PENG-USDT-SWAP":"smart-global",
+    "okx:PEP-USDT-SWAP":"pepsico",
+    "okx:PFE-USDT-SWAP":"pfizer",
+    "okx:PLTR-USDT-SWAP":"palantir",
+    "okx:POET-USDT-SWAP":"poet-technologies",
+    "okx:PURR-USDT-SWAP":"hyperliquid-strategies",
+    "okx:PYPL-USDT-SWAP":"paypal",
+    "okx:QCOM-USDT-SWAP":"qualcomm",
+    "okx:QNT-USDT-SWAP":"quantinuum",
+    "okx:QQQ-USDT-SWAP":"invesco",
+    "okx:RDDT-USDT-SWAP":"reddit",
+    "okx:RDW-USDT-SWAP":"redwire",
+    "okx:RIOT-USDT-SWAP":"riot-blockchain",
+    "okx:RIVN-USDT-SWAP":"rivian",
+    "okx:RKLB-USDT-SWAP":"rocket-lab",
+    "okx:ROK-USDT-SWAP":"rockwell-automation",
+    "okx:RUM-USDT-SWAP":"rumble",
+    "okx:SECZ-USDT-SWAP":"securitize-corp",
+    "okx:SHAZ-USDT-SWAP":"sharonai",
+    "okx:SHLD-USDT-SWAP":"global-x",
+    "okx:SHOP-USDT-SWAP":"shopify",
+    "okx:SIMO-USDT-SWAP":"silicon-motion-technology",
+    "okx:SKDD-USDT-SWAP":"graniteshares",
+    "okx:SKHY-USDT-SWAP":"sk-telecom",
+    "okx:SKUU-USDT-SWAP":"graniteshares",
+    "okx:SMCI-USDT-SWAP":"super-micro-computer",
+    "okx:SMH-USDT-SWAP":"vaneck",
+    "okx:SMR-USDT-SWAP":"nuscale-power",
+    "okx:SNDK-USDT-SWAP":"sandisk",
+    "okx:SNOW-USDT-SWAP":"snowflake",
+    "okx:SNPS-USDT-SWAP":"synopsys",
+    "okx:SOFI-USDT-SWAP":"sofi",
+    "okx:SONY-USDT-SWAP":"sony",
+    "okx:SOXL-USDT-SWAP":"direxion",
+    "okx:SOXS-USDT-SWAP":"direxion",
+    "okx:SOXX-USDT-SWAP":"ishares",
+    "okx:SPCX-USDT-SWAP":"spacex",
+    "okx:SPY-USDT-SWAP":"spdr-sandp500-etf-tr",
+    "okx:SQQQ-USDT-SWAP":"proshares",
+    "okx:STRC-USDT-SWAP":"strategy-cad-hedged-cibc-cdr",
+    "okx:TEAM-USDT-SWAP":"atlassian",
+    "okx:TEM-USDT-SWAP":"tempus-ai",
+    "okx:TER-USDT-SWAP":"teradyne",
+    "okx:TLT-USDT-SWAP":"ishares",
+    "okx:TMF-USDT-SWAP":"direxion",
+    "okx:TQQQ-USDT-SWAP":"proshares",
+    "okx:TSEM-USDT-SWAP":"tower-semiconductor",
+    "okx:TSLA-USDT-SWAP":"tesla",
+    "okx:TSLL-USDT-SWAP":"direxion",
+    "okx:TSM-USDT-SWAP":"taiwan-semiconductor",
+    "okx:TTMI-USDT-SWAP":"ttm-technologies",
+    "okx:TTWO-USDT-SWAP":"take-two-interactive-software",
+    "okx:TWLO-USDT-SWAP":"twilio",
+    "okx:TWST-USDT-SWAP":"twist-bioscience",
+    "okx:TXN-USDT-SWAP":"texas-instruments",
+    "okx:UMC-USDT-SWAP":"united-micro-electronics",
+    "okx:UNH-USDT-SWAP":"unitedhealth",
+    "okx:URNM-USDT-SWAP":"sprott",
+    "okx:US100-USDT-SWAP":"indices/nasdaq-100",
+    "okx:US500-USDT-SWAP":"indices/s-and-p-500",
+    "okx:USAR-USDT-SWAP":"usa-rare-earth",
+    "okx:USO-USDT-SWAP":"uscf-fund",
+    "okx:V-USDT-SWAP":"visa",
+    "okx:VICR-USDT-SWAP":"vicor",
+    "okx:VRT-USDT-SWAP":"vertiv-holdings",
+    "okx:VST-USDT-SWAP":"vistra-energy",
+    "okx:VT-USDT-SWAP":"vanguard",
+    "okx:WDC-USDT-SWAP":"webster-financial",
+    "okx:WEN-USDT-SWAP":"wendys-company",
+    "okx:WMT-USDT-SWAP":"walmart",
+    "okx:XAAOI-USDT":"applied-optoelectronics",
+    "okx:XAAPL-USDT":"apple",
+    "okx:XABBV-USDT":"abbvie",
+    "okx:XACN-USDT":"accenture",
+    "okx:XADBE-USDT":"adobe",
+    "okx:XADI-USDT":"analog-devices",
+    "okx:XAEHR-USDT":"aehr-test-systems",
+    "okx:XALAB-USDT":"astera-labs",
+    "okx:XAMAT-USDT":"applied-materials",
+    "okx:XAMC-USDT":"amc-entertainment-holdings",
+    "okx:XAMD-USDT":"advanced-micro-devices",
+    "okx:XAMGN-USDT":"amgen",
+    "okx:XAMZN-USDT":"amazon",
+    "okx:XANT-USDT":"anthropic",
+    "okx:XAPLD-USDT":"applied-digital",
+    "okx:XAPP-USDT":"applovin-cdr-cad-hedged",
+    "okx:XARM-USDT":"arm",
+    "okx:XASML-USDT":"asml",
+    "okx:XASTS-USDT":"ast-spacemobile",
+    "okx:XAVGO-USDT":"broadcom",
+    "okx:XAXTI-USDT":"axt",
+    "okx:XBAC-USDT":"bank-of-america",
+    "okx:XBB-USDT":"blackberry",
+    "okx:XBE-USDT":"bloom-energy",
+    "okx:XBI-USDT-SWAP":"spdr-sandp500-etf-tr",
+    "okx:XBIDU-USDT":"baidu",
+    "okx:XBILI-USDT":"bilibili",
+    "okx:XBMNR-USDT":"bitmine-immersion-technologies",
+    "okx:XBOT-USDT":"robostrategy",
+    "okx:XBSP-USDT":"bending-spoons-spa",
+    "okx:XBWET-USDT":"amplify",
+    "okx:XBX-USDT":"blackstone",
+    "okx:XCBRS-USDT":"cerebras-systems",
+    "okx:XCEG-USDT":"constellation-energy-cad-hedged-cibc-cdr",
+    "okx:XCGNX-USDT":"cognex",
+    "okx:XCIEN-USDT":"ciena",
+    "okx:XCOHR-USDT":"coherent",
+    "okx:XCOIN-USDT":"coinbase",
+    "okx:XCOST-USDT":"costco-wholesale",
+    "okx:XCRCL-USDT":"circle-internet-group-inc",
+    "okx:XCRDO-USDT":"credo-technology-ltd",
+    "okx:XCRM-USDT":"salesforce",
+    "okx:XCRML-USDT":"critical-metals",
+    "okx:XCRWD-USDT":"crowdstrike",
+    "okx:XCRWV-USDT":"coreweave",
+    "okx:XCSCO-USDT":"cisco",
+    "okx:XCVNA-USDT":"carvana",
+    "okx:XCYPH-USDT":"leap-therapeutics",
+    "okx:XDDOG-USDT":"datadog",
+    "okx:XDELL-USDT":"dell",
+    "okx:XDIS-USDT":"walt-disney",
+    "okx:XDJT-USDT":"digital-world-acquisition-corp",
+    "okx:XDKNG-USDT":"draftkings",
+    "okx:XEWJ-USDT":"ishares",
+    "okx:XEWT-USDT":"ishares",
+    "okx:XEWY-USDT":"ishares",
+    "okx:XEWZ-USDT":"ishares",
+    "okx:XFLNC-USDT":"fluence-energy",
+    "okx:XFLY-USDT":"firefly-aerospace",
+    "okx:XFWDI-USDT":"forward-industries",
+    "okx:XGE-USDT":"ge-aerospace",
+    "okx:XGEV-USDT":"ge-verona",
+    "okx:XGILD-USDT":"gilead",
+    "okx:XGLW-USDT":"corning",
+    "okx:XGME-USDT":"gamestop",
+    "okx:XGOOGL-USDT":"alphabet",
+    "okx:XGPRO-USDT":"gopro",
+    "okx:XGS-USDT":"golden-sachs-etf-trust-goldman",
+    "okx:XGTLB-USDT":"gitlab",
+    "okx:XHIMS-USDT":"hims-and-hers-health",
+    "okx:XHOOD-USDT":"robinhood",
+    "okx:XHPE-USDT":"hewlett-packard-enterprise",
+    "okx:XHUT-USDT":"hut-8-mining",
+    "okx:XIBKR-USDT":"interactive-brokers-group",
+    "okx:XIBM-USDT":"international-bus-mach",
+    "okx:XILMN-USDT":"illumina",
+    "okx:XINFQ-USDT":"infleqtion",
+    "okx:XINTC-USDT":"intel",
+    "okx:XINTW-USDT":"graniteshares",
+    "okx:XIONQ-USDT":"ionq",
+    "okx:XIREN-USDT":"iris-energy",
+    "okx:XISRG-USDT":"intuitive-surgical",
+    "okx:XIWM-USDT":"ishares",
+    "okx:XJD-USDT":"jd-com",
+    "okx:XJNJ-USDT":"johnson-and-johnson",
+    "okx:XJPM-USDT":"jpmorgan-chase",
+    "okx:XKLAC-USDT":"kla-tencor",
+    "okx:XKO-USDT":"coca-cola",
+    "okx:XKORU-USDT":"direxion",
+    "okx:XKSTR-USDT":"kraneshares",
+    "okx:XLE-USDT-SWAP":"spdr-sandp500-etf-tr",
+    "okx:XLF-USDT-SWAP":"spdr-sandp500-etf-tr",
+    "okx:XLITE-USDT":"lumentum-hldgs",
+    "okx:XLLY-USDT":"eli-lilly",
+    "okx:XLRCX-USDT":"lam-research",
+    "okx:XLUNR-USDT":"intuitive-machines",
+    "okx:XLV-USDT-SWAP":"spdr-sandp500-etf-tr",
+    "okx:XMARA-USDT":"marathon-digital-holdings",
+    "okx:XMCD-USDT":"mcdonalds",
+    "okx:XMELI-USDT":"mercadolibre",
+    "okx:XMETA-USDT":"meta-platforms",
+    "okx:XMP-USDT":"mp-materials",
+    "okx:XMPWR-USDT":"monolithic-power-system",
+    "okx:XMRK-USDT":"merck-and-co",
+    "okx:XMRNA-USDT":"moderna",
+    "okx:XMRVL-USDT":"marvell-tech",
+    "okx:XMSFT-USDT":"microsoft",
+    "okx:XMSTR-USDT":"strategy-cad-hedged-cibc-cdr",
+    "okx:XMU-USDT":"micron-technology",
+    "okx:XMUU-USDT":"direxion",
+    "okx:XMVLL-USDT":"graniteshares",
+    "okx:XNBIS-USDT":"nebius-group-nv",
+    "okx:XNET-USDT":"cloudflare-inc",
+    "okx:XNFLX-USDT":"netflix",
+    "okx:XNKE-USDT":"nike",
+    "okx:XNOW-USDT":"servicenow",
+    "okx:XNVDA-USDT":"nvidia",
+    "okx:XNVDL-USDT":"graniteshares",
+    "okx:XNVO-USDT":"novo-nordisk",
+    "okx:XOKLO-USDT":"altc",
+    "okx:XOKTA-USDT":"okta",
+    "okx:XOM-USDT-SWAP":"exxon",
+    "okx:XON-USDT":"on-semiconductor",
+    "okx:XONDS-USDT":"ondas",
+    "okx:XORCL-USDT":"oracle",
+    "okx:XOSCR-USDT":"oscar-health",
+    "okx:XOUST-USDT":"ouster",
+    "okx:XOXY-USDT":"occidental-petroleum",
+    "okx:XPANW-USDT":"palo-alto-networks",
+    "okx:XPDD-USDT":"pinduoduo",
+    "okx:XPENG-USDT":"smart-global",
+    "okx:XPEP-USDT":"pepsico",
+    "okx:XPFE-USDT":"pfizer",
+    "okx:XPLTR-USDT":"palantir",
+    "okx:XPOET-USDT":"poet-technologies",
+    "okx:XPURR-USDT":"hyperliquid-strategies",
+    "okx:XPYPL-USDT":"paypal",
+    "okx:XQCOM-USDT":"qualcomm",
+    "okx:XQNT-USDT":"quantinuum",
+    "okx:XQQQ-USDT":"invesco",
+    "okx:XRDDT-USDT":"reddit",
+    "okx:XRDW-USDT":"redwire",
+    "okx:XRIOT-USDT":"riot-blockchain",
+    "okx:XRIVN-USDT":"rivian",
+    "okx:XRKLB-USDT":"rocket-lab",
+    "okx:XROK-USDT":"rockwell-automation",
+    "okx:XSECZ-USDT":"securitize-corp",
+    "okx:XSHAZ-USDT":"sharonai",
+    "okx:XSHLD-USDT":"global-x",
+    "okx:XSHOP-USDT":"shopify",
+    "okx:XSIMO-USDT":"silicon-motion-technology",
+    "okx:XSKDD-USDT":"graniteshares",
+    "okx:XSKHY-USDT":"sk-telecom",
+    "okx:XSKUU-USDT":"graniteshares",
+    "okx:XSMCI-USDT":"super-micro-computer",
+    "okx:XSMH-USDT":"vaneck",
+    "okx:XSNDK-USDT":"sandisk",
+    "okx:XSNOW-USDT":"snowflake",
+    "okx:XSOFI-USDT":"sofi",
+    "okx:XSONY-USDT":"sony",
+    "okx:XSOXL-USDT":"direxion",
+    "okx:XSOXS-USDT":"direxion",
+    "okx:XSPCX-USDT":"spacex",
+    "okx:XSPY-USDT":"spdr-sandp500-etf-tr",
+    "okx:XSQQQ-USDT":"proshares",
+    "okx:XSTRC-USDT":"strategy-cad-hedged-cibc-cdr",
+    "okx:XTEAM-USDT":"atlassian",
+    "okx:XTEM-USDT":"tempus-ai",
+    "okx:XTER-USDT":"teradyne",
+    "okx:XTLT-USDT":"ishares",
+    "okx:XTMF-USDT":"direxion",
+    "okx:XTQQQ-USDT":"proshares",
+    "okx:XTSEM-USDT":"tower-semiconductor",
+    "okx:XTSLA-USDT":"tesla",
+    "okx:XTSLL-USDT":"direxion",
+    "okx:XTSM-USDT":"taiwan-semiconductor",
+    "okx:XTTMI-USDT":"ttm-technologies",
+    "okx:XTTWO-USDT":"take-two-interactive-software",
+    "okx:XTWLO-USDT":"twilio",
+    "okx:XTWST-USDT":"twist-bioscience",
+    "okx:XTXN-USDT":"texas-instruments",
+    "okx:XUNH-USDT":"unitedhealth",
+    "okx:XURNM-USDT":"sprott",
+    "okx:XUSAR-USDT":"usa-rare-earth",
+    "okx:XUSO-USDT":"uscf-fund",
+    "okx:XV-USDT":"visa",
+    "okx:XVICR-USDT":"vicor",
+    "okx:XVRT-USDT":"vertiv-holdings",
+    "okx:XWDC-USDT":"webster-financial",
+    "okx:XWEN-USDT":"wendys-company",
+    "okx:XWMT-USDT":"walmart",
+    "okx:XXBI-USDT":"spdr-sandp500-etf-tr",
+    "okx:XXLE-USDT":"spdr-sandp500-etf-tr",
+    "okx:XXOM-USDT":"exxon",
+    "okx:XZM-USDT":"zoom-video-communications",
+    "okx:ZM-USDT-SWAP":"zoom-video-communications"
+  };
+  function badgeEsc(text){
+    return String(text == null ? '' : text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  }
+  function tvLogoUrl(sym){
+    if(!sym) return '';
+    const key = String(sym.marketKey || sym.id || '');
+    const logoid = key && TV_LOGO_IDS[key];
+    if(!logoid || !/^[A-Za-z0-9_./-]+$/.test(logoid)) return '';
+    return 'https://s3-symbol-logo.tradingview.com/' + logoid + '.svg';
+  }
   function symbolBadgeHtml(sym, extraClass){
     if(!sym) return '';
     const cls = extraClass ? extraClass : 'mkt-sym-badge';
     const color = sym.color || '#787b86';
-    if(sym.logo){
-      return '<span class="' + cls + '" style="background:' + color + '"><img alt="" src="' + String(sym.logo).replace(/"/g, '') + '"></span>';
+    const letter = badgeEsc(sym.badge || '');
+    const url = tvLogoUrl(sym);
+    if(url){
+      return '<span class="' + cls + '" style="background:' + color + '">' + letter + '<img alt="" src="' + url + '" onerror="this.remove()"></span>';
     }
-    return '<span class="' + cls + '" style="background:' + color + '">' + (sym.badge || '') + '</span>';
+    return '<span class="' + cls + '" style="background:' + color + '">' + letter + '</span>';
+  }
+  function fillHeadBadge(sym){
+    const headBadge = $('mkt-head-badge');
+    if(!headBadge || !sym) return;
+    headBadge.style.background = sym.color || '#787b86';
+    const letter = badgeEsc(sym.badge || '');
+    const url = tvLogoUrl(sym);
+    headBadge.innerHTML = url ? letter + '<img alt="" src="' + url + '" onerror="this.remove()">' : letter;
+  }
+  function placeChartHeadBadge(){
+    const badge = $('mkt-head-badge');
+    const btn = $('mkt-sym-btn');
+    const price = $('mkt-top-px');
+    if(!badge || !btn || !price) return;
+    const phoneChartHead = isPhone() && $('view-charts') && $('view-charts').classList.contains('is-chart');
+    if(phoneChartHead){
+      if(badge.parentElement !== price) price.insertBefore(badge, price.firstChild);
+    } else if(badge.parentElement !== btn){
+      btn.insertBefore(badge, btn.firstChild);
+    }
   }
   function isEtfSymbol(sym){
     if(!sym) return false;
@@ -9093,6 +10208,7 @@ window.addEventListener('resize', () => {
     const chartMode = !isPhone() || phoneChart;
     view.classList.toggle('is-chart', chartMode);
     view.classList.toggle('is-list', !chartMode);
+    placeChartHeadBadge();
     if(chartMode && isPhone()){
       refreshPlotLegendCollapsedState();
       applyLegendCollapsedUi();
@@ -9558,7 +10674,8 @@ window.addEventListener('resize', () => {
           btn.type = 'button';
           const name = meta ? (curLang === 'zh' ? meta.zh : meta.en) : row.instrument;
           const action = row.inWatch ? '✓' : '+';
-          btn.innerHTML = '<span class="mkt-sym-row-main"><span>' + name + '</span><span class="mkt-sym-row-sub">' + row.instrument + '</span></span>'
+          btn.innerHTML = (meta ? symbolBadgeHtml(meta, 'mkt-badge') : '')
+            + '<span class="mkt-sym-row-main"><span>' + name + '</span><span class="mkt-sym-row-sub">' + row.instrument + '</span></span>'
             + '<span class="mkt-sym-source">' + venueLabel(row.venue) + '</span>'
             + '<span class="mkt-sym-action">' + action + '</span>';
           if(row.inWatch){
@@ -9712,7 +10829,7 @@ window.addEventListener('resize', () => {
     const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
     const ticker = watchlistTicker(sym);
     row.innerHTML = '<span class="mkt-wl-cols">'
-      + '<span class="mkt-wl-sym"><span class="mkt-badge" style="background:' + sym.color + '">' + sym.badge + '</span>'
+      + '<span class="mkt-wl-sym">' + symbolBadgeHtml(sym, 'mkt-badge')
       + '<span class="mkt-wl-ticker" title="' + sym.sub + '">' + ticker + '</span>'
       + '<span class="mkt-wl-order"><button type="button" data-wl-dir="-1" aria-label="' + (curLang === 'zh' ? '上移' : 'Move up') + '">▲</button><button type="button" data-wl-dir="1" aria-label="' + (curLang === 'zh' ? '下移' : 'Move down') + '">▼</button></span>'
       + '<button type="button" class="mkt-wl-del" aria-label="' + (curLang === 'zh' ? '刪除' : 'Delete') + '">×</button></span>'
@@ -10189,11 +11306,8 @@ window.addEventListener('resize', () => {
     const bar = currentBar();
     const label = curLang === 'zh' ? bar.zh : bar.en;
     setText('mkt-name', curLang === 'zh' ? sym.zh : sym.en);
-    const headBadge = $('mkt-head-badge');
-    if(headBadge){
-      headBadge.textContent = sym.badge;
-      headBadge.style.background = sym.color;
-    }
+    fillHeadBadge(sym);
+    placeChartHeadBadge();
     const plotLegend = $('mkt-plot-legend');
     applyLegendCollapsedUi();
     setText('mkt-tf-label', label);
@@ -10713,12 +11827,45 @@ window.addEventListener('resize', () => {
   let drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
   const FIB_DOUBLE_MS = 420;
   const FIB_DOUBLE_PX = 22;
+  let phoneChartInspect = false;
+  let phoneHoldTimer = null;
+  let phoneInspectHoldUp = false;
+  const PHONE_HOLD_MS = 450;
+  const PHONE_HOLD_PX = 8;
+  function isPhoneChart(){ return isPhone() && phoneChart; }
+  function phoneChartBrowseTool(){ return drawTool === 'cursor' || drawTool === 'cross'; }
+  function phoneChartViewing(){ return isPhoneChart() && phoneChartBrowseTool() && !phoneChartInspect; }
+  function clearPhoneHold(){
+    if(phoneHoldTimer){ clearTimeout(phoneHoldTimer); phoneHoldTimer = null; }
+  }
+  function hideChartCrosshair(){
+    chartCrosshairPx = null;
+    drawPlacementCrosshair = null;
+    hideCrosshairPriceLabel();
+    hovering = false;
+    if(candles.length) renderQuote(candles[candles.length - 1], false);
+  }
+  function exitPhoneChartInspect(){
+    phoneChartInspect = false;
+    phoneInspectHoldUp = false;
+    clearPhoneHold();
+    hideChartCrosshair();
+    redrawDrawings();
+  }
+  function enterPhoneChartInspect(loc){
+    phoneChartInspect = true;
+    phoneInspectHoldUp = true;
+    phoneHoldTimer = null;
+    chartPointerInside = true;
+    followDragCrosshair(loc);
+    redrawDrawings();
+  }
   let chartDrawHost = null;
   let crossDrawPointer = null;
   const DRAW_NEED = { trend:2, ray:2, hray:1, channel:2, hline:1, vline:1, fib:2, rect:2, ellipse:2, triangle:3, measure:2, zoom:2, pos:2, pattern:5, text:1, icon:1 };
   const DEFAULT_FIB_LEVEL_DEFS = [
     { value:0, on:true, color:'#787b86' }, { value:0.236, on:true, color:'#5b9cf6' }, { value:0.382, on:true, color:'#2962ff' },
-    { value:0.5, on:true, color:'#089981' }, { value:0.618, on:true, color:'#f23645' }, { value:0.786, on:true, color:'#ab47bc' }, { value:1, on:true, color:'#787b86' }
+    { value:0.5, on:true, color:'#089981' }, { value:0.618, on:true, color:'#787b86' }, { value:0.786, on:true, color:'#ab47bc' }, { value:1, on:true, color:'#787b86' }
   ];
   let fibLevelPrefs = DEFAULT_FIB_LEVEL_DEFS.map(row => Object.assign({}, row));
   let fibFillOn = false;
@@ -10745,7 +11892,9 @@ window.addEventListener('resize', () => {
       if(row == null || !Number.isFinite(row.value)) return;
       const key = String(row.value);
       const base = map.get(key) || { value: row.value, on: true, color: '#2962ff' };
-      map.set(key, { value: row.value, on: row.on !== false, color: typeof row.color === 'string' ? row.color : base.color });
+      let color = typeof row.color === 'string' ? row.color : base.color;
+      if(Math.abs(Number(row.value) - 0.618) < 1e-9 && String(color).toLowerCase() === '#f23645') color = '#787b86';
+      map.set(key, { value: row.value, on: row.on !== false, color });
     });
     fibLevelPrefs = [...map.values()].sort((a, b) => a.value - b.value);
     try { localStorage.setItem('bs_mkt_fib_prefs', JSON.stringify(fibLevelPrefs)); } catch(_){}
@@ -10821,8 +11970,13 @@ window.addEventListener('resize', () => {
   function fibLevelPrice(startPrice, endPrice, level){
     return endPrice + (startPrice - endPrice) * level;
   }
-  function fibLevelDashed(level){
+  function fibLevelIs0618(level){
     return Math.abs(Number(level) - 0.618) < 1e-9;
+  }
+  function fibLevelDrawColor(row, fallback){
+    const color = fibLevelColor(row, fallback);
+    if(row && fibLevelIs0618(row.value) && String(color).toLowerCase() === '#f23645') return '#787b86';
+    return color;
   }
   function drawingLocked(item){
     return !!(drawingsLocked || (item && item.locked));
@@ -11766,7 +12920,8 @@ window.addEventListener('resize', () => {
         fibLevelsForItem(item).forEach(row => {
           const price = fibLevelPrice(item.points[0].price, item.points[1].price, row.value);
           const yy = priceToY(price);
-          if(yy != null && Math.abs(y - yy) <= 12 && x >= x0 - 4 && x <= x1 + 4) near = true;
+          const left = fibLevelIs0618(row.value) ? x0 - 92 : x0 - 4;
+          if(yy != null && Math.abs(y - yy) <= 12 && x >= left && x <= x1 + 4) near = true;
         });
       } else if(item.type === 'ray' && pts.length > 1) near = distSeg(x, y, pts[0].x, pts[0].y, pts[1].x, pts[1].y, true) <= 6;
       else if(item.type === 'channel' && pts.length > 1){
@@ -11806,6 +12961,25 @@ window.addEventListener('resize', () => {
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = '#2962ff';
     ctx.stroke();
+  }
+  function strokeFibHandle(ctx, pt){
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = chartUiTheme() === 'light' ? '#ffffff' : '#000000';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#2962ff';
+    ctx.stroke();
+  }
+  function paintFib0618Label(ctx, text, x0, y){
+    if(!text) return;
+    ctx.save();
+    ctx.font = '11px Inter, "Noto Sans TC", sans-serif';
+    ctx.fillStyle = '#787b86';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, Math.max(4, x0 - 6), y);
+    ctx.restore();
   }
   function drawOne(ctx, item, preview){
     const box = paneBox();
@@ -11886,10 +13060,13 @@ window.addEventListener('resize', () => {
         const price = fibLevelPrice(raw[0].price, raw[1].price, row.value);
         const y = priceToY(price);
         if(y == null) return;
-        ctx.strokeStyle = chartColorCss(fibLevelColor(row, item.color), '#2962ff');
-        ctx.setLineDash(fibLevelDashed(row.value) ? [6, 4] : []);
+        const is0618 = fibLevelIs0618(row.value);
+        ctx.strokeStyle = chartColorCss(fibLevelDrawColor(row, item.color), '#787b86');
+        ctx.lineWidth = is0618 ? 1 : (item.id && item.id === selectedDrawId ? (item.width || 2) + 0.8 : (item.width || 2));
+        ctx.setLineDash([]);
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
-        paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + fmtAssetPrice(price), fibLabelX(x0, y), y - 4);
+        if(is0618) paintFib0618Label(ctx, formatFibRatio(row.value) + ' (' + fmtAssetPrice(price) + ')', x0, y);
+        else paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + fmtAssetPrice(price), fibLabelX(x0, y), y - 4);
       });
       ctx.setLineDash([]);
     } else if(item.type === 'pos' && raw.length > 1){
@@ -11938,7 +13115,7 @@ window.addEventListener('resize', () => {
       ctx.stroke();
     }
     if(!preview && item.id === selectedDrawId && !drawingLocked(item)){
-      pts.forEach(pt => strokeHandle(ctx, pt));
+      pts.forEach(pt => item.type === 'fib' ? strokeFibHandle(ctx, pt) : strokeHandle(ctx, pt));
       if(item.type === 'pos' && raw.length > 1){
         const tp = posTargetPrice(item);
         const ty = priceToY(tp);
@@ -11994,7 +13171,8 @@ window.addEventListener('resize', () => {
       if(preview.preview && preview.points.length && preview.preview === preview.points[preview.points.length - 1]) preview.preview = null;
       drawOne(ctx, preview, true);
     }
-    const hair = drawPlacementCrosshair || (chartPointerInside ? chartCrosshairPx : null);
+    const phoneBrowseHair = isPhoneChart() && phoneChartBrowseTool() && !phoneChartInspect && !drawPending;
+    const hair = phoneBrowseHair ? null : (drawPlacementCrosshair || (chartPointerInside ? chartCrosshairPx : null));
     if(hair && hair.x != null && hair.y != null){
       ctx.save();
       ctx.strokeStyle = 'rgba(120,123,134,.9)';
@@ -12756,6 +13934,7 @@ window.addEventListener('resize', () => {
     drawMoved = false;
     crossDrawPointer = null;
     priceAxisDrag = null;
+    clearPhoneHold();
   }
   function chartBarLow(bar){
     const low = bar && bar.low;
@@ -13423,6 +14602,7 @@ window.addEventListener('resize', () => {
     };
     const onPinchPointerDown = event => {
       if(!chart || event.pointerType === 'mouse') return;
+      if(phoneChartInspect) return;
       pinchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if(pinchPointers.size < 2) return;
       if(pinchPointers.size > 2){
@@ -13461,6 +14641,8 @@ window.addEventListener('resize', () => {
     canvas.addEventListener('pointercancel', onPinchPointerEnd, true);
     canvas.addEventListener('touchstart', event => {
       if(!chart || event.touches.length !== 2) return;
+      if(phoneChartInspect) return;
+      clearPhoneHold();
       clearDrawPointerGestureState();
       event.preventDefault();
       suppressChartPointerDrag(true);
@@ -13712,6 +14894,7 @@ window.addEventListener('resize', () => {
     }
     if(drawDrag && !drawingsLocked){
       event.preventDefault();
+      followDragCrosshair(loc);
       applyDrawDrag(loc);
       redrawDrawings();
     }
@@ -13819,6 +15002,14 @@ window.addEventListener('resize', () => {
   function onDrawDown(event){
     if(!drawCanvas) return;
     if(priceAxisDrag) return;
+    if(phoneChartInspect && chartHitPriceAxis(event.clientX, event.clientY)){
+      const loc = localDrawPoint(event);
+      drawDown = loc;
+      drawMoved = false;
+      followDragCrosshair(loc);
+      redrawDrawings();
+      return;
+    }
     if(chartHitPriceAxis(event.clientX, event.clientY)){
       const hit = chartHitPriceAxis(event.clientX, event.clientY);
       if(hit && hit.series){
@@ -13853,6 +15044,21 @@ window.addEventListener('resize', () => {
     const loc = localDrawPoint(event);
     drawDown = loc;
     drawMoved = false;
+    if(isPhoneChart() && phoneChartInspect && phoneChartBrowseTool()){
+      followDragCrosshair(loc);
+      try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+      redrawDrawings();
+      return;
+    }
+    if(phoneChartViewing()){
+      clearPhoneHold();
+      phoneHoldTimer = setTimeout(() => {
+        if(!drawDown || drawMoved || phoneChartInspect) return;
+        enterPhoneChartInspect(drawDown);
+      }, PHONE_HOLD_MS);
+      try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+      return;
+    }
     if(drawTool === 'cursor'){
       const hitFib = hitDraw(loc.x, loc.y);
       if(attemptFibDoubleActivate(loc, hitFib, event)) return;
@@ -13932,7 +15138,27 @@ window.addEventListener('resize', () => {
     }
     const loc = localDrawPoint(event);
     chartPointerInside = true;
+    if(isPhoneChart() && phoneChartInspect && phoneChartBrowseTool()){
+      if(drawDown && Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > 5) drawMoved = true;
+      followDragCrosshair(loc);
+      redrawDrawings();
+      return;
+    }
+    if(phoneChartViewing() && drawDown && !drawDrag){
+      if(Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > PHONE_HOLD_PX){
+        drawMoved = true;
+        clearPhoneHold();
+        const range = chart && chart.timeScale().getVisibleLogicalRange();
+        if(range){
+          chartLockViewToLatest = false;
+          drawDrag = beginChartPanePan(drawDown, range);
+        }
+      } else {
+        return;
+      }
+    }
     if(!drawDown && !drawDrag && !drawPending){
+      if(isPhoneChart() && phoneChartBrowseTool() && !phoneChartInspect) return;
       drawPlacementCrosshair = { x: loc.x, y: loc.y };
       chartCrosshairPx = { x: loc.x, y: loc.y };
       updateHoverFromChartXY(loc.x, loc.y);
@@ -13973,7 +15199,7 @@ window.addEventListener('resize', () => {
       scheduleRedrawDrawings();
       return;
     }
-    if(drawDrag && !drawingsLocked){ applyDrawDrag(loc); redrawDrawings(); return; }
+    if(drawDrag && !drawingsLocked){ followDragCrosshair(loc); applyDrawDrag(loc); redrawDrawings(); return; }
     if(!drawPending) return;
     const pt = dataFrom(loc);
     if(!pt) return;
@@ -13996,9 +15222,30 @@ window.addEventListener('resize', () => {
       return;
     }
     const loc = localDrawPoint(event);
+    if(isPhoneChart() && phoneChartInspect && phoneChartBrowseTool() && !drawDrag){
+      const tapExit = !drawMoved && !phoneInspectHoldUp;
+      phoneInspectHoldUp = false;
+      drawDown = null;
+      drawMoved = false;
+      if(tapExit) exitPhoneChartInspect();
+      else {
+        followDragCrosshair(loc);
+        redrawDrawings();
+      }
+      return;
+    }
+    if(phoneChartViewing() && !drawDrag){
+      clearPhoneHold();
+      drawDown = null;
+      drawMoved = false;
+      hideChartCrosshair();
+      redrawDrawings();
+      return;
+    }
+    clearPhoneHold();
     if(drawDrag){
       const panning = drawDrag.mode === 'pan';
-      const wasClickPan = panning && !drawMoved;
+      const wasClickPan = panning && !drawMoved && !isPhoneChart();
       if(!panning) suppressChartPointerDrag(false);
       drawDrag = null;
       if(panning && drawMoved) saveChartViewState();
@@ -14006,7 +15253,9 @@ window.addEventListener('resize', () => {
       if(!panning && selectedDrawId) drawToolbarId = selectedDrawId;
       if(wasClickPan) setDrawTool('cross');
       if(panning){
-        if(chartPointerInside && loc) chartCrosshairPx = { x: loc.x, y: loc.y };
+        if(isPhoneChart()){
+          hideChartCrosshair();
+        } else if(chartPointerInside && loc) chartCrosshairPx = { x: loc.x, y: loc.y };
         else {
           chartCrosshairPx = null;
           drawPlacementCrosshair = null;
@@ -14106,7 +15355,7 @@ window.addEventListener('resize', () => {
     drawCanvas.addEventListener('pointercancel', onDrawUp);
     drawCanvas.addEventListener('pointerenter', () => { chartPointerInside = true; });
     drawCanvas.addEventListener('pointerleave', () => {
-      if(drawDown || drawDrag || drawPending) return;
+      if(drawDown || drawDrag || drawPending || phoneChartInspect) return;
       chartPointerInside = false;
       drawPlacementCrosshair = null;
       chartCrosshairPx = null;
@@ -14447,6 +15696,16 @@ window.addEventListener('resize', () => {
     el.textContent = rsi ? Number(price).toFixed(2) : fmtPx(price);
     el.style.top = Math.round(y) + 'px';
   }
+  function followDragCrosshair(loc){
+    if(!loc) return;
+    chartPointerInside = true;
+    chartCrosshairPx = { x: loc.x, y: loc.y };
+    drawPlacementCrosshair = { x: loc.x, y: loc.y };
+    updateCrosshairPriceFromXY(loc.x, loc.y);
+    let time = null;
+    try { time = chart && chart.timeScale().coordinateToTime(loc.x); } catch(_){}
+    updateCrosshairTimeLabel(loc.x, time);
+  }
   function updateHoverFromChartXY(x, y){
     if(!chart || !candleSeries || !candles.length) return;
     if(drawDown || drawDrag || drawPending) return;
@@ -14538,6 +15797,11 @@ window.addEventListener('resize', () => {
     updateCrosshairTimeLabel(pt.x, param.time);
   }
   function onCrosshair(param){
+    if(isPhoneChart() && phoneChartBrowseTool() && !phoneChartInspect){
+      hideChartCrosshair();
+      scheduleRedrawDrawings();
+      return;
+    }
     const point = param && param.seriesData && param.seriesData.get ? param.seriesData.get(candleSeries) : null;
     if(!chartPointerInside || !param || param.time == null || !point || point.open == null){
       hovering = false;
@@ -15086,6 +16350,12 @@ window.addEventListener('resize', () => {
     uiReady = true;
     $('mkt-back')?.addEventListener('click', () => { phoneChart = false; closeSymbolSheet(); closeMenu(); applyScreen(); });
     $('mkt-sym-btn')?.addEventListener('click', () => { if(isPhone() && phoneChart){ openSymbolSheet(); } else if(isPhone()){ phoneChart = false; closeMenu(); applyScreen(); } });
+    $('mkt-head-badge')?.addEventListener('click', event => {
+      if(!(isPhone() && phoneChart)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openSymbolSheet();
+    });
     $('mkt-float-symbol')?.addEventListener('click', () => { if(isPhone()) openSymbolSheet(); });
     $('mkt-sym-sheet-close')?.addEventListener('click', closeSymbolSheet);
     $('mkt-sym-sheet-search')?.addEventListener('input', renderSymbolSheet);
@@ -15104,7 +16374,7 @@ window.addEventListener('resize', () => {
       if(!event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMktColorPicker();
       if(Date.now() >= drawMenuHoldUntil && !event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn') && !event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMenu();
       if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
-      if(!event.target.closest('#mkt-sym-sheet') && !event.target.closest('#mkt-float-symbol') && !event.target.closest('#mkt-sym-btn')) closeSymbolSheet();
+      if(!event.target.closest('#mkt-sym-sheet') && !event.target.closest('#mkt-float-symbol') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('#mkt-head-badge')) closeSymbolSheet();
     });
     document.addEventListener('keydown', (event) => {
       if(curView !== 'charts') return;
