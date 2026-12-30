@@ -7473,7 +7473,6 @@ window.addEventListener('resize', () => {
   const HL_WS = 'wss://api.hyperliquid.xyz/ws';
   const HL_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
   const HL_BAR_MS = { '1m':60000, '5m':300000, '1H':3600000, '1D':86400000, '1W':604800000, '1M':2592000000 };
-  const HL_XYZ_SKIP = new Set(['GOLD','SILVER','JPY','EUR','CL','COPPER','NATGAS','URANIUM','ALUMINIUM','PLATINUM','PALLADIUM','XYZ100']);
   const BINANCE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
   const OKX_PUBLIC_WS = 'wss://ws.okx.com/ws/v5/public';
   const OKX_BUSINESS_WS = 'wss://ws.okx.com/ws/v5/business';
@@ -8292,12 +8291,9 @@ window.addEventListener('resize', () => {
     if(!res.ok) throw new Error('Hyperliquid');
     return res.json();
   }
-  function hlXyzIsStock(name){
+  function hlXyzMarket(name){
     const raw = String(name || '');
-    if(!raw.startsWith('xyz:')) return false;
-    const ticker = raw.slice(4);
-    if(!ticker || HL_XYZ_SKIP.has(ticker)) return false;
-    return /^[A-Z][A-Z0-9]{0,9}$/.test(ticker);
+    return raw.startsWith('xyz:') && raw.length > 4;
   }
   async function ensureHlInstruments(){
     if(hlSearchLoad) return hlSearchLoad;
@@ -8309,9 +8305,9 @@ window.addEventListener('resize', () => {
       });
       const xyz = await fetchHlInfo({ type:'meta', dex:'xyz' });
       (xyz && xyz.universe || []).forEach(row => {
-        if(row && hlXyzIsStock(row.name) && !row.isDelisted) set.add(row.name);
+        if(row && hlXyzMarket(row.name) && !row.isDelisted) set.add(row.name);
       });
-      ['BTC','ETH','SOL','HYPE','xyz:AAPL','xyz:TSLA','xyz:NVDA','xyz:MSFT'].forEach(id => set.add(id));
+      ['BTC','ETH','SOL','HYPE','xyz:AAPL','xyz:TSLA','xyz:NVDA','xyz:MSFT','xyz:XYZ100','xyz:GOLD','xyz:SILVER','xyz:JPY','xyz:EUR','xyz:CL','xyz:COPPER','xyz:NATGAS','xyz:PLATINUM','xyz:PALLADIUM'].forEach(id => set.add(id));
       hlInstrumentSet = set;
       hlCatalogReady = true;
       return set;
