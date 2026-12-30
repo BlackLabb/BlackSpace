@@ -4970,7 +4970,7 @@ Object.assign(I18N.zh, {
   'mkt-loading':'載入 K 線…','mkt-live':'即時','mkt-connecting':'連線中','mkt-reconnecting':'重新連線',
   'mkt-error':'載入失敗','mkt-empty':'沒有 K 線',
   'mkt-bars-count':'{n} 根 K 線',
-  'mkt-note':'加密貨幣走勢來自 Binance 現貨即時 K 線。無成交時，最新 K 線會維持不變，成交量可以是 0。',
+  'mkt-note':'加密貨幣走勢來自 Binance 現貨即時 K 線。美股、ETF 與指數來自 OKX 即時 websocket。無成交時，最新 K 線會維持不變，成交量可以是 0。',
   'mkt-hover':'十字線','mkt-latest':'最新'
 });
 Object.assign(I18N.en, {
@@ -4984,7 +4984,7 @@ Object.assign(I18N.en, {
   'mkt-loading':'Loading candles…','mkt-live':'Live','mkt-connecting':'Connecting','mkt-reconnecting':'Reconnecting',
   'mkt-error':'Load failed','mkt-empty':'No candles',
   'mkt-bars-count':'{n} candles',
-  'mkt-note':'Crypto candles come from Binance spot realtime klines. When there are no trades, the latest candle stays unchanged and volume can be 0.',
+  'mkt-note':'Crypto candles come from Binance spot realtime klines. US stocks, ETFs, and index products come from the OKX realtime websocket. When there are no trades, the latest candle stays unchanged and volume can be 0.',
   'mkt-hover':'Crosshair','mkt-latest':'Latest'
 });
 
@@ -7433,21 +7433,40 @@ window.addEventListener('resize', () => {
   if (curView === 'dashboard') renderLineChart('dash-line-chart');
 });
 
-// ── MARKET CHART (Binance spot crypto realtime) ──
+// ── MARKET CHART (Binance spot crypto + OKX US products, realtime websockets) ──
 // Lightweight Charts™ 5.4.0, Apache-2.0. The chart keeps the TradingView attribution logo.
 (function(){
   const SYMBOL_CATALOG = [
+    { id:'US500-USDT-SWAP', zh:'標普500', en:'S&P 500', sub:'US500', badge:'500', color:'#f23645', kind:'index' },
+    { id:'US100-USDT-SWAP', zh:'納指', en:'Nasdaq', sub:'US100', badge:'100', color:'#2962ff', kind:'index' },
+    { id:'XSPY-USDT', zh:'SPY', en:'SPY', sub:'XSPY-USDT', badge:'SPY', color:'#089981', kind:'etf' },
+    { id:'XQQQ-USDT', zh:'QQQ', en:'QQQ', sub:'XQQQ-USDT', badge:'QQQ', color:'#7b1fa2', kind:'etf' },
+    { id:'XAAPL-USDT', zh:'AAPL', en:'AAPL', sub:'XAAPL-USDT', badge:'A', color:'#131722', kind:'stock' },
     { id:'BTCUSDT', zh:'BTC', en:'BTC', sub:'BTCUSDT', badge:'₿', color:'#f7931a', kind:'crypto' },
     { id:'ETHUSDT', zh:'ETH', en:'ETH', sub:'ETHUSDT', badge:'Ξ', color:'#627eea', kind:'crypto' },
     { id:'SOLUSDT', zh:'SOL', en:'SOL', sub:'SOLUSDT', badge:'S', color:'#14b8a6', kind:'crypto' }
   ];
+  const VENUE_OKX = 'okx';
   const VENUE_BINANCE = 'binance';
-  const MARKET_VENUES = [VENUE_BINANCE];
+  const MARKET_VENUES = [VENUE_OKX, VENUE_BINANCE];
   const VENUE_BLOCKLIST = {
+    okx: new Set(['SPX-USDT-SWAP']),
     binance: new Set(['SPXUSDT', 'SPYUSDT', 'QQQUSDT', 'AAPLUSDT'])
   };
   const BINANCE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
+  const OKX_PUBLIC_WS = 'wss://ws.okx.com/ws/v5/public';
+  const OKX_BUSINESS_WS = 'wss://ws.okx.com/ws/v5/business';
   const MARKET_SEARCH_GROUPS = [
+    { id:'sp500', zh:'標普500', en:'S&P 500', terms:['spx','sp500','us500','500','標普','标普','s&p','gspc'],
+      venues:{ okx:'US500-USDT-SWAP' } },
+    { id:'ndx', zh:'納指', en:'Nasdaq 100', terms:['ndx','nasdaq','us100','100','納指','纳指'],
+      venues:{ okx:'US100-USDT-SWAP' } },
+    { id:'spy', zh:'SPY', en:'SPY', terms:['spy','xspy'],
+      venues:{ okx:'XSPY-USDT' } },
+    { id:'qqq', zh:'QQQ', en:'QQQ', terms:['qqq','xqqq'],
+      venues:{ okx:'XQQQ-USDT' } },
+    { id:'aapl', zh:'AAPL', en:'AAPL', terms:['aapl','xaapl'],
+      venues:{ okx:'XAAPL-USDT' } },
     { id:'btc', zh:'BTC', en:'BTC', terms:['btc','bitcoin','比特'],
       venues:{ binance:'BTCUSDT' } },
     { id:'eth', zh:'ETH', en:'ETH', terms:['eth','ethereum','以太'],
@@ -7456,6 +7475,13 @@ window.addEventListener('resize', () => {
       venues:{ binance:'SOLUSDT' } }
   ];
   const LEGACY_MARKET_KEY_MAP = {
+    'yahoo:^GSPC':'okx:US500-USDT-SWAP', 'yahoo:GSPC':'okx:US500-USDT-SWAP', '^GSPC':'okx:US500-USDT-SWAP',
+    'yahoo:^NDX':'okx:US100-USDT-SWAP', 'yahoo:NDX':'okx:US100-USDT-SWAP', '^NDX':'okx:US100-USDT-SWAP',
+    'yahoo:SPY':'okx:XSPY-USDT', 'alpaca:SPY':'okx:XSPY-USDT', 'okx:SPY-USDT-SWAP':'okx:XSPY-USDT', 'SPY-USDT-SWAP':'okx:XSPY-USDT',
+    'yahoo:QQQ':'okx:XQQQ-USDT', 'alpaca:QQQ':'okx:XQQQ-USDT', 'okx:QQQ-USDT-SWAP':'okx:XQQQ-USDT', 'QQQ-USDT-SWAP':'okx:XQQQ-USDT',
+    'yahoo:AAPL':'okx:XAAPL-USDT', 'alpaca:AAPL':'okx:XAAPL-USDT', 'okx:AAPL-USDT-SWAP':'okx:XAAPL-USDT', 'AAPL-USDT-SWAP':'okx:XAAPL-USDT',
+    'okx:US500-USDT-SWAP':'okx:US500-USDT-SWAP', 'US500-USDT-SWAP':'okx:US500-USDT-SWAP',
+    'okx:US100-USDT-SWAP':'okx:US100-USDT-SWAP', 'US100-USDT-SWAP':'okx:US100-USDT-SWAP',
     'okx:BTC-USDT':'binance:BTCUSDT', 'BTC-USDT':'binance:BTCUSDT', 'okx:BTC-USDT-SWAP':'binance:BTCUSDT', 'hl:BTC':'binance:BTCUSDT', 'bitget:BTCUSDT':'binance:BTCUSDT', 'gate:BTC_USDT':'binance:BTCUSDT', 'coinbase:BTC-USD':'binance:BTCUSDT',
     'okx:ETH-USDT':'binance:ETHUSDT', 'ETH-USDT':'binance:ETHUSDT', 'okx:ETH-USDT-SWAP':'binance:ETHUSDT', 'hl:ETH':'binance:ETHUSDT', 'bitget:ETHUSDT':'binance:ETHUSDT', 'gate:ETH_USDT':'binance:ETHUSDT', 'coinbase:ETH-USD':'binance:ETHUSDT',
     'okx:SOL-USDT-SWAP':'binance:SOLUSDT', 'SOL-USDT-SWAP':'binance:SOLUSDT', 'hl:SOL':'binance:SOLUSDT', 'bitget:SOLUSDT':'binance:SOLUSDT', 'gate:SOL_USDT':'binance:SOLUSDT', 'coinbase:SOL-USD':'binance:SOLUSDT'
@@ -7463,8 +7489,12 @@ window.addEventListener('resize', () => {
   const symbolMetaExtra = {};
   let binanceSymbolSet = null;
   let binanceSearchLoad = null;
+  let okxInstrumentSet = new Set(['US500-USDT-SWAP','US100-USDT-SWAP','XSPY-USDT','XQQQ-USDT','XAAPL-USDT']);
+  let okxSearchLoad = null;
+  let okxCatalogReady = false;
+  let okxWsPingTimer = null;
   let chartQuoteSnap = {};
-  const DEFAULT_WATCHLIST = ['binance:BTCUSDT','binance:ETHUSDT','binance:SOLUSDT'];
+  const DEFAULT_WATCHLIST = ['okx:US500-USDT-SWAP','okx:US100-USDT-SWAP','okx:XSPY-USDT','okx:XQQQ-USDT','okx:XAAPL-USDT','binance:BTCUSDT','binance:ETHUSDT','binance:SOLUSDT'];
   function watchlistTitle(){ return curLang === 'zh' ? '觀察名單' : 'Watchlist'; }
   const DEFAULT_IND_STYLES = {
     ma:[
@@ -7976,6 +8006,7 @@ window.addEventListener('resize', () => {
     if(!key || typeof key !== 'string') return null;
     const first = key.indexOf(':');
     if(first < 0){
+      if(/^X[A-Z0-9]+-USDT$/.test(key) || /-USDT-SWAP$/.test(key)) return { venue: VENUE_OKX, instrument: key, key: encodeMarketKey(VENUE_OKX, key) };
       if(/USDT$/.test(key)) return { venue: VENUE_BINANCE, instrument: key, key: encodeMarketKey(VENUE_BINANCE, key) };
       return { venue: '', instrument: key, key };
     }
@@ -7990,10 +8021,24 @@ window.addEventListener('resize', () => {
     if(!parsed) return '';
     if(LEGACY_MARKET_KEY_MAP[parsed.key]) return LEGACY_MARKET_KEY_MAP[parsed.key];
     if(LEGACY_MARKET_KEY_MAP[parsed.instrument]) return LEGACY_MARKET_KEY_MAP[parsed.instrument];
+    if(parsed.venue === VENUE_OKX){
+      return isBlockedMarketKey(parsed.key) ? '' : parsed.key;
+    }
     if(parsed.venue === VENUE_BINANCE){
       return isBlockedMarketKey(parsed.key) ? '' : parsed.key;
     }
     const inst = String(parsed.instrument || '').replace(/^xyz:/, '');
+    if(/^X[A-Z0-9]+-USDT$/.test(inst) || inst === 'US500-USDT-SWAP' || inst === 'US100-USDT-SWAP'){
+      const next = encodeMarketKey(VENUE_OKX, inst);
+      return isBlockedMarketKey(next) ? '' : next;
+    }
+    const stockSwap = /^([A-Z0-9]+)-USDT-SWAP$/.exec(inst);
+    if(stockSwap && stockSwap[1] !== 'BTC' && stockSwap[1] !== 'ETH' && stockSwap[1] !== 'SOL' && stockSwap[1] !== 'SPX'){
+      const spot = 'X' + stockSwap[1] + '-USDT';
+      if(okxInstrumentSet && okxInstrumentSet.has(spot)) return encodeMarketKey(VENUE_OKX, spot);
+      const next = encodeMarketKey(VENUE_OKX, inst);
+      return isBlockedMarketKey(next) ? '' : next;
+    }
     const m = /^([A-Z0-9]+)[-_]?USDT(-SWAP)?$/.exec(inst) || /^([A-Z0-9]+)-(USD|USDT)$/.exec(inst);
     if(m){
       const next = encodeMarketKey(VENUE_BINANCE, m[1] + 'USDT');
@@ -8060,6 +8105,7 @@ window.addEventListener('resize', () => {
     }
   }
   function venueInstrumentSet(venue){
+    if(venue === VENUE_OKX) return okxInstrumentSet;
     if(venue === VENUE_BINANCE) return binanceSymbolSet;
     return null;
   }
@@ -8073,12 +8119,15 @@ window.addEventListener('resize', () => {
   }
   function isBlockedMarketKey(key){
     const parsed = decodeMarketKey(key);
-    if(!parsed || parsed.venue !== VENUE_BINANCE) return true;
+    if(!parsed || MARKET_VENUES.indexOf(parsed.venue) < 0) return true;
     const block = VENUE_BLOCKLIST[parsed.venue];
-    return !!(block && block.has(parsed.instrument));
+    if(block && block.has(parsed.instrument)) return true;
+    if(parsed.venue === VENUE_OKX && okxCatalogReady && okxInstrumentSet && !okxInstrumentSet.has(parsed.instrument)) return true;
+    return false;
   }
   function venueLabel(venue){
     const labels = {
+      okx:'OKX',
       binance:'Binance'
     };
     return labels[venue] || venue;
@@ -8096,7 +8145,7 @@ window.addEventListener('resize', () => {
     if(!sym) return false;
     if(sym.kind === 'etf') return true;
     const inst = String(sym.instrument || sym.sub || sym.id || '').toUpperCase();
-    return inst === 'SPY' || inst === 'QQQ';
+    return inst === 'SPY' || inst === 'QQQ' || inst === 'XSPY-USDT' || inst === 'XQQQ-USDT';
   }
   function symbolBadgeFromInstrument(instrument){
     const base = instrument.replace(/^xyz:/, '').replace(/-USDT(-SWAP)?$/, '');
@@ -8133,7 +8182,7 @@ window.addEventListener('resize', () => {
       sub: instrument,
       badge: known ? known.badge : symbolBadgeFromInstrument(instrument),
       color: known ? known.color : symbolColorFromInstrument(instrument),
-      kind: known ? known.kind : (parsed.venue === VENUE_BINANCE ? 'crypto' : ''),
+      kind: known ? known.kind : (parsed.venue === VENUE_BINANCE ? 'crypto' : parsed.venue === VENUE_OKX ? 'stock' : ''),
       sourceLabel: venueLabel(parsed.venue)
     };
   }
@@ -8175,8 +8224,38 @@ window.addEventListener('resize', () => {
     });
     return binanceSearchLoad;
   }
+  function isOkxUsInstrument(row, instType){
+    if(!row || !row.instId || row.state !== 'live') return false;
+    if(String(row.instCategory) !== '3') return false;
+    if(VENUE_BLOCKLIST.okx.has(row.instId)) return false;
+    if(instType === 'SPOT') return row.quoteCcy === 'USDT' && /^X[A-Z0-9]+-USDT$/.test(row.instId);
+    if(instType === 'SWAP') return /-USDT-SWAP$/.test(row.instId);
+    return false;
+  }
+  async function ensureOkxInstruments(){
+    if(okxSearchLoad) return okxSearchLoad;
+    okxSearchLoad = (async () => {
+      const set = new Set(okxInstrumentSet || []);
+      for(const instType of ['SPOT', 'SWAP']){
+        const res = await fetch('https://www.okx.com/api/v5/public/instruments?instType=' + instType, { cache:'no-store' });
+        const json = await res.json();
+        if(String(json.code) !== '0' || !Array.isArray(json.data)) continue;
+        json.data.forEach(row => {
+          if(isOkxUsInstrument(row, instType)) set.add(row.instId);
+        });
+      }
+      ['US500-USDT-SWAP','US100-USDT-SWAP','XSPY-USDT','XQQQ-USDT','XAAPL-USDT'].forEach(id => set.add(id));
+      okxInstrumentSet = set;
+      okxCatalogReady = true;
+      return set;
+    })().catch(() => {
+      okxSearchLoad = null;
+      return okxInstrumentSet;
+    });
+    return okxSearchLoad;
+  }
   async function ensureMarketSearchData(){
-    await ensureBinanceSymbols();
+    await Promise.all([ensureOkxInstruments(), ensureBinanceSymbols()]);
   }
   function offerSearchScore(tokens, q){
     const needle = String(q || '').trim().toLowerCase();
@@ -8191,6 +8270,10 @@ window.addEventListener('resize', () => {
     const tokens = [instrument];
     if(venue === VENUE_BINANCE){
       if(/USDT$/.test(instrument)) tokens.push(instrument.slice(0, -4));
+    } else if(venue === VENUE_OKX){
+      tokens.push(instrument.replace(/-USDT(-SWAP)?$/, '').replace(/^X/, ''));
+      if(instrument === 'US500-USDT-SWAP') tokens.push('US500', 'SPX', 'SP500', 'GSPC');
+      if(instrument === 'US100-USDT-SWAP') tokens.push('US100', 'NDX', 'NAS100');
     }
     const parsed = decodeMarketKey(encodeMarketKey(venue, instrument));
     const meta = catalogSymbol(parsed.key);
@@ -8239,6 +8322,8 @@ window.addEventListener('resize', () => {
       offers.sort((a, b) => a.score - b.score || a.inWatch - b.inWatch || a.key.localeCompare(b.key));
       if(!q){
         const prefer = [
+          encodeMarketKey(VENUE_OKX, 'US500-USDT-SWAP'), encodeMarketKey(VENUE_OKX, 'US100-USDT-SWAP'),
+          encodeMarketKey(VENUE_OKX, 'XSPY-USDT'), encodeMarketKey(VENUE_OKX, 'XQQQ-USDT'), encodeMarketKey(VENUE_OKX, 'XAAPL-USDT'),
           encodeMarketKey(VENUE_BINANCE, 'BTCUSDT'), encodeMarketKey(VENUE_BINANCE, 'ETHUSDT'), encodeMarketKey(VENUE_BINANCE, 'SOLUSDT')
         ];
         const head = prefer.map(key => offers.find(row => row.key === key)).filter(Boolean);
@@ -8254,6 +8339,7 @@ window.addEventListener('resize', () => {
       if(group.venues) Object.entries(group.venues).forEach(([venue, instrument]) => pushOffer(venue, instrument, q ? Math.min(score, offerSearchScore(catalogSearchTokens(venue, instrument), q)) : 0));
     });
     if(!q) return finish();
+    scanVenueCatalog(VENUE_OKX, okxInstrumentSet, q, pushOffer);
     scanVenueCatalog(VENUE_BINANCE, binanceSymbolSet, q, pushOffer);
     return finish();
   }
@@ -9349,6 +9435,7 @@ window.addEventListener('resize', () => {
     if(!parsed) return sym.badge || sym.en;
     const inst = parsed.instrument;
     if(parsed.venue === VENUE_BINANCE) return inst.replace(/USDT$/, '');
+    if(parsed.venue === VENUE_OKX) return inst.replace(/-USDT(-SWAP)?$/, '').replace(/^X/, '');
     return inst;
   }
   function watchlistTableRow(sym){
@@ -10006,6 +10093,19 @@ window.addEventListener('resize', () => {
       const parsed = decodeMarketKey(sym.id);
       if(!parsed) return;
       try {
+        if(parsed.venue === VENUE_OKX){
+          const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + encodeURIComponent(parsed.instrument), { cache:'no-store' });
+          const json = await res.json();
+          const row = (json.data || [])[0];
+          if(!row) return;
+          quotes[sym.id] = {
+            last: Number(row.last),
+            open24h: Number(row.open24h),
+            lastText: String(row.last),
+            openText: String(row.open24h)
+          };
+          return;
+        }
         if(parsed.venue === VENUE_BINANCE){
           const row = await fetchBinanceRest('/api/v3/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument));
           if(!row || !row.lastPrice) return;
@@ -10108,7 +10208,57 @@ window.addEventListener('resize', () => {
     const gen = wlTickerGen;
     const byVenue = watchlistKeysByVenue();
     const binance = byVenue[VENUE_BINANCE] || [];
+    const okx = byVenue[VENUE_OKX] || [];
     connectBinanceWatchlistTickers(gen, binance);
+    connectOkxWatchlistTickers(gen, okx);
+  }
+  function connectOkxWatchlistTickers(gen, okxKeys){
+    if(!okxKeys.length) return;
+    const instIds = okxKeys.map(parsed => parsed.instrument);
+    let socket;
+    try { socket = new WebSocket(OKX_PUBLIC_WS); } catch(_){ return; }
+    wlTickerSockets.push(socket);
+    socket.onopen = () => {
+      if(gen !== wlTickerGen) return;
+      const args = instIds.map(instId => ({ channel:'tickers', instId }));
+      for(let i = 0; i < args.length; i += 20){
+        try { socket.send(JSON.stringify({ op:'subscribe', args: args.slice(i, i + 20) })); } catch(_){}
+      }
+      if(wlTickerPingTimer) clearInterval(wlTickerPingTimer);
+      wlTickerPingTimer = setInterval(() => {
+        if(socket.readyState === 1){
+          try { socket.send('ping'); } catch(_){}
+        }
+      }, 15000);
+      wlTickerLive = true;
+    };
+    socket.onmessage = (event) => {
+      if(gen !== wlTickerGen || event.data === 'pong') return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch(_){ return; }
+      if(msg.event === 'error' || !Array.isArray(msg.data) || !msg.arg) return;
+      if(msg.arg.channel !== 'tickers') return;
+      const instId = msg.arg.instId;
+      const marketKey = encodeMarketKey(VENUE_OKX, instId);
+      if(watchlistIds.indexOf(marketKey) < 0) return;
+      msg.data.forEach(row => {
+        const last = Number(row.last);
+        const open24h = Number(row.open24h);
+        if(!Number.isFinite(last)) return;
+        commitWlQuote(marketKey, {
+          last,
+          open24h: Number.isFinite(open24h) ? open24h : last,
+          lastText: String(row.last),
+          openText: String(Number.isFinite(open24h) ? open24h : row.last)
+        });
+      });
+    };
+    socket.onerror = () => { try { socket.close(); } catch(_){} };
+    socket.onclose = () => {
+      if(gen !== wlTickerGen || paused || curView !== 'charts') return;
+      wlTickerLive = wlTickerSockets.some(s => s !== socket && s.readyState === 1);
+      scheduleWatchlistTickerReconnect();
+    };
   }
   let drawings = [];
   let selectedDrawId = null;
@@ -13349,6 +13499,7 @@ window.addEventListener('resize', () => {
   }
   function closeWs(){
     wsGen += 1;
+    if(okxWsPingTimer){ clearInterval(okxWsPingTimer); okxWsPingTimer = null; }
     if(!ws) return;
     const old = ws;
     ws = null;
@@ -13362,6 +13513,46 @@ window.addEventListener('resize', () => {
     const parsed = decodeMarketKey(symbolId);
     if(!parsed) return;
     if(parsed.venue === VENUE_BINANCE) connectBinanceWs(parsed.instrument);
+    if(parsed.venue === VENUE_OKX) connectOkxWs(parsed.instrument);
+  }
+  function connectOkxWs(instId){
+    closeWs();
+    const gen = wsGen;
+    const spec = currentBar();
+    let socket;
+    try { socket = new WebSocket(OKX_BUSINESS_WS); }
+    catch(_){ setLive('error'); return; }
+    ws = socket;
+    okxWsPingTimer = setInterval(() => {
+      if(socket.readyState === 1){
+        try { socket.send('ping'); } catch(_){}
+      }
+    }, 15000);
+    socket.onopen = () => {
+      if(gen !== wsGen) return;
+      retry = 0;
+      socket.send(JSON.stringify({ op:'subscribe', args:[{ channel:spec.channel, instId }] }));
+      setLive('live');
+    };
+    socket.onmessage = (event) => {
+      if(gen !== wsGen || event.data === 'pong') return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch(_){ return; }
+      if(msg.event === 'error'){ setLive('error'); return; }
+      if(!Array.isArray(msg.data)) return;
+      const arg = msg.arg || {};
+      if(arg.channel !== spec.channel || arg.instId !== instId) return;
+      msg.data.forEach(applyLiveRow);
+    };
+    socket.onerror = () => { try { socket.close(); } catch(_){} };
+    socket.onclose = () => {
+      if(okxWsPingTimer){ clearInterval(okxWsPingTimer); okxWsPingTimer = null; }
+      if(gen !== wsGen || paused || curView !== 'charts') return;
+      setLive('reconnecting');
+      const wait = Math.min(15000, 1000 * Math.pow(2, retry));
+      retry += 1;
+      setTimeout(() => { if(gen === wsGen && !paused && curView === 'charts') connectWs(); }, wait);
+    };
   }
   function connectBinanceWs(symbol){
     closeWs();
@@ -13465,6 +13656,11 @@ window.addEventListener('resize', () => {
         const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
         return { candles: older, exhausted: older.length < 80 };
       }
+      if(parsed.venue === VENUE_OKX){
+        const r = await fetchOkxCandlesOlder(parsed.instrument, bar, oldestTimeSec);
+        const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
+        return { candles: older, exhausted: !!r.exhausted && older.length < 40 };
+      }
       return { candles: [], exhausted: true };
     } catch(_){
       return { candles: [], exhausted: false };
@@ -13474,7 +13670,67 @@ window.addEventListener('resize', () => {
     const parsed = decodeMarketKey(marketKey);
     if(!parsed) throw new Error('symbol');
     if(parsed.venue === VENUE_BINANCE) return fetchBinanceCandles(parsed.instrument, bar);
+    if(parsed.venue === VENUE_OKX) return fetchOkxCandles(parsed.instrument, bar);
     throw new Error('unsupported venue');
+  }
+  async function fetchOkxCandlePages(endpoint, instId, bar, afterMs, maxPages){
+    const rows = [];
+    let after = afterMs;
+    const limit = endpoint === 'history-candles' ? 100 : 300;
+    let exhausted = false;
+    for(let page = 0; page < maxPages; page++){
+      const url = new URL('https://www.okx.com/api/v5/market/' + endpoint);
+      url.searchParams.set('instId', instId);
+      url.searchParams.set('bar', bar);
+      url.searchParams.set('limit', String(limit));
+      if(after) url.searchParams.set('after', after);
+      const res = await fetch(url.toString(), { cache:'no-store' });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      if(String(json.code) !== '0') throw new Error(json.msg || ('OKX ' + json.code));
+      const batch = Array.isArray(json.data) ? json.data : [];
+      if(!batch.length){
+        exhausted = true;
+        break;
+      }
+      rows.push(...batch);
+      after = batch[batch.length - 1][0];
+      if(batch.length < limit){
+        exhausted = true;
+        break;
+      }
+    }
+    return { rows, exhausted };
+  }
+  async function fetchOkxCandles(instId, bar){
+    const pages = bar === '1W' ? 2 : (bar === '1D' ? 8 : 3);
+    const packed = await fetchOkxCandlePages('candles', instId, bar, '', pages);
+    const map = new Map();
+    packed.rows.forEach(row => {
+      const parsed = parseRow(row);
+      if(parsed && !map.has(parsed.time)) map.set(parsed.time, parsed);
+    });
+    return mergeCandlesWithPrecision([...map.values()]);
+  }
+  async function fetchOkxCandlesOlder(instId, bar, oldestTimeSec){
+    const afterMs = String(Math.floor(oldestTimeSec * 1000));
+    const recentPages = bar === '1D' ? 14 : 6;
+    const histPages = bar === '1D' ? 10 : 4;
+    let recent = await fetchOkxCandlePages('candles', instId, bar, afterMs, recentPages);
+    let rows = recent.rows;
+    let exhausted = recent.exhausted;
+    if(!rows.length){
+      const hist = await fetchOkxCandlePages('history-candles', instId, bar, afterMs, histPages);
+      rows = hist.rows;
+      exhausted = hist.exhausted;
+    }
+    const map = new Map();
+    rows.forEach(row => {
+      const parsed = parseRow(row);
+      if(parsed && !map.has(parsed.time)) map.set(parsed.time, parsed);
+    });
+    const packed = mergeCandlesWithPrecision([...map.values()]);
+    return { candles: packed.candles, precision: packed.precision, exhausted };
   }
   const BINANCE_REST_HOSTS = ['https://api.binance.com', 'https://data-api.binance.vision', 'https://api1.binance.com'];
   async function fetchBinanceRest(pathQuery, timeoutMs){
