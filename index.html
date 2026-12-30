@@ -10126,7 +10126,7 @@ window.addEventListener('resize', () => {
     layer.hidden = false;
     layer.innerHTML = '';
     const paneTop = paneBox().h + RSI_PANE_SPLIT_GUTTER;
-    [75, 50, 25].forEach(price => {
+    [70, 50, 30].forEach(price => {
       let y = null;
       try { y = rsiSeries.priceToCoordinate(price); } catch(_){}
       if(y == null || !Number.isFinite(y)) return;
@@ -13922,7 +13922,7 @@ window.addEventListener('resize', () => {
       visible: rsiOn
     }, 1);
     try { rsiSeries.priceScale().applyOptions({ textColor: 'rgba(0,0,0,0)', ticksVisible: false, entireTextOnly: false }); } catch(_){}
-    [75, 50, 25].forEach(price => {
+    [70, 50, 30].forEach(price => {
       rsiSeries.createPriceLine({ price, color: '#787b86', lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
     });
     applyRsiPaneLayout();
