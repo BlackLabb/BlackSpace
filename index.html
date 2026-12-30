@@ -4970,7 +4970,7 @@ Object.assign(I18N.zh, {
   'mkt-loading':'載入 K 線…','mkt-live':'即時','mkt-connecting':'連線中','mkt-reconnecting':'重新連線',
   'mkt-error':'載入失敗','mkt-empty':'沒有 K 線',
   'mkt-bars-count':'{n} 根 K 線',
-  'mkt-note':'加密貨幣走勢來自 Binance 現貨，美股與指數來自 Yahoo Finance（瀏覽器可讀來源，對應 TickWire 的 Alpaca 路徑）。休市或無成交時，最新 K 線會維持不變，成交量可以是 0。',
+  'mkt-note':'加密貨幣走勢來自 Binance 現貨；美股與指數（SPY、QQQ、AAPL、SPX、NDX）經 Cloudflare Worker 轉接 Alpaca（TickWire 美股路徑）。休市或無成交時，最新 K 線會維持不變，成交量可以是 0。',
   'mkt-hover':'十字線','mkt-latest':'最新'
 });
 Object.assign(I18N.en, {
@@ -4984,7 +4984,7 @@ Object.assign(I18N.en, {
   'mkt-loading':'Loading candles…','mkt-live':'Live','mkt-connecting':'Connecting','mkt-reconnecting':'Reconnecting',
   'mkt-error':'Load failed','mkt-empty':'No candles',
   'mkt-bars-count':'{n} candles',
-  'mkt-note':'Crypto from Binance spot; US stocks and index proxies from Yahoo Finance (browser-accessible stand-in for TickWire Alpaca). When the market is closed or there are no trades, the latest candle stays unchanged and volume can be 0.',
+  'mkt-note':'Crypto from Binance spot; US stocks and index proxies (SPY, QQQ, AAPL, SPX, NDX) via the Cloudflare Worker Alpaca proxy (TickWire US path). When the market is closed or there are no trades, the latest candle stays unchanged and volume can be 0.',
   'mkt-hover':'Crosshair','mkt-latest':'Latest'
 });
 
@@ -7433,12 +7433,12 @@ window.addEventListener('resize', () => {
   if (curView === 'dashboard') renderLineChart('dash-line-chart');
 });
 
-// ── MARKET CHART (TickWire-aligned: Binance spot crypto + Yahoo US equities) ──
+// ── MARKET CHART (TickWire: Binance spot crypto + Worker Alpaca US equities) ──
 // Lightweight Charts™ 5.4.0, Apache-2.0. The chart keeps the TradingView attribution logo.
 (function(){
   const SYMBOL_CATALOG = [
-    { id:'^GSPC', zh:'標普500', en:'S&P 500', sub:'^GSPC', badge:'500', color:'#f23645', kind:'index' },
-    { id:'^NDX', zh:'納指', en:'Nasdaq', sub:'^NDX', badge:'100', color:'#2962ff', kind:'index' },
+    { id:'SPX', zh:'標普500', en:'S&P 500', sub:'SPX', badge:'500', color:'#f23645', kind:'index' },
+    { id:'NDX', zh:'納指', en:'Nasdaq', sub:'NDX', badge:'100', color:'#2962ff', kind:'index' },
     { id:'SPY', zh:'SPY', en:'SPY', sub:'SPY', badge:'SPY', color:'#089981', kind:'etf' },
     { id:'QQQ', zh:'QQQ', en:'QQQ', sub:'QQQ', badge:'QQQ', color:'#7b1fa2', kind:'etf' },
     { id:'AAPL', zh:'AAPL', en:'AAPL', sub:'AAPL', badge:'A', color:'#131722', kind:'stock' },
@@ -7446,16 +7446,19 @@ window.addEventListener('resize', () => {
     { id:'ETHUSDT', zh:'ETH', en:'ETH', sub:'ETHUSDT', badge:'Ξ', color:'#627eea', kind:'crypto' },
     { id:'SOLUSDT', zh:'SOL', en:'SOL', sub:'SOLUSDT', badge:'S', color:'#14b8a6', kind:'crypto' }
   ];
-  const VENUE_YAHOO = 'yahoo';
+  const CHART_WORKER_API = 'https://blackspace.markchanchun.workers.dev';
+  const VENUE_ALPACA = 'alpaca';
+  const ALPACA_INDEX_SYMBOLS = new Set(['SPX', 'NDX']);
+  const ALPACA_BAR_MAP = { '1m':'1Min', '5m':'5Min', '1H':'1Hour', '1D':'1Day', '1W':'1Week', '1M':'1Month' };
   const VENUE_OKX = 'okx';
   const VENUE_HL = 'hl';
   const VENUE_BITGET = 'bitget';
   const VENUE_GATE = 'gate';
   const VENUE_BINANCE = 'binance';
   const VENUE_COINBASE = 'coinbase';
-  const MARKET_VENUES = [VENUE_YAHOO, VENUE_BINANCE, VENUE_OKX, VENUE_HL, VENUE_BITGET, VENUE_GATE, VENUE_COINBASE];
+  const MARKET_VENUES = [VENUE_ALPACA, VENUE_BINANCE, VENUE_OKX, VENUE_HL, VENUE_BITGET, VENUE_GATE, VENUE_COINBASE];
   const VENUE_BLOCKLIST = {
-    yahoo: new Set(),
+    alpaca: new Set(),
     okx: new Set(['SPX-USDT-SWAP']),
     hl: new Set(['SPX']),
     bitget: new Set(['SPXUSDT']),
@@ -7469,20 +7472,18 @@ window.addEventListener('resize', () => {
   const BITGET_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1H', '1D':'1D', '1W':'1W', '1M':'1M' };
   const GATE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'7d', '1M':'30d' };
   const BINANCE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
-  const YAHOO_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'60m', '1D':'1d', '1W':'1wk', '1M':'1mo' };
-  const YAHOO_RANGE_MAP = { '1m':'7d', '5m':'60d', '1H':'730d', '1D':'5y', '1W':'10y', '1M':'max' };
   const COINBASE_GRAN_MAP = { '1m':60, '5m':300, '1H':3600, '1D':86400, '1W':86400, '1M':86400 };
   const MARKET_SEARCH_GROUPS = [
     { id:'sp500', zh:'標普500', en:'S&P 500', terms:['spx','sp500','us500','500','標普','标普','s&p','gspc'],
-      venues:{ yahoo:'^GSPC' } },
+      venues:{ alpaca:'SPX' } },
     { id:'ndx', zh:'納指', en:'Nasdaq 100', terms:['ndx','nasdaq','us100','xyz100','100','納指','纳指'],
-      venues:{ yahoo:'^NDX' } },
+      venues:{ alpaca:'NDX' } },
     { id:'spy', zh:'SPY', en:'SPY', terms:['spy'],
-      venues:{ yahoo:'SPY' } },
+      venues:{ alpaca:'SPY' } },
     { id:'qqq', zh:'QQQ', en:'QQQ', terms:['qqq'],
-      venues:{ yahoo:'QQQ' } },
+      venues:{ alpaca:'QQQ' } },
     { id:'aapl', zh:'AAPL', en:'AAPL', terms:['aapl'],
-      venues:{ yahoo:'AAPL' } },
+      venues:{ alpaca:'AAPL' } },
     { id:'btc', zh:'BTC', en:'BTC', terms:['btc','bitcoin','比特'],
       venues:{ binance:'BTCUSDT' } },
     { id:'eth', zh:'ETH', en:'ETH', terms:['eth','ethereum','以太'],
@@ -7491,11 +7492,14 @@ window.addEventListener('resize', () => {
       venues:{ binance:'SOLUSDT' } }
   ];
   const LEGACY_MARKET_KEY_MAP = {
-    'okx:US500-USDT-SWAP':'yahoo:^GSPC', 'US500-USDT-SWAP':'yahoo:^GSPC', 'hl:xyz:SP500':'yahoo:^GSPC', 'bitget:SP500USDT':'yahoo:^GSPC', 'gate:SPX500_USDT':'yahoo:^GSPC',
-    'okx:US100-USDT-SWAP':'yahoo:^NDX', 'US100-USDT-SWAP':'yahoo:^NDX', 'hl:xyz:XYZ100':'yahoo:^NDX', 'bitget:NDX100USDT':'yahoo:^NDX', 'gate:NAS100_USDT':'yahoo:^NDX',
-    'okx:SPY-USDT-SWAP':'yahoo:SPY', 'SPY-USDT-SWAP':'yahoo:SPY', 'bitget:SPYUSDT':'yahoo:SPY', 'gate:SPY_USDT':'yahoo:SPY',
-    'okx:QQQ-USDT-SWAP':'yahoo:QQQ', 'QQQ-USDT-SWAP':'yahoo:QQQ', 'bitget:QQQUSDT':'yahoo:QQQ', 'gate:QQQ_USDT':'yahoo:QQQ',
-    'okx:AAPL-USDT-SWAP':'yahoo:AAPL', 'AAPL-USDT-SWAP':'yahoo:AAPL', 'hl:xyz:AAPL':'yahoo:AAPL', 'bitget:AAPLUSDT':'yahoo:AAPL', 'gate:AAPL_USDT':'yahoo:AAPL',
+    'yahoo:^GSPC':'alpaca:SPX', 'yahoo:GSPC':'alpaca:SPX', '^GSPC':'alpaca:SPX',
+    'yahoo:^NDX':'alpaca:NDX', 'yahoo:NDX':'alpaca:NDX', '^NDX':'alpaca:NDX',
+    'yahoo:SPY':'alpaca:SPY', 'yahoo:QQQ':'alpaca:QQQ', 'yahoo:AAPL':'alpaca:AAPL',
+    'okx:US500-USDT-SWAP':'alpaca:SPX', 'US500-USDT-SWAP':'alpaca:SPX', 'hl:xyz:SP500':'alpaca:SPX', 'bitget:SP500USDT':'alpaca:SPX', 'gate:SPX500_USDT':'alpaca:SPX',
+    'okx:US100-USDT-SWAP':'alpaca:NDX', 'US100-USDT-SWAP':'alpaca:NDX', 'hl:xyz:XYZ100':'alpaca:NDX', 'bitget:NDX100USDT':'alpaca:NDX', 'gate:NAS100_USDT':'alpaca:NDX',
+    'okx:SPY-USDT-SWAP':'alpaca:SPY', 'SPY-USDT-SWAP':'alpaca:SPY', 'bitget:SPYUSDT':'alpaca:SPY', 'gate:SPY_USDT':'alpaca:SPY',
+    'okx:QQQ-USDT-SWAP':'alpaca:QQQ', 'QQQ-USDT-SWAP':'alpaca:QQQ', 'bitget:QQQUSDT':'alpaca:QQQ', 'gate:QQQ_USDT':'alpaca:QQQ',
+    'okx:AAPL-USDT-SWAP':'alpaca:AAPL', 'AAPL-USDT-SWAP':'alpaca:AAPL', 'hl:xyz:AAPL':'alpaca:AAPL', 'bitget:AAPLUSDT':'alpaca:AAPL', 'gate:AAPL_USDT':'alpaca:AAPL',
     'okx:BTC-USDT':'binance:BTCUSDT', 'BTC-USDT':'binance:BTCUSDT', 'okx:BTC-USDT-SWAP':'binance:BTCUSDT', 'hl:BTC':'binance:BTCUSDT', 'bitget:BTCUSDT':'binance:BTCUSDT', 'gate:BTC_USDT':'binance:BTCUSDT', 'coinbase:BTC-USD':'binance:BTCUSDT',
     'okx:ETH-USDT':'binance:ETHUSDT', 'ETH-USDT':'binance:ETHUSDT', 'okx:ETH-USDT-SWAP':'binance:ETHUSDT', 'hl:ETH':'binance:ETHUSDT', 'bitget:ETHUSDT':'binance:ETHUSDT', 'gate:ETH_USDT':'binance:ETHUSDT', 'coinbase:ETH-USD':'binance:ETHUSDT',
     'okx:SOL-USDT-SWAP':'binance:SOLUSDT', 'SOL-USDT-SWAP':'binance:SOLUSDT', 'hl:SOL':'binance:SOLUSDT', 'bitget:SOLUSDT':'binance:SOLUSDT', 'gate:SOL_USDT':'binance:SOLUSDT', 'coinbase:SOL-USD':'binance:SOLUSDT'
@@ -7514,7 +7518,7 @@ window.addEventListener('resize', () => {
   let binanceSearchLoad = null;
   let coinbaseProductSet = null;
   let coinbaseSearchLoad = null;
-  let yahooInstrumentSet = null;
+  let alpacaInstrumentSet = null;
   let hlAllMids = null;
   let hlMidsAt = 0;
   let hlPrevDayMap = null;
@@ -7522,7 +7526,7 @@ window.addEventListener('resize', () => {
   let chartQuoteSnap = {};
   let hlPollTimer = null;
   let venuePollTimer = null;
-  const DEFAULT_WATCHLIST = ['yahoo:^GSPC','yahoo:^NDX','yahoo:SPY','yahoo:QQQ','yahoo:AAPL','binance:BTCUSDT'];
+  const DEFAULT_WATCHLIST = ['alpaca:SPX','alpaca:NDX','alpaca:SPY','alpaca:QQQ','alpaca:AAPL','binance:BTCUSDT'];
   function watchlistTitle(){ return curLang === 'zh' ? '觀察名單' : 'Watchlist'; }
   const DEFAULT_IND_STYLES = {
     ma:[
@@ -7911,7 +7915,7 @@ window.addEventListener('resize', () => {
     if(!Number.isFinite(n)) return fallback;
     return Math.max(2, Math.min(400, n));
   }
-  let symbolId = 'yahoo:^GSPC';
+  let symbolId = 'alpaca:SPX';
   const DEFAULT_CHART_BAR = '1D';
   let barId = DEFAULT_CHART_BAR;
   let maLines = [{ period:20, on:true }, { period:50, on:true }, { period:200, on:true }];
@@ -8044,7 +8048,10 @@ window.addEventListener('resize', () => {
     if(LEGACY_MARKET_KEY_MAP[key]) return LEGACY_MARKET_KEY_MAP[key];
     const parsed = decodeMarketKey(key);
     if(!parsed) return key;
-    if(parsed.venue === VENUE_YAHOO || parsed.venue === VENUE_BINANCE) return parsed.key;
+    if(parsed.venue === 'yahoo'){
+      return encodeMarketKey(VENUE_ALPACA, normalizeAlpacaInstrument(parsed.instrument));
+    }
+    if(parsed.venue === VENUE_ALPACA || parsed.venue === VENUE_BINANCE) return parsed.key;
     if(LEGACY_MARKET_KEY_MAP[parsed.key]) return LEGACY_MARKET_KEY_MAP[parsed.key];
     if(LEGACY_MARKET_KEY_MAP[parsed.instrument]) return LEGACY_MARKET_KEY_MAP[parsed.instrument];
     if(parsed.venue === VENUE_OKX || parsed.venue === VENUE_HL || parsed.venue === VENUE_BITGET || parsed.venue === VENUE_GATE || parsed.venue === VENUE_COINBASE){
@@ -8109,7 +8116,7 @@ window.addEventListener('resize', () => {
     }
   }
   function venueInstrumentSet(venue){
-    if(venue === VENUE_YAHOO) return yahooInstrumentSet;
+    if(venue === VENUE_ALPACA) return alpacaInstrumentSet;
     if(venue === VENUE_OKX) return okxInstrumentSet;
     if(venue === VENUE_HL) return hlInstrumentSet;
     if(venue === VENUE_BITGET) return bitgetInstrumentSet;
@@ -8134,7 +8141,7 @@ window.addEventListener('resize', () => {
   }
   function venueLabel(venue){
     const labels = {
-      yahoo:'Yahoo',
+      alpaca:'Alpaca',
       okx:'OKX',
       hl:'Hyperliquid',
       bitget:'Bitget',
@@ -8156,7 +8163,7 @@ window.addEventListener('resize', () => {
   function isEtfSymbol(sym){
     if(!sym) return false;
     if(sym.kind === 'etf') return true;
-    const inst = String(sym.instrument || sym.sub || sym.id || '').replace(/^yahoo:/, '').toUpperCase();
+    const inst = String(sym.instrument || sym.sub || sym.id || '').replace(/^alpaca:/, '').toUpperCase();
     return inst === 'SPY' || inst === 'QQQ';
   }
   function symbolBadgeFromInstrument(instrument){
@@ -8194,7 +8201,7 @@ window.addEventListener('resize', () => {
       sub: instrument,
       badge: known ? known.badge : symbolBadgeFromInstrument(instrument),
       color: known ? known.color : symbolColorFromInstrument(instrument),
-      kind: known ? known.kind : (parsed.venue === VENUE_YAHOO ? 'stock' : parsed.venue === VENUE_BINANCE ? 'crypto' : ''),
+      kind: known ? known.kind : (parsed.venue === VENUE_ALPACA ? 'stock' : parsed.venue === VENUE_BINANCE ? 'crypto' : ''),
       sourceLabel: venueLabel(parsed.venue)
     };
   }
@@ -8312,14 +8319,89 @@ window.addEventListener('resize', () => {
     });
     return gateSearchLoad;
   }
-  function ensureYahooSymbols(){
-    if(yahooInstrumentSet) return yahooInstrumentSet;
+  function normalizeAlpacaInstrument(instr){
+    const u = String(instr || '').trim().toUpperCase();
+    if(u === '^GSPC' || u === 'GSPC') return 'SPX';
+    if(u === '^NDX') return 'NDX';
+    return u;
+  }
+  function alpacaInstrumentIsIndex(symbol){
+    return ALPACA_INDEX_SYMBOLS.has(normalizeAlpacaInstrument(symbol));
+  }
+  function alpacaLookbackSec(bar, pages){
+    const page = Math.max(1, pages || 1);
+    const per = { '1m':7 * 86400, '5m':60 * 86400, '1H':180 * 86400, '1D':400 * 86400, '1W':1200 * 86400, '1M':3600 * 86400 };
+    return (per[bar] || 400 * 86400) * page;
+  }
+  async function fetchAlpacaWorkerJson(path, params, timeoutMs){
+    const url = new URL(CHART_WORKER_API + path);
+    Object.entries(params || {}).forEach(([key, val]) => {
+      if(val == null || val === '') return;
+      url.searchParams.set(key, String(val));
+    });
+    const res = await fetch(url.toString(), { cache:'no-store', signal: AbortSignal.timeout(timeoutMs || 15000) });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+  function parseAlpacaCandlesPayload(json){
+    const raw = (json && json.candles) || [];
+    const list = raw.map(row => {
+      const time = Number(row.time);
+      const open = Number(row.open), high = Number(row.high), low = Number(row.low), close = Number(row.close);
+      const vol = Number(row.vol != null ? row.vol : row.volume);
+      if(!Number.isFinite(time) || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close)) return null;
+      return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
+    }).filter(Boolean);
+    return mergeCandlesWithPrecision(list);
+  }
+  async function fetchAlpacaCandles(symbol, bar){
+    const sym = normalizeAlpacaInstrument(symbol);
+    const index = alpacaInstrumentIsIndex(sym);
+    const timeframe = ALPACA_BAR_MAP[bar] || '1Day';
+    const end = Math.floor(Date.now() / 1000);
+    const start = end - alpacaLookbackSec(bar, 1);
+    const path = index ? '/alpaca/index-bars' : '/alpaca/bars';
+    const params = { symbol: sym, timeframe, start, end };
+    if(!index) params.limit = '1000';
+    const json = await fetchAlpacaWorkerJson(path, params);
+    return parseAlpacaCandlesPayload(json);
+  }
+  async function fetchAlpacaCandlesBefore(symbol, bar, beforeSec){
+    const sym = normalizeAlpacaInstrument(symbol);
+    const index = alpacaInstrumentIsIndex(sym);
+    const timeframe = ALPACA_BAR_MAP[bar] || '1Day';
+    const end = Math.floor(beforeSec) - 1;
+    const start = Math.max(0, end - alpacaLookbackSec(bar, 1));
+    const path = index ? '/alpaca/index-bars' : '/alpaca/bars';
+    const params = { symbol: sym, timeframe, start, end };
+    if(!index) params.limit = '1000';
+    const json = await fetchAlpacaWorkerJson(path, params);
+    return parseAlpacaCandlesPayload(json);
+  }
+  async function fetchAlpacaQuote(symbol){
+    const sym = normalizeAlpacaInstrument(symbol);
+    const path = alpacaInstrumentIsIndex(sym) ? '/alpaca/index-quote' : '/alpaca/quote';
+    try {
+      const json = await fetchAlpacaWorkerJson(path, { symbol: sym }, 8000);
+      const last = Number(json.last != null ? json.last : json.price);
+      const open24h = Number(json.open24h != null ? json.open24h : (json.prevClose != null ? json.prevClose : json.open));
+      if(!Number.isFinite(last)) return null;
+      return {
+        last,
+        open24h: Number.isFinite(open24h) ? open24h : last,
+        lastText: String(json.lastText != null ? json.lastText : last),
+        openText: String(json.openText != null ? json.openText : (Number.isFinite(open24h) ? open24h : last))
+      };
+    } catch(_){ return null; }
+  }
+  function ensureAlpacaSymbols(){
+    if(alpacaInstrumentSet) return alpacaInstrumentSet;
     const set = new Set();
-    MARKET_SEARCH_GROUPS.forEach(row => { if(row.venues && row.venues.yahoo) set.add(row.venues.yahoo); });
+    MARKET_SEARCH_GROUPS.forEach(row => { if(row.venues && row.venues.alpaca) set.add(row.venues.alpaca); });
     SYMBOL_CATALOG.forEach(sym => {
       if(sym && (sym.kind === 'index' || sym.kind === 'etf' || sym.kind === 'stock')) set.add(sym.id);
     });
-    yahooInstrumentSet = set;
+    alpacaInstrumentSet = set;
     return set;
   }
   async function ensureBinanceSymbols(){
@@ -8367,7 +8449,7 @@ window.addEventListener('resize', () => {
     return coinbaseSearchLoad;
   }
   async function ensureMarketSearchData(){
-    ensureYahooSymbols();
+    ensureAlpacaSymbols();
     await ensureBinanceSymbols();
   }
   function offerSearchScore(tokens, q){
@@ -8381,8 +8463,10 @@ window.addEventListener('resize', () => {
   }
   function catalogSearchTokens(venue, instrument){
     const tokens = [instrument];
-    if(venue === VENUE_YAHOO){
+    if(venue === VENUE_ALPACA){
       tokens.push(instrument.replace(/^\^/, ''));
+      if(instrument === 'SPX') tokens.push('US500', 'GSPC', 'SP500');
+      if(instrument === 'NDX') tokens.push('US100', 'NAS100');
     } else if(venue === VENUE_OKX){
       tokens.push(instrument.replace(/-USDT-SWAP$/, '').replace(/-USDT$/, ''));
       if(/^X[A-Z0-9]+-USDT$/.test(instrument)) tokens.push(instrument.slice(1, -5));
@@ -8442,8 +8526,8 @@ window.addEventListener('resize', () => {
       offers.sort((a, b) => a.score - b.score || a.inWatch - b.inWatch || a.key.localeCompare(b.key));
       if(!q){
         const prefer = [
-          encodeMarketKey(VENUE_YAHOO, '^GSPC'), encodeMarketKey(VENUE_YAHOO, '^NDX'),
-          encodeMarketKey(VENUE_YAHOO, 'SPY'), encodeMarketKey(VENUE_YAHOO, 'QQQ'), encodeMarketKey(VENUE_YAHOO, 'AAPL'),
+          encodeMarketKey(VENUE_ALPACA, 'SPX'), encodeMarketKey(VENUE_ALPACA, 'NDX'),
+          encodeMarketKey(VENUE_ALPACA, 'SPY'), encodeMarketKey(VENUE_ALPACA, 'QQQ'), encodeMarketKey(VENUE_ALPACA, 'AAPL'),
           encodeMarketKey(VENUE_BINANCE, 'BTCUSDT'), encodeMarketKey(VENUE_BINANCE, 'ETHUSDT'), encodeMarketKey(VENUE_BINANCE, 'SOLUSDT')
         ];
         const head = prefer.map(key => offers.find(row => row.key === key)).filter(Boolean);
@@ -8459,7 +8543,7 @@ window.addEventListener('resize', () => {
       if(group.venues) Object.entries(group.venues).forEach(([venue, instrument]) => pushOffer(venue, instrument, q ? Math.min(score, offerSearchScore(catalogSearchTokens(venue, instrument), q)) : 0));
     });
     if(!q) return finish();
-    scanVenueCatalog(VENUE_YAHOO, yahooInstrumentSet, q, pushOffer);
+    scanVenueCatalog(VENUE_ALPACA, alpacaInstrumentSet, q, pushOffer);
     scanVenueCatalog(VENUE_BINANCE, binanceSymbolSet, q, pushOffer);
     return finish();
   }
@@ -9554,9 +9638,9 @@ window.addEventListener('resize', () => {
     const parsed = decodeMarketKey(sym.id);
     if(!parsed) return sym.badge || sym.en;
     const inst = parsed.instrument.replace(/^xyz:/, '');
-    if(parsed.venue === VENUE_YAHOO){
-      if(inst === '^GSPC') return 'US500';
-      if(inst === '^NDX') return 'US100';
+    if(parsed.venue === VENUE_ALPACA){
+      if(inst === 'SPX') return 'US500';
+      if(inst === 'NDX') return 'US100';
       return inst;
     }
     if(parsed.venue === VENUE_OKX) return inst.replace(/-USDT(-SWAP)?$/, '').replace(/^X/, '');
@@ -10302,8 +10386,8 @@ window.addEventListener('resize', () => {
           };
           return;
         }
-        if(parsed.venue === VENUE_YAHOO){
-          const q = await fetchYahooQuote(parsed.instrument);
+        if(parsed.venue === VENUE_ALPACA){
+          const q = await fetchAlpacaQuote(parsed.instrument);
           if(q) quotes[sym.id] = q;
           return;
         }
@@ -10459,8 +10543,8 @@ window.addEventListener('resize', () => {
           });
           return;
         }
-        if(parsed.venue === VENUE_YAHOO){
-          const q = await fetchYahooQuote(parsed.instrument);
+        if(parsed.venue === VENUE_ALPACA){
+          const q = await fetchAlpacaQuote(parsed.instrument);
           if(q) commitWlQuote(key, q);
           return;
         }
@@ -10619,19 +10703,19 @@ window.addEventListener('resize', () => {
     const byVenue = watchlistKeysByVenue();
     const binance = byVenue[VENUE_BINANCE] || [];
     connectBinanceWatchlistTickers(gen, binance);
-    const yahooKeys = watchlistIds.filter(key => {
+    const alpacaKeys = watchlistIds.filter(key => {
       const parsed = decodeMarketKey(key);
-      return parsed && parsed.venue === VENUE_YAHOO;
+      return parsed && parsed.venue === VENUE_ALPACA;
     });
-    if(yahooKeys.length){
-      refreshWlAuxVenueQuotes(yahooKeys);
+    if(alpacaKeys.length){
+      refreshWlAuxVenueQuotes(alpacaKeys);
       if(wlTickerAuxTimer) clearInterval(wlTickerAuxTimer);
       wlTickerAuxTimer = setInterval(() => {
         if(gen !== wlTickerGen || paused || curView !== 'charts') return;
-        refreshWlAuxVenueQuotes(yahooKeys);
+        refreshWlAuxVenueQuotes(alpacaKeys);
       }, 5000);
     }
-    if(!wlTickerSockets.length && yahooKeys.length) wlTickerLive = false;
+    if(!wlTickerSockets.length && alpacaKeys.length) wlTickerLive = false;
   }
   let drawings = [];
   let selectedDrawId = null;
@@ -14203,8 +14287,8 @@ window.addEventListener('resize', () => {
     const parsed = decodeMarketKey(marketKey);
     if(!parsed || !Number.isFinite(oldestTimeSec)) return { candles: [], exhausted: true };
     try {
-      if(parsed.venue === VENUE_YAHOO){
-        const r = await fetchYahooCandlesBefore(parsed.instrument, bar, oldestTimeSec);
+      if(parsed.venue === VENUE_ALPACA){
+        const r = await fetchAlpacaCandlesBefore(parsed.instrument, bar, oldestTimeSec);
         const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
         return { candles: older, exhausted: older.length < 40 };
       }
@@ -14273,7 +14357,7 @@ window.addEventListener('resize', () => {
   async function fetchMarketCandles(marketKey, bar){
     const parsed = decodeMarketKey(marketKey);
     if(!parsed) throw new Error('symbol');
-    if(parsed.venue === VENUE_YAHOO) return fetchYahooCandles(parsed.instrument, bar);
+    if(parsed.venue === VENUE_ALPACA) return fetchAlpacaCandles(parsed.instrument, bar);
     if(parsed.venue === VENUE_BINANCE) return fetchBinanceCandles(parsed.instrument, bar);
     if(parsed.venue === VENUE_HL) return fetchHlCandles(parsed.instrument, bar);
     if(parsed.venue === VENUE_BITGET) return fetchBitgetCandles(parsed.instrument, bar);
@@ -14347,55 +14431,6 @@ window.addEventListener('resize', () => {
       } catch(err){ lastErr = err; }
     }
     throw lastErr || new Error('Binance');
-  }
-  function parseYahooChartJson(json){
-    const result = json && json.chart && Array.isArray(json.chart.result) ? json.chart.result[0] : null;
-    if(!result) return { candles: [], precision: 2 };
-    const ts = result.timestamp || [];
-    const quote = (result.indicators && result.indicators.quote && result.indicators.quote[0]) || {};
-    const opens = quote.open || [];
-    const highs = quote.high || [];
-    const lows = quote.low || [];
-    const closes = quote.close || [];
-    const vols = quote.volume || [];
-    const list = [];
-    for(let i = 0; i < ts.length; i++){
-      const time = Number(ts[i]);
-      const open = Number(opens[i]), high = Number(highs[i]), low = Number(lows[i]), close = Number(closes[i]);
-      const vol = Number(vols[i]);
-      if(!Number.isFinite(time) || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close)) continue;
-      list.push({ time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 });
-    }
-    return mergeCandlesWithPrecision(list);
-  }
-  async function fetchYahooCandles(symbol, bar){
-    const interval = YAHOO_BAR_MAP[bar] || '1d';
-    const range = YAHOO_RANGE_MAP[bar] || '5y';
-    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=' + encodeURIComponent(interval) + '&range=' + encodeURIComponent(range) + '&includeAdjustedClose=true';
-    const json = await fetchJsonWithCors(url);
-    return parseYahooChartJson(json);
-  }
-  async function fetchYahooCandlesBefore(symbol, bar, beforeSec){
-    const interval = YAHOO_BAR_MAP[bar] || '1d';
-    const span = { '1m':7*86400, '5m':60*86400, '1H':180*86400, '1D':800*86400, '1W':2000*86400, '1M':4000*86400 }[bar] || 800*86400;
-    const period2 = Math.floor(beforeSec) - 1;
-    const period1 = Math.max(0, period2 - span);
-    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=' + encodeURIComponent(interval) + '&period1=' + period1 + '&period2=' + period2 + '&includeAdjustedClose=true';
-    const json = await fetchJsonWithCors(url);
-    return parseYahooChartJson(json);
-  }
-  async function fetchYahooQuote(symbol){
-    try {
-      const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=1d&range=5d';
-      const json = await fetchJsonWithCors(url, 8000);
-      const result = json && json.chart && json.chart.result && json.chart.result[0];
-      const meta = result && result.meta;
-      const last = meta && (meta.regularMarketPrice != null ? Number(meta.regularMarketPrice) : Number(meta.chartPreviousClose));
-      const prev = meta && (meta.chartPreviousClose != null ? Number(meta.chartPreviousClose) : Number(meta.previousClose));
-      if(!Number.isFinite(last)) return null;
-      const open24h = Number.isFinite(prev) ? prev : last;
-      return { last, open24h, lastText: String(last), openText: String(open24h) };
-    } catch(_){ return null; }
   }
   async function fetchBinanceCandles(symbol, bar){
     const interval = BINANCE_BAR_MAP[bar] || '1d';
