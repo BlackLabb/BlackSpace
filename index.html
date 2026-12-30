@@ -467,6 +467,7 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-time-axis-labels{position:absolute;left:0;right:0;bottom:18px;height:18px;z-index:23;pointer-events:none;overflow:visible}
 .mkt-time-axis-lbl{position:absolute;bottom:0;font-size:11px;line-height:1;color:#787b86;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;white-space:nowrap}
 #mkt-rsi-axis-labels{position:absolute;inset:0;pointer-events:none;z-index:4}
+#mkt-rsi-level-lines{position:absolute;inset:0;pointer-events:none;z-index:2}
 .mkt-rsi-axis-lbl{position:absolute;right:8px;transform:translateY(-50%);display:flex;align-items:center;gap:5px;color:#787b86;font-size:12px;line-height:1;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;white-space:nowrap}
 .mkt-rsi-axis-lbl::before{content:"";width:4px;height:1px;background:#787b86;flex:0 0 auto}
 .mkt-time-edge-year,.mkt-time-edge-year-r{position:absolute;bottom:18px;z-index:24;font-size:11px;line-height:1;color:#787b86;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;pointer-events:none;white-space:nowrap;max-width:46%}
@@ -7526,7 +7527,7 @@ window.addEventListener('resize', () => {
       { color:'#e91e63', width:2 }
     ],
     vol:{ up:'#089981', down:'#f23645', thickness:2 },
-    rsi:{ color:'#7b1fa2', width:2 }
+    rsi:{ color:'#7b1fa2', width:2, levelDash:2, levelOpacity:45 }
   };
   function validHex(value, fallback){
     return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
@@ -7791,6 +7792,20 @@ window.addEventListener('resize', () => {
     if(!Number.isFinite(n)) return fallback;
     return Math.max(1, Math.min(4, n));
   }
+  function clampRsiLevelDash(value, fallback){
+    const n = parseInt(value, 10);
+    if(!Number.isFinite(n)) return fallback;
+    return Math.max(1, Math.min(4, n));
+  }
+  function clampRsiLevelOpacity(value, fallback){
+    const n = parseInt(value, 10);
+    if(!Number.isFinite(n)) return fallback;
+    return Math.max(10, Math.min(100, n));
+  }
+  function rsiLevelDashPattern(){
+    const dash = clampRsiLevelDash(indStyles.rsi.levelDash, DEFAULT_IND_STYLES.rsi.levelDash);
+    return [[10, 16], [7, 12], [4, 6], [2, 2]][dash - 1];
+  }
   let indStyles = JSON.parse(JSON.stringify(DEFAULT_IND_STYLES));
   try {
     const savedInd = JSON.parse(localStorage.getItem('bs_mkt_ind_styles') || 'null');
@@ -7811,7 +7826,9 @@ window.addEventListener('resize', () => {
       if(savedInd.rsi){
         indStyles.rsi = {
           color: validColorStored(savedInd.rsi.color, DEFAULT_IND_STYLES.rsi.color),
-          width: clampWidth(savedInd.rsi.width, DEFAULT_IND_STYLES.rsi.width)
+          width: clampWidth(savedInd.rsi.width, DEFAULT_IND_STYLES.rsi.width),
+          levelDash: clampRsiLevelDash(savedInd.rsi.levelDash, DEFAULT_IND_STYLES.rsi.levelDash),
+          levelOpacity: clampRsiLevelOpacity(savedInd.rsi.levelOpacity, DEFAULT_IND_STYLES.rsi.levelOpacity)
         };
       }
     }
@@ -8750,6 +8767,7 @@ window.addEventListener('resize', () => {
       if(maSeries[index]) maSeries[index].applyOptions({ color: maColor(index), lineWidth: maWidth(index), visible: !!line.on, priceFormat: priceFormat() });
     });
     if(rsiSeries) rsiSeries.applyOptions({ color: chartColorCss(indStyles.rsi.color, DEFAULT_IND_STYLES.rsi.color), lineWidth: maWidthFrom(indStyles.rsi.width), visible: rsiOn, lastValueVisible: false, priceLineVisible: false });
+    syncRsiAxisLabels();
     if(volumeSeries){
       volumeSeries.applyOptions({ barWidthRatio: volBarWidthRatio() });
       if(candles.length) volumeSeries.setData(candles.map(bar => ({ time: bar.time, value: bar.vol, color: volBarColor(bar) })));
@@ -9308,6 +9326,35 @@ window.addEventListener('resize', () => {
         v => { indStyles.rsi.color = v; applyIndicatorStyles(); },
         indStyles.rsi.width,
         v => { indStyles.rsi.width = clampWidth(v, indStyles.rsi.width); applyIndicatorStyles(); }
+      );
+      const addRangeRow = (label, min, max, step, value, onInput) => {
+        const row = document.createElement('div');
+        row.className = 'mkt-color-row';
+        const lbl = document.createElement('span');
+        lbl.textContent = label;
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.min = String(min);
+        range.max = String(max);
+        range.step = String(step);
+        range.value = String(value);
+        range.setAttribute('aria-label', label);
+        range.addEventListener('input', () => onInput(parseInt(range.value, 10)));
+        row.appendChild(lbl);
+        row.appendChild(range);
+        menu.appendChild(row);
+      };
+      addRangeRow(
+        curLang === 'zh' ? '虛線密度' : 'Dash density',
+        1, 4, 1,
+        clampRsiLevelDash(indStyles.rsi.levelDash, DEFAULT_IND_STYLES.rsi.levelDash),
+        v => { indStyles.rsi.levelDash = clampRsiLevelDash(v, indStyles.rsi.levelDash); applyIndicatorStyles(); }
+      );
+      addRangeRow(
+        curLang === 'zh' ? '不透明度' : 'Opacity',
+        10, 100, 5,
+        clampRsiLevelOpacity(indStyles.rsi.levelOpacity, DEFAULT_IND_STYLES.rsi.levelOpacity),
+        v => { indStyles.rsi.levelOpacity = clampRsiLevelOpacity(v, indStyles.rsi.levelOpacity); applyIndicatorStyles(); }
       );
       return;
     }
@@ -10118,14 +10165,38 @@ window.addEventListener('resize', () => {
       layer.setAttribute('aria-hidden', 'true');
       host.appendChild(layer);
     }
+    let lines = $('mkt-rsi-level-lines');
+    if(!lines){
+      lines = document.createElement('canvas');
+      lines.id = 'mkt-rsi-level-lines';
+      lines.setAttribute('aria-hidden', 'true');
+      host.appendChild(lines);
+    }
     if(!chart || !rsiSeries || !rsiOn){
       layer.hidden = true;
       layer.innerHTML = '';
+      lines.hidden = true;
       return;
     }
     layer.hidden = false;
     layer.innerHTML = '';
+    lines.hidden = false;
     const paneTop = paneBox().h + RSI_PANE_SPLIT_GUTTER;
+    const plotW = Math.max(0, paneBox().w);
+    const cssW = host.clientWidth;
+    const cssH = host.clientHeight;
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    lines.width = Math.max(1, Math.round(cssW * dpr));
+    lines.height = Math.max(1, Math.round(cssH * dpr));
+    lines.style.width = cssW + 'px';
+    lines.style.height = cssH + 'px';
+    const ctx = lines.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const opacity = clampRsiLevelOpacity(indStyles.rsi.levelOpacity, DEFAULT_IND_STYLES.rsi.levelOpacity) / 100;
+    ctx.strokeStyle = 'rgba(120, 123, 134, ' + opacity.toFixed(3) + ')';
+    ctx.lineWidth = 1;
+    ctx.setLineDash(rsiLevelDashPattern());
     [70, 50, 30].forEach(price => {
       let y = null;
       try { y = rsiSeries.priceToCoordinate(price); } catch(_){}
@@ -10135,6 +10206,11 @@ window.addEventListener('resize', () => {
       span.textContent = price.toFixed(2);
       span.style.top = Math.round(paneTop + y) + 'px';
       layer.appendChild(span);
+      const lineY = Math.round(paneTop + y) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, lineY);
+      ctx.lineTo(plotW, lineY);
+      ctx.stroke();
     });
   }
   function positionPaneTags(){
@@ -13922,9 +13998,6 @@ window.addEventListener('resize', () => {
       visible: rsiOn
     }, 1);
     try { rsiSeries.priceScale().applyOptions({ textColor: 'rgba(0,0,0,0)', ticksVisible: false, entireTextOnly: false }); } catch(_){}
-    [70, 50, 30].forEach(price => {
-      rsiSeries.createPriceLine({ price, color: '#787b86', lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
-    });
     applyRsiPaneLayout();
     applyVolumeVisibility();
     applyChartGrid();
