@@ -12430,28 +12430,41 @@ window.addEventListener('resize', () => {
       mode:'pan',
       startX: loc.x,
       startY: loc.y,
-      range,
+      range: { from: range.from, to: range.to },
       priceRange: chartPriceVisibleRange(),
-      paneH: paneBox().h
+      paneH: paneBox().h,
+      barSpacing: (() => {
+        try { return chart.timeScale().options().barSpacing; } catch(_){ return null; }
+      })()
     };
+  }
+  function lockChartScaleForPanePan(drag){
+    if(!drag || drag.scaleLocked) return;
+    drag.scaleLocked = true;
+    chartPriceUserLocked = true;
+    if(!drag.priceRange) drag.priceRange = chartPriceVisibleRange();
+    try {
+      const margins = candleSeries && candleSeries.priceScale().options().scaleMargins;
+      if(margins && Number.isFinite(margins.top) && Number.isFinite(margins.bottom)) drag.margins = { top: margins.top, bottom: margins.bottom };
+    } catch(_){}
   }
   function panChartPriceByDrag(drag, loc){
     if(!drag || !drag.priceRange || !candleSeries) return;
     const dy = loc.y - drag.startY;
-    if(Math.abs(dy) < 2 && !drag.pricePanned) return;
-    drag.pricePanned = true;
-    chartPriceUserLocked = true;
     const span = drag.priceRange.to - drag.priceRange.from;
     const paneH = Math.max(40, drag.paneH || paneBox().h);
     const shift = dy / paneH * span;
     const from = drag.priceRange.from + shift;
-    const to = drag.priceRange.to + shift;
+    const to = from + span;
+    const margins = drag.margins || null;
     try {
-      candleSeries.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) });
+      const opts = { autoScale: false };
+      if(margins) opts.scaleMargins = margins;
+      candleSeries.priceScale().applyOptions(opts);
       candleSeries.priceScale().setVisibleRange({ from, to });
       maSeries.forEach(series => {
         if(!series) return;
-        try { series.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) }); } catch(_){}
+        try { series.priceScale().applyOptions(opts); } catch(_){}
       });
     } catch(_){}
   }
@@ -13022,10 +13035,23 @@ window.addEventListener('resize', () => {
     if(drawDrag && drawDrag.mode !== 'pan') event.preventDefault();
     if(drawDrag && drawDrag.mode === 'pan' && drawDrag.range && chart){
       event.preventDefault();
-      let spacing = 8;
-      try { spacing = chart.timeScale().options().barSpacing || 8; } catch(_){}
+      lockChartScaleForPanePan(drawDrag);
+      let spacing = drawDrag.barSpacing;
+      if(!Number.isFinite(spacing) || spacing <= 0){
+        spacing = 8;
+        try { spacing = chart.timeScale().options().barSpacing || 8; } catch(_){}
+        drawDrag.barSpacing = spacing;
+      }
+      const span = drawDrag.range.to - drawDrag.range.from;
       const bars = (loc.x - drawDrag.startX) / spacing;
-      setVisibleLogicalRangeSafe(drawDrag.range.from - bars, drawDrag.range.to - bars);
+      const from = drawDrag.range.from - bars;
+      setVisibleLogicalRangeSafe(from, from + span);
+      try {
+        const now = chart.timeScale().options().barSpacing;
+        if(Number.isFinite(drawDrag.barSpacing) && Number.isFinite(now) && Math.abs(now - drawDrag.barSpacing) > 0.001){
+          chart.applyOptions({ timeScale: { barSpacing: drawDrag.barSpacing } });
+        }
+      } catch(_){}
       panChartPriceByDrag(drawDrag, loc);
       scheduleChartHistoryCheck();
       scheduleRedrawDrawings();
