@@ -464,6 +464,9 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-chart{position:relative;flex:1;min-height:0;width:100%;overflow:hidden}
 .mkt-time-axis-labels{position:absolute;left:0;right:0;bottom:18px;height:18px;z-index:23;pointer-events:none;overflow:visible}
 .mkt-time-axis-lbl{position:absolute;bottom:0;font-size:11px;line-height:1;color:#787b86;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;white-space:nowrap}
+#mkt-rsi-axis-labels{position:absolute;inset:0;pointer-events:none;z-index:4}
+.mkt-rsi-axis-lbl{position:absolute;right:8px;transform:translateY(-50%);display:flex;align-items:center;gap:5px;color:#787b86;font-size:12px;line-height:1;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;white-space:nowrap}
+.mkt-rsi-axis-lbl::before{content:"";width:4px;height:1px;background:#787b86;flex:0 0 auto}
 .mkt-time-edge-year,.mkt-time-edge-year-r{position:absolute;bottom:18px;z-index:24;font-size:11px;line-height:1;color:#787b86;font-family:'Inter','Noto Sans TC',-apple-system,sans-serif;pointer-events:none;white-space:nowrap;max-width:46%}
 .mkt-time-edge-year{left:6px;text-align:left}
 .mkt-time-edge-year-r{text-align:right}
@@ -8583,6 +8586,7 @@ window.addEventListener('resize', () => {
       if(panes[1].setStretchFactor) panes[1].setStretchFactor(layout.rsi);
     } catch(_){}
     try { rsiSeries?.priceScale().applyOptions({ textColor: 'rgba(0,0,0,0)', ticksVisible: false, entireTextOnly: false }); } catch(_){}
+    syncRsiAxisLabels();
   }
   function captureRsiPaneLayout(){
     if(!chart) return;
@@ -10104,6 +10108,35 @@ window.addEventListener('resize', () => {
     if(isPhone()) applyLegendCollapsedUi();
     positionPaneTags();
   }
+  function syncRsiAxisLabels(){
+    const host = $('mkt-chart');
+    if(!host) return;
+    let layer = $('mkt-rsi-axis-labels');
+    if(!layer){
+      layer = document.createElement('div');
+      layer.id = 'mkt-rsi-axis-labels';
+      layer.setAttribute('aria-hidden', 'true');
+      host.appendChild(layer);
+    }
+    if(!chart || !rsiSeries || !rsiOn){
+      layer.hidden = true;
+      layer.innerHTML = '';
+      return;
+    }
+    layer.hidden = false;
+    layer.innerHTML = '';
+    const paneTop = paneBox().h + RSI_PANE_SPLIT_GUTTER;
+    [75, 50, 25].forEach(price => {
+      let y = null;
+      try { y = rsiSeries.priceToCoordinate(price); } catch(_){}
+      if(y == null || !Number.isFinite(y)) return;
+      const span = document.createElement('span');
+      span.className = 'mkt-rsi-axis-lbl';
+      span.textContent = price.toFixed(2);
+      span.style.top = Math.round(paneTop + y) + 'px';
+      layer.appendChild(span);
+    });
+  }
   function positionPaneTags(){
     const tag = $('mkt-rsi-tag');
     const host = $('mkt-chart');
@@ -10128,6 +10161,7 @@ window.addEventListener('resize', () => {
         }
       }
     }
+    syncRsiAxisLabels();
     if(back && isPhone() && phoneChart && host){
       const top = rsiTop != null ? Math.max(8, rsiTop - 44) : Math.max(8, (host.clientHeight || 240) - 88);
       back.style.top = top + 'px';
@@ -13846,9 +13880,6 @@ window.addEventListener('resize', () => {
       visible: rsiOn
     }, 1);
     try { rsiSeries.priceScale().applyOptions({ textColor: 'rgba(0,0,0,0)', ticksVisible: false, entireTextOnly: false }); } catch(_){}
-    [75, 50, 25].forEach(price => {
-      rsiSeries.createPriceLine({ price, color: 'rgba(0,0,0,0)', lineWidth: 1, lineStyle: 0, axisLabelVisible: true, axisLabelColor: '#787b86', axisLabelTextColor: '#ffffff', title: '' });
-    });
     applyRsiPaneLayout();
     applyVolumeVisibility();
     applyChartGrid();
