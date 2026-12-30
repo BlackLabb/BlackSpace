@@ -4970,7 +4970,7 @@ Object.assign(I18N.zh, {
   'mkt-loading':'載入 K 線…','mkt-live':'即時','mkt-connecting':'連線中','mkt-reconnecting':'重新連線',
   'mkt-error':'載入失敗','mkt-empty':'沒有 K 線',
   'mkt-bars-count':'{n} 根 K 線',
-  'mkt-note':'加密貨幣走勢來自 Binance 現貨；SPY、QQQ、AAPL 經 Cloudflare Worker 轉接 Alpaca；US500／US100 指數代理仍用 Yahoo Finance（瀏覽器來源）。休市或無成交時，最新 K 線會維持不變，成交量可以是 0。',
+  'mkt-note':'加密貨幣走勢來自 Binance 現貨即時 K 線。無成交時，最新 K 線會維持不變，成交量可以是 0。',
   'mkt-hover':'十字線','mkt-latest':'最新'
 });
 Object.assign(I18N.en, {
@@ -4984,7 +4984,7 @@ Object.assign(I18N.en, {
   'mkt-loading':'Loading candles…','mkt-live':'Live','mkt-connecting':'Connecting','mkt-reconnecting':'Reconnecting',
   'mkt-error':'Load failed','mkt-empty':'No candles',
   'mkt-bars-count':'{n} candles',
-  'mkt-note':'Crypto from Binance spot; SPY, QQQ, and AAPL via the Cloudflare Worker Alpaca proxy; US500/US100 index proxies from Yahoo Finance in the browser. When the market is closed or there are no trades, the latest candle stays unchanged and volume can be 0.',
+  'mkt-note':'Crypto candles come from Binance spot realtime klines. When there are no trades, the latest candle stays unchanged and volume can be 0.',
   'mkt-hover':'Crosshair','mkt-latest':'Latest'
 });
 
@@ -7433,60 +7433,21 @@ window.addEventListener('resize', () => {
   if (curView === 'dashboard') renderLineChart('dash-line-chart');
 });
 
-// ── MARKET CHART (Binance spot crypto + Worker Alpaca stocks + Yahoo index proxies) ──
+// ── MARKET CHART (Binance spot crypto realtime) ──
 // Lightweight Charts™ 5.4.0, Apache-2.0. The chart keeps the TradingView attribution logo.
 (function(){
   const SYMBOL_CATALOG = [
-    { id:'^GSPC', zh:'標普500', en:'S&P 500', sub:'^GSPC', badge:'500', color:'#f23645', kind:'index' },
-    { id:'^NDX', zh:'納指', en:'Nasdaq', sub:'^NDX', badge:'100', color:'#2962ff', kind:'index' },
-    { id:'SPY', zh:'SPY', en:'SPY', sub:'SPY', badge:'SPY', color:'#089981', kind:'etf' },
-    { id:'QQQ', zh:'QQQ', en:'QQQ', sub:'QQQ', badge:'QQQ', color:'#7b1fa2', kind:'etf' },
-    { id:'AAPL', zh:'AAPL', en:'AAPL', sub:'AAPL', badge:'A', color:'#131722', kind:'stock' },
     { id:'BTCUSDT', zh:'BTC', en:'BTC', sub:'BTCUSDT', badge:'₿', color:'#f7931a', kind:'crypto' },
     { id:'ETHUSDT', zh:'ETH', en:'ETH', sub:'ETHUSDT', badge:'Ξ', color:'#627eea', kind:'crypto' },
     { id:'SOLUSDT', zh:'SOL', en:'SOL', sub:'SOLUSDT', badge:'S', color:'#14b8a6', kind:'crypto' }
   ];
-  const CHART_WORKER_API = 'https://blackspace.markchanchun.workers.dev';
-  const VENUE_YAHOO = 'yahoo';
-  const VENUE_ALPACA = 'alpaca';
-  const ALPACA_BAR_MAP = { '1m':'1Min', '5m':'5Min', '1H':'1Hour', '1D':'1Day', '1W':'1Week', '1M':'1Month' };
-  const VENUE_OKX = 'okx';
-  const VENUE_HL = 'hl';
-  const VENUE_BITGET = 'bitget';
-  const VENUE_GATE = 'gate';
   const VENUE_BINANCE = 'binance';
-  const VENUE_COINBASE = 'coinbase';
-  const MARKET_VENUES = [VENUE_YAHOO, VENUE_ALPACA, VENUE_BINANCE, VENUE_OKX, VENUE_HL, VENUE_BITGET, VENUE_GATE, VENUE_COINBASE];
+  const MARKET_VENUES = [VENUE_BINANCE];
   const VENUE_BLOCKLIST = {
-    yahoo: new Set(),
-    alpaca: new Set(),
-    okx: new Set(['SPX-USDT-SWAP']),
-    hl: new Set(['SPX']),
-    bitget: new Set(['SPXUSDT']),
-    gate: new Set(['SPX_USDT']),
-    binance: new Set(['SPXUSDT']),
-    coinbase: new Set(['SPX-USD'])
+    binance: new Set(['SPXUSDT', 'SPYUSDT', 'QQQUSDT', 'AAPLUSDT'])
   };
-  const HL_INFO_URL = 'https://api.hyperliquid.xyz/info';
-  const HL_WS_URL = 'wss://api.hyperliquid.xyz/ws';
-  const HL_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
-  const BITGET_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1H', '1D':'1D', '1W':'1W', '1M':'1M' };
-  const GATE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'7d', '1M':'30d' };
   const BINANCE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
-  const YAHOO_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'60m', '1D':'1d', '1W':'1wk', '1M':'1mo' };
-  const YAHOO_RANGE_MAP = { '1m':'7d', '5m':'60d', '1H':'730d', '1D':'5y', '1W':'10y', '1M':'max' };
-  const COINBASE_GRAN_MAP = { '1m':60, '5m':300, '1H':3600, '1D':86400, '1W':86400, '1M':86400 };
   const MARKET_SEARCH_GROUPS = [
-    { id:'sp500', zh:'標普500', en:'S&P 500', terms:['spx','sp500','us500','500','標普','标普','s&p','gspc'],
-      venues:{ yahoo:'^GSPC' } },
-    { id:'ndx', zh:'納指', en:'Nasdaq 100', terms:['ndx','nasdaq','us100','xyz100','100','納指','纳指'],
-      venues:{ yahoo:'^NDX' } },
-    { id:'spy', zh:'SPY', en:'SPY', terms:['spy'],
-      venues:{ alpaca:'SPY' } },
-    { id:'qqq', zh:'QQQ', en:'QQQ', terms:['qqq'],
-      venues:{ alpaca:'QQQ' } },
-    { id:'aapl', zh:'AAPL', en:'AAPL', terms:['aapl'],
-      venues:{ alpaca:'AAPL' } },
     { id:'btc', zh:'BTC', en:'BTC', terms:['btc','bitcoin','比特'],
       venues:{ binance:'BTCUSDT' } },
     { id:'eth', zh:'ETH', en:'ETH', terms:['eth','ethereum','以太'],
@@ -7495,41 +7456,15 @@ window.addEventListener('resize', () => {
       venues:{ binance:'SOLUSDT' } }
   ];
   const LEGACY_MARKET_KEY_MAP = {
-    'yahoo:SPY':'alpaca:SPY', 'yahoo:QQQ':'alpaca:QQQ', 'yahoo:AAPL':'alpaca:AAPL',
-    'alpaca:SPX':'yahoo:^GSPC', 'alpaca:NDX':'yahoo:^NDX', 'alpaca:GSPC':'yahoo:^GSPC',
-    'okx:US500-USDT-SWAP':'yahoo:^GSPC', 'US500-USDT-SWAP':'yahoo:^GSPC', 'hl:xyz:SP500':'yahoo:^GSPC', 'bitget:SP500USDT':'yahoo:^GSPC', 'gate:SPX500_USDT':'yahoo:^GSPC',
-    'okx:US100-USDT-SWAP':'yahoo:^NDX', 'US100-USDT-SWAP':'yahoo:^NDX', 'hl:xyz:XYZ100':'yahoo:^NDX', 'bitget:NDX100USDT':'yahoo:^NDX', 'gate:NAS100_USDT':'yahoo:^NDX',
-    'okx:SPY-USDT-SWAP':'alpaca:SPY', 'SPY-USDT-SWAP':'alpaca:SPY', 'bitget:SPYUSDT':'alpaca:SPY', 'gate:SPY_USDT':'alpaca:SPY',
-    'okx:QQQ-USDT-SWAP':'alpaca:QQQ', 'QQQ-USDT-SWAP':'alpaca:QQQ', 'bitget:QQQUSDT':'alpaca:QQQ', 'gate:QQQ_USDT':'alpaca:QQQ',
-    'okx:AAPL-USDT-SWAP':'alpaca:AAPL', 'AAPL-USDT-SWAP':'alpaca:AAPL', 'hl:xyz:AAPL':'alpaca:AAPL', 'bitget:AAPLUSDT':'alpaca:AAPL', 'gate:AAPL_USDT':'alpaca:AAPL',
     'okx:BTC-USDT':'binance:BTCUSDT', 'BTC-USDT':'binance:BTCUSDT', 'okx:BTC-USDT-SWAP':'binance:BTCUSDT', 'hl:BTC':'binance:BTCUSDT', 'bitget:BTCUSDT':'binance:BTCUSDT', 'gate:BTC_USDT':'binance:BTCUSDT', 'coinbase:BTC-USD':'binance:BTCUSDT',
     'okx:ETH-USDT':'binance:ETHUSDT', 'ETH-USDT':'binance:ETHUSDT', 'okx:ETH-USDT-SWAP':'binance:ETHUSDT', 'hl:ETH':'binance:ETHUSDT', 'bitget:ETHUSDT':'binance:ETHUSDT', 'gate:ETH_USDT':'binance:ETHUSDT', 'coinbase:ETH-USD':'binance:ETHUSDT',
     'okx:SOL-USDT-SWAP':'binance:SOLUSDT', 'SOL-USDT-SWAP':'binance:SOLUSDT', 'hl:SOL':'binance:SOLUSDT', 'bitget:SOLUSDT':'binance:SOLUSDT', 'gate:SOL_USDT':'binance:SOLUSDT', 'coinbase:SOL-USD':'binance:SOLUSDT'
   };
   const symbolMetaExtra = {};
-  let okxInstrumentSet = null;
-  let okxSearchList = null;
-  let okxSearchLoad = null;
-  let hlInstrumentSet = null;
-  let hlSearchLoad = null;
-  let bitgetInstrumentSet = null;
-  let bitgetSearchLoad = null;
-  let gateContractSet = null;
-  let gateSearchLoad = null;
   let binanceSymbolSet = null;
   let binanceSearchLoad = null;
-  let coinbaseProductSet = null;
-  let coinbaseSearchLoad = null;
-  let yahooInstrumentSet = null;
-  let alpacaInstrumentSet = null;
-  let hlAllMids = null;
-  let hlMidsAt = 0;
-  let hlPrevDayMap = null;
-  let hlPrevDayAt = 0;
   let chartQuoteSnap = {};
-  let hlPollTimer = null;
-  let venuePollTimer = null;
-  const DEFAULT_WATCHLIST = ['yahoo:^GSPC','yahoo:^NDX','alpaca:SPY','alpaca:QQQ','alpaca:AAPL','binance:BTCUSDT'];
+  const DEFAULT_WATCHLIST = ['binance:BTCUSDT','binance:ETHUSDT','binance:SOLUSDT'];
   function watchlistTitle(){ return curLang === 'zh' ? '觀察名單' : 'Watchlist'; }
   const DEFAULT_IND_STYLES = {
     ma:[
@@ -7918,7 +7853,7 @@ window.addEventListener('resize', () => {
     if(!Number.isFinite(n)) return fallback;
     return Math.max(2, Math.min(400, n));
   }
-  let symbolId = 'yahoo:^GSPC';
+  let symbolId = 'binance:BTCUSDT';
   const DEFAULT_CHART_BAR = '1D';
   let barId = DEFAULT_CHART_BAR;
   let maLines = [{ period:20, on:true }, { period:50, on:true }, { period:200, on:true }];
@@ -7933,7 +7868,7 @@ window.addEventListener('resize', () => {
   function normalizeSymbolList(list){
     return (list || [])
       .filter(id => typeof id === 'string' && id)
-      .map(id => normalizeMarketKey(id))
+      .map(id => migrateWatchlistKey(id))
       .filter(key => key && !isBlockedMarketKey(key));
   }
   function normalizeWatchGroupRow(group){
@@ -8040,38 +7975,35 @@ window.addEventListener('resize', () => {
   function decodeMarketKey(key){
     if(!key || typeof key !== 'string') return null;
     const first = key.indexOf(':');
-    if(first < 0) return { venue: VENUE_OKX, instrument: key, key: encodeMarketKey(VENUE_OKX, key) };
+    if(first < 0){
+      if(/USDT$/.test(key)) return { venue: VENUE_BINANCE, instrument: key, key: encodeMarketKey(VENUE_BINANCE, key) };
+      return { venue: '', instrument: key, key };
+    }
     const venue = key.slice(0, first);
     const instrument = key.slice(first + 1);
-    if(MARKET_VENUES.indexOf(venue) >= 0) return { venue, instrument, key: encodeMarketKey(venue, instrument) };
-    return { venue: VENUE_OKX, instrument: key, key: encodeMarketKey(VENUE_OKX, key) };
+    return { venue, instrument, key: encodeMarketKey(venue, instrument) };
   }
   function migrateWatchlistKey(key){
-    if(!key || typeof key !== 'string') return key;
+    if(!key || typeof key !== 'string') return '';
     if(LEGACY_MARKET_KEY_MAP[key]) return LEGACY_MARKET_KEY_MAP[key];
     const parsed = decodeMarketKey(key);
-    if(!parsed) return key;
-    if(parsed.venue === 'yahoo'){
-      const inst = parsed.instrument;
-      if(inst === '^GSPC' || inst === '^NDX' || inst === 'GSPC' || inst === 'NDX') return parsed.key;
-      if(inst === 'SPY' || inst === 'QQQ' || inst === 'AAPL') return encodeMarketKey(VENUE_ALPACA, inst);
-      return parsed.key;
-    }
-    if(parsed.venue === VENUE_ALPACA){
-      const inst = String(parsed.instrument || '').trim().toUpperCase();
-      if(inst === 'SPX' || inst === 'GSPC') return encodeMarketKey(VENUE_YAHOO, '^GSPC');
-      if(inst === 'NDX') return encodeMarketKey(VENUE_YAHOO, '^NDX');
-      return parsed.key;
-    }
-    if(parsed.venue === VENUE_YAHOO || parsed.venue === VENUE_BINANCE) return parsed.key;
+    if(!parsed) return '';
     if(LEGACY_MARKET_KEY_MAP[parsed.key]) return LEGACY_MARKET_KEY_MAP[parsed.key];
     if(LEGACY_MARKET_KEY_MAP[parsed.instrument]) return LEGACY_MARKET_KEY_MAP[parsed.instrument];
-    if(parsed.venue === VENUE_OKX || parsed.venue === VENUE_HL || parsed.venue === VENUE_BITGET || parsed.venue === VENUE_GATE || parsed.venue === VENUE_COINBASE){
-      const inst = parsed.instrument.replace(/^xyz:/, '');
-      const m = /^([A-Z0-9]+)[-_]?USDT(-SWAP)?$/.exec(inst) || /^([A-Z0-9]+)-(USD|USDT)$/.exec(inst);
-      if(m) return encodeMarketKey(VENUE_BINANCE, m[1] + 'USDT');
+    if(parsed.venue === VENUE_BINANCE){
+      return isBlockedMarketKey(parsed.key) ? '' : parsed.key;
     }
-    return parsed.key;
+    const inst = String(parsed.instrument || '').replace(/^xyz:/, '');
+    const m = /^([A-Z0-9]+)[-_]?USDT(-SWAP)?$/.exec(inst) || /^([A-Z0-9]+)-(USD|USDT)$/.exec(inst);
+    if(m){
+      const next = encodeMarketKey(VENUE_BINANCE, m[1] + 'USDT');
+      return isBlockedMarketKey(next) ? '' : next;
+    }
+    if(!parsed.venue && /USDT$/.test(inst)){
+      const next = encodeMarketKey(VENUE_BINANCE, inst);
+      return isBlockedMarketKey(next) ? '' : next;
+    }
+    return '';
   }
   function migrateWatchlistKeys(){
     let changed = false;
@@ -8089,15 +8021,15 @@ window.addEventListener('resize', () => {
       group.symbols = mapList(group.symbols);
     });
     syncWatchlistIdsFromGroups();
-    const nextSym = migrateWatchlistKey(symbolId);
-    if(nextSym && nextSym !== symbolId){
+    const nextSym = migrateWatchlistKey(symbolId) || DEFAULT_WATCHLIST[0];
+    if(nextSym !== symbolId){
       symbolId = nextSym;
       changed = true;
     }
     try {
       const savedSym = localStorage.getItem('bs_mkt_symbol');
       if(savedSym){
-        const mappedSaved = migrateWatchlistKey(savedSym);
+        const mappedSaved = migrateWatchlistKey(savedSym) || DEFAULT_WATCHLIST[0];
         if(mappedSaved !== savedSym) localStorage.setItem('bs_mkt_symbol', mappedSaved);
       }
     } catch(_){}
@@ -8128,14 +8060,7 @@ window.addEventListener('resize', () => {
     }
   }
   function venueInstrumentSet(venue){
-    if(venue === VENUE_YAHOO) return yahooInstrumentSet;
-    if(venue === VENUE_ALPACA) return alpacaInstrumentSet;
-    if(venue === VENUE_OKX) return okxInstrumentSet;
-    if(venue === VENUE_HL) return hlInstrumentSet;
-    if(venue === VENUE_BITGET) return bitgetInstrumentSet;
-    if(venue === VENUE_GATE) return gateContractSet;
     if(venue === VENUE_BINANCE) return binanceSymbolSet;
-    if(venue === VENUE_COINBASE) return coinbaseProductSet;
     return null;
   }
   function findMarketGroup(parsed){
@@ -8148,20 +8073,13 @@ window.addEventListener('resize', () => {
   }
   function isBlockedMarketKey(key){
     const parsed = decodeMarketKey(key);
-    if(!parsed) return true;
+    if(!parsed || parsed.venue !== VENUE_BINANCE) return true;
     const block = VENUE_BLOCKLIST[parsed.venue];
     return !!(block && block.has(parsed.instrument));
   }
   function venueLabel(venue){
     const labels = {
-      yahoo:'Yahoo',
-      alpaca:'Alpaca',
-      okx:'OKX',
-      hl:'Hyperliquid',
-      bitget:'Bitget',
-      gate:'Gate',
-      binance:'Binance',
-      coinbase:'Coinbase'
+      binance:'Binance'
     };
     return labels[venue] || venue;
   }
@@ -8177,7 +8095,7 @@ window.addEventListener('resize', () => {
   function isEtfSymbol(sym){
     if(!sym) return false;
     if(sym.kind === 'etf') return true;
-    const inst = String(sym.instrument || sym.sub || sym.id || '').replace(/^alpaca:/, '').toUpperCase();
+    const inst = String(sym.instrument || sym.sub || sym.id || '').toUpperCase();
     return inst === 'SPY' || inst === 'QQQ';
   }
   function symbolBadgeFromInstrument(instrument){
@@ -8215,7 +8133,7 @@ window.addEventListener('resize', () => {
       sub: instrument,
       badge: known ? known.badge : symbolBadgeFromInstrument(instrument),
       color: known ? known.color : symbolColorFromInstrument(instrument),
-      kind: known ? known.kind : (parsed.venue === VENUE_YAHOO ? 'stock' : parsed.venue === VENUE_ALPACA ? 'stock' : parsed.venue === VENUE_BINANCE ? 'crypto' : ''),
+      kind: known ? known.kind : (parsed.venue === VENUE_BINANCE ? 'crypto' : ''),
       sourceLabel: venueLabel(parsed.venue)
     };
   }
@@ -8235,180 +8153,6 @@ window.addEventListener('resize', () => {
   function registerSymbolMeta(meta){
     if(!meta || !meta.id) return;
     symbolMetaExtra[meta.id] = meta;
-  }
-  async function ensureOkxSearchList(){
-    if(okxSearchList) return okxSearchList;
-    if(okxSearchLoad) return okxSearchLoad;
-    okxSearchLoad = (async () => {
-      const ids = [];
-      const set = new Set();
-      for(const instType of ['SWAP', 'SPOT']){
-        const url = 'https://www.okx.com/api/v5/public/instruments?instType=' + instType;
-        const res = await fetch(url, { cache: 'no-store' });
-        const json = await res.json();
-        if(String(json.code) !== '0' || !Array.isArray(json.data)) continue;
-        json.data.forEach(row => {
-          if(!row || !row.instId || row.state !== 'live') return;
-          if(VENUE_BLOCKLIST.okx.has(row.instId)) return;
-          if(instType === 'SWAP'){
-            if(!/-USDT-SWAP$/.test(row.instId)) return;
-          } else if(!/-USDT$/.test(row.instId) || /-SWAP$/.test(row.instId)) return;
-          if(set.has(row.instId)) return;
-          set.add(row.instId);
-          ids.push(row.instId);
-        });
-      }
-      SYMBOL_CATALOG.forEach(sym => {
-        if(sym && sym.id && !VENUE_BLOCKLIST.okx.has(sym.id)) set.add(sym.id);
-      });
-      ids.sort((a, b) => a.localeCompare(b));
-      okxInstrumentSet = set;
-      okxSearchList = ids;
-      return ids;
-    })().catch(err => {
-      okxSearchLoad = null;
-      okxSearchList = SYMBOL_CATALOG.map(s => s.id).filter(id => !VENUE_BLOCKLIST.okx.has(id));
-      okxInstrumentSet = new Set(okxSearchList);
-      return okxSearchList;
-    });
-    return okxSearchLoad;
-  }
-  async function ensureHlInstruments(){
-    if(hlInstrumentSet) return hlInstrumentSet;
-    if(hlSearchLoad) return hlSearchLoad;
-    hlSearchLoad = (async () => {
-      const set = new Set();
-      async function ingest(body){
-        const res = await fetch(HL_INFO_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), cache:'no-store' });
-        const json = await res.json();
-        const uni = Array.isArray(json) ? json[0]?.universe : json.universe;
-        if(Array.isArray(uni)) uni.forEach(row => {
-          if(row && row.name && !row.isDelisted && !VENUE_BLOCKLIST.hl.has(row.name)) set.add(row.name);
-        });
-      }
-      await ingest({ type:'meta' });
-      await ingest({ type:'metaAndAssetCtxs', dex:'xyz' });
-      MARKET_SEARCH_GROUPS.forEach(row => { if(row.venues && row.venues.hl) set.add(row.venues.hl); });
-      hlInstrumentSet = set;
-      return set;
-    })().catch(() => {
-      hlSearchLoad = null;
-      hlInstrumentSet = new Set(MARKET_SEARCH_GROUPS.map(row => row.venues && row.venues.hl).filter(Boolean));
-      return hlInstrumentSet;
-    });
-    return hlSearchLoad;
-  }
-  async function ensureBitgetInstruments(){
-    if(bitgetInstrumentSet) return bitgetInstrumentSet;
-    if(bitgetSearchLoad) return bitgetSearchLoad;
-    bitgetSearchLoad = (async () => {
-      const res = await fetch('https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES', { cache:'no-store' });
-      const json = await res.json();
-      const set = new Set();
-      (json.data || []).forEach(row => { if(row && row.symbol) set.add(row.symbol); });
-      bitgetInstrumentSet = set;
-      return set;
-    })().catch(() => {
-      bitgetSearchLoad = null;
-      bitgetInstrumentSet = new Set();
-      return bitgetInstrumentSet;
-    });
-    return bitgetSearchLoad;
-  }
-  async function ensureGateContracts(){
-    if(gateContractSet) return gateContractSet;
-    if(gateSearchLoad) return gateSearchLoad;
-    gateSearchLoad = (async () => {
-      const res = await fetch('https://api.gateio.ws/api/v4/futures/usdt/contracts', { cache:'no-store' });
-      const json = await res.json();
-      const set = new Set();
-      (json || []).forEach(row => { if(row && row.name) set.add(row.name); });
-      (VENUE_BLOCKLIST.gate || []).forEach(name => set.delete(name));
-      gateContractSet = set;
-      return set;
-    })().catch(() => {
-      gateSearchLoad = null;
-      gateContractSet = new Set();
-      return gateContractSet;
-    });
-    return gateSearchLoad;
-  }
-  function normalizeAlpacaInstrument(instr){
-    return String(instr || '').trim().toUpperCase();
-  }
-  function alpacaLookbackSec(bar, pages){
-    const page = Math.max(1, pages || 1);
-    const per = { '1m':7 * 86400, '5m':60 * 86400, '1H':180 * 86400, '1D':400 * 86400, '1W':1200 * 86400, '1M':3600 * 86400 };
-    return (per[bar] || 400 * 86400) * page;
-  }
-  async function fetchAlpacaWorkerJson(path, params, timeoutMs){
-    const url = new URL(CHART_WORKER_API + path);
-    Object.entries(params || {}).forEach(([key, val]) => {
-      if(val == null || val === '') return;
-      url.searchParams.set(key, String(val));
-    });
-    const res = await fetch(url.toString(), { cache:'no-store', signal: AbortSignal.timeout(timeoutMs || 15000) });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    return res.json();
-  }
-  function parseAlpacaCandlesPayload(json){
-    const raw = (json && json.candles) || [];
-    const list = raw.map(row => {
-      const time = Number(row.time);
-      const open = Number(row.open), high = Number(row.high), low = Number(row.low), close = Number(row.close);
-      const vol = Number(row.vol != null ? row.vol : row.volume);
-      if(!Number.isFinite(time) || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close)) return null;
-      return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
-    }).filter(Boolean);
-    return mergeCandlesWithPrecision(list);
-  }
-  async function fetchAlpacaCandles(symbol, bar){
-    const sym = normalizeAlpacaInstrument(symbol);
-    const timeframe = ALPACA_BAR_MAP[bar] || '1Day';
-    const end = Math.floor(Date.now() / 1000);
-    const start = end - alpacaLookbackSec(bar, 1);
-    const json = await fetchAlpacaWorkerJson('/alpaca/bars', { symbol: sym, timeframe, start, end, limit: '1000' });
-    return parseAlpacaCandlesPayload(json);
-  }
-  async function fetchAlpacaCandlesBefore(symbol, bar, beforeSec){
-    const sym = normalizeAlpacaInstrument(symbol);
-    const timeframe = ALPACA_BAR_MAP[bar] || '1Day';
-    const end = Math.floor(beforeSec) - 1;
-    const start = Math.max(0, end - alpacaLookbackSec(bar, 1));
-    const json = await fetchAlpacaWorkerJson('/alpaca/bars', { symbol: sym, timeframe, start, end, limit: '1000' });
-    return parseAlpacaCandlesPayload(json);
-  }
-  async function fetchAlpacaQuote(symbol){
-    const sym = normalizeAlpacaInstrument(symbol);
-    const path = '/alpaca/quote';
-    try {
-      const json = await fetchAlpacaWorkerJson(path, { symbol: sym }, 8000);
-      const last = Number(json.last != null ? json.last : json.price);
-      const open24h = Number(json.open24h != null ? json.open24h : (json.prevClose != null ? json.prevClose : json.open));
-      if(!Number.isFinite(last)) return null;
-      return {
-        last,
-        open24h: Number.isFinite(open24h) ? open24h : last,
-        lastText: String(json.lastText != null ? json.lastText : last),
-        openText: String(json.openText != null ? json.openText : (Number.isFinite(open24h) ? open24h : last))
-      };
-    } catch(_){ return null; }
-  }
-  function ensureYahooSymbols(){
-    if(yahooInstrumentSet) return yahooInstrumentSet;
-    const set = new Set();
-    MARKET_SEARCH_GROUPS.forEach(row => { if(row.venues && row.venues.yahoo) set.add(row.venues.yahoo); });
-    SYMBOL_CATALOG.forEach(sym => { if(sym && sym.kind === 'index') set.add(sym.id); });
-    yahooInstrumentSet = set;
-    return set;
-  }
-  function ensureAlpacaSymbols(){
-    if(alpacaInstrumentSet) return alpacaInstrumentSet;
-    const set = new Set();
-    MARKET_SEARCH_GROUPS.forEach(row => { if(row.venues && row.venues.alpaca) set.add(row.venues.alpaca); });
-    SYMBOL_CATALOG.forEach(sym => { if(sym && (sym.kind === 'etf' || sym.kind === 'stock')) set.add(sym.id); });
-    alpacaInstrumentSet = set;
-    return set;
   }
   async function ensureBinanceSymbols(){
     if(binanceSymbolSet) return binanceSymbolSet;
@@ -8431,32 +8175,7 @@ window.addEventListener('resize', () => {
     });
     return binanceSearchLoad;
   }
-  async function ensureCoinbaseProducts(){
-    if(coinbaseProductSet) return coinbaseProductSet;
-    if(coinbaseSearchLoad) return coinbaseSearchLoad;
-    coinbaseSearchLoad = (async () => {
-      const res = await fetch('https://api.exchange.coinbase.com/products', { cache:'no-store' });
-      const json = await res.json();
-      const set = new Set();
-      (json || []).forEach(row => {
-        if(!row || row.status !== 'online' || !row.id) return;
-        if(VENUE_BLOCKLIST.coinbase.has(row.id)) return;
-        const quote = String(row.quote_currency || '').toUpperCase();
-        if(quote !== 'USD' && quote !== 'USDT') return;
-        set.add(row.id);
-      });
-      coinbaseProductSet = set;
-      return set;
-    })().catch(() => {
-      coinbaseSearchLoad = null;
-      coinbaseProductSet = new Set();
-      return coinbaseProductSet;
-    });
-    return coinbaseSearchLoad;
-  }
   async function ensureMarketSearchData(){
-    ensureYahooSymbols();
-    ensureAlpacaSymbols();
     await ensureBinanceSymbols();
   }
   function offerSearchScore(tokens, q){
@@ -8470,23 +8189,8 @@ window.addEventListener('resize', () => {
   }
   function catalogSearchTokens(venue, instrument){
     const tokens = [instrument];
-    if(venue === VENUE_YAHOO){
-      tokens.push(instrument.replace(/^\^/, ''));
-      if(instrument === '^GSPC') tokens.push('US500', 'GSPC', 'SP500', 'SPX');
-      if(instrument === '^NDX') tokens.push('US100', 'NAS100');
-    } else if(venue === VENUE_ALPACA){
-      tokens.push(instrument);
-    } else if(venue === VENUE_OKX){
-      tokens.push(instrument.replace(/-USDT-SWAP$/, '').replace(/-USDT$/, ''));
-      if(/^X[A-Z0-9]+-USDT$/.test(instrument)) tokens.push(instrument.slice(1, -5));
-    } else if(venue === VENUE_BITGET || venue === VENUE_BINANCE){
+    if(venue === VENUE_BINANCE){
       if(/USDT$/.test(instrument)) tokens.push(instrument.slice(0, -4));
-    } else if(venue === VENUE_GATE){
-      if(/_USDT$/.test(instrument)) tokens.push(instrument.slice(0, -5));
-    } else if(venue === VENUE_COINBASE){
-      tokens.push(instrument.replace(/-(USD|USDT)$/, ''));
-    } else if(venue === VENUE_HL){
-      tokens.push(instrument.replace(/^xyz:/, ''));
     }
     const parsed = decodeMarketKey(encodeMarketKey(venue, instrument));
     const meta = catalogSymbol(parsed.key);
@@ -8535,8 +8239,6 @@ window.addEventListener('resize', () => {
       offers.sort((a, b) => a.score - b.score || a.inWatch - b.inWatch || a.key.localeCompare(b.key));
       if(!q){
         const prefer = [
-          encodeMarketKey(VENUE_YAHOO, '^GSPC'), encodeMarketKey(VENUE_YAHOO, '^NDX'),
-          encodeMarketKey(VENUE_ALPACA, 'SPY'), encodeMarketKey(VENUE_ALPACA, 'QQQ'), encodeMarketKey(VENUE_ALPACA, 'AAPL'),
           encodeMarketKey(VENUE_BINANCE, 'BTCUSDT'), encodeMarketKey(VENUE_BINANCE, 'ETHUSDT'), encodeMarketKey(VENUE_BINANCE, 'SOLUSDT')
         ];
         const head = prefer.map(key => offers.find(row => row.key === key)).filter(Boolean);
@@ -8552,8 +8254,6 @@ window.addEventListener('resize', () => {
       if(group.venues) Object.entries(group.venues).forEach(([venue, instrument]) => pushOffer(venue, instrument, q ? Math.min(score, offerSearchScore(catalogSearchTokens(venue, instrument), q)) : 0));
     });
     if(!q) return finish();
-    scanVenueCatalog(VENUE_YAHOO, yahooInstrumentSet, q, pushOffer);
-    scanVenueCatalog(VENUE_ALPACA, alpacaInstrumentSet, q, pushOffer);
     scanVenueCatalog(VENUE_BINANCE, binanceSymbolSet, q, pushOffer);
     return finish();
   }
@@ -8642,7 +8342,7 @@ window.addEventListener('resize', () => {
   }
   try {
     const savedSym = localStorage.getItem('bs_mkt_symbol');
-    const migratedSym = savedSym ? migrateWatchlistKey(savedSym) : symbolId;
+    const migratedSym = savedSym ? (migrateWatchlistKey(savedSym) || symbolId) : symbolId;
     symbolId = normalizeMarketKey(allowed(watchlistIds, migratedSym, watchlistIds[0] || DEFAULT_WATCHLIST[0]));
   } catch(_){}
   try {
@@ -9647,18 +9347,9 @@ window.addEventListener('resize', () => {
   function watchlistTicker(sym){
     const parsed = decodeMarketKey(sym.id);
     if(!parsed) return sym.badge || sym.en;
-    const inst = parsed.instrument.replace(/^xyz:/, '');
-    if(parsed.venue === VENUE_YAHOO){
-      if(inst === '^GSPC') return 'US500';
-      if(inst === '^NDX') return 'US100';
-      return inst.replace(/^\^/, '');
-    }
-    if(parsed.venue === VENUE_ALPACA) return inst;
-    if(parsed.venue === VENUE_OKX) return inst.replace(/-USDT(-SWAP)?$/, '').replace(/^X/, '');
-    if(parsed.venue === VENUE_COINBASE) return inst.replace(/-(USD|USDT)$/, '');
-    if(parsed.venue === VENUE_GATE) return inst.replace(/_USDT$/, '');
-    if(parsed.venue === VENUE_BITGET || parsed.venue === VENUE_BINANCE) return inst.replace(/USDT$/, '');
-    return inst.replace(/^xyz:/, '');
+    const inst = parsed.instrument;
+    if(parsed.venue === VENUE_BINANCE) return inst.replace(/USDT$/, '');
+    return inst;
   }
   function watchlistTableRow(sym){
     const row = document.createElement('div');
@@ -10305,71 +9996,6 @@ window.addEventListener('resize', () => {
     renderHeader();
     renderMenu();
   }
-  function hlMidPrice(mids, instrument){
-    if(!mids || !instrument) return null;
-    if(mids[instrument] != null) return mids[instrument];
-    if(instrument.startsWith('xyz:')){
-      const short = instrument.slice(4);
-      if(mids[short] != null) return mids[short];
-    }
-    return null;
-  }
-  async function ensureHlPrevDayMap(){
-    const now = Date.now();
-    if(hlPrevDayMap && now - hlPrevDayAt < 120000) return hlPrevDayMap;
-    async function fetchPrevDayMap(body){
-      try {
-        const res = await fetch(HL_INFO_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), cache:'no-store' });
-        const json = await res.json();
-        const out = {};
-        if(Array.isArray(json) && json.length >= 2){
-          const uni = json[0] && json[0].universe ? json[0].universe : [];
-          const ctxs = Array.isArray(json[1]) ? json[1] : [];
-          uni.forEach((row, index) => {
-            const name = row && row.name;
-            const ctx = ctxs[index];
-            const prev = ctx && ctx.prevDayPx != null ? Number(ctx.prevDayPx) : null;
-            if(name && Number.isFinite(prev)) out[name] = prev;
-          });
-        }
-        return out;
-      } catch(_){ return {}; }
-    }
-    const [main, xyz] = await Promise.all([
-      fetchPrevDayMap({ type:'metaAndAssetCtxs' }),
-      fetchPrevDayMap({ type:'metaAndAssetCtxs', dex:'xyz' })
-    ]);
-    hlPrevDayMap = Object.assign({}, main, xyz);
-    hlPrevDayAt = now;
-    return hlPrevDayMap;
-  }
-  function hlPrevDayPrice(map, instrument){
-    if(!map || !instrument) return null;
-    if(map[instrument] != null) return map[instrument];
-    if(instrument.startsWith('xyz:')){
-      const short = instrument.slice(4);
-      if(map[short] != null) return map[short];
-    }
-    return null;
-  }
-  async function ensureHlMids(){
-    const now = Date.now();
-    if(hlAllMids && now - hlMidsAt < 12000) return hlAllMids;
-    async function fetchHlMidMap(body){
-      try {
-        const res = await fetch(HL_INFO_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), cache:'no-store' });
-        const json = await res.json();
-        return json && typeof json === 'object' ? json : {};
-      } catch(_){ return {}; }
-    }
-    const [main, xyz] = await Promise.all([
-      fetchHlMidMap({ type:'allMids' }),
-      fetchHlMidMap({ type:'allMids', dex:'xyz' })
-    ]);
-    hlAllMids = Object.assign({}, main, xyz);
-    hlMidsAt = now;
-    return hlAllMids;
-  }
   function refreshWatchlistIfQuoted(marketKey){
     if(!marketKey || watchlistIds.indexOf(marketKey) < 0) return;
     if(!quoteOf(marketKey)) return;
@@ -10380,72 +10006,6 @@ window.addEventListener('resize', () => {
       const parsed = decodeMarketKey(sym.id);
       if(!parsed) return;
       try {
-        if(parsed.venue === VENUE_HL){
-          const mids = await ensureHlMids();
-          const prevMap = await ensureHlPrevDayMap();
-          const lastText = hlMidPrice(mids, parsed.instrument);
-          if(lastText == null) return;
-          const last = Number(lastText);
-          if(!Number.isFinite(last)) return;
-          const prevDay = hlPrevDayPrice(prevMap, parsed.instrument);
-          const open24h = Number.isFinite(prevDay) ? prevDay : last;
-          quotes[sym.id] = {
-            last,
-            open24h,
-            lastText: String(lastText),
-            openText: String(open24h)
-          };
-          return;
-        }
-        if(parsed.venue === VENUE_YAHOO){
-          const q = await fetchYahooQuote(parsed.instrument);
-          if(q) quotes[sym.id] = q;
-          return;
-        }
-        if(parsed.venue === VENUE_ALPACA){
-          const q = await fetchAlpacaQuote(parsed.instrument);
-          if(q) quotes[sym.id] = q;
-          return;
-        }
-        if(parsed.venue === VENUE_OKX){
-          const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + encodeURIComponent(parsed.instrument), { cache:'no-store' });
-          const json = await res.json();
-          const row = (json.data || [])[0];
-          if(!row) return;
-          quotes[sym.id] = {
-            last: Number(row.last),
-            open24h: Number(row.open24h),
-            lastText: String(row.last),
-            openText: String(row.open24h)
-          };
-          return;
-        }
-        if(parsed.venue === VENUE_BITGET){
-          const url = 'https://api.bitget.com/api/v2/mix/market/ticker?productType=USDT-FUTURES&symbol=' + encodeURIComponent(parsed.instrument);
-          const json = await (await fetch(url, { cache:'no-store' })).json();
-          const row = (json.data || [])[0];
-          if(!row) return;
-          quotes[sym.id] = {
-            last: Number(row.lastPr),
-            open24h: Number(row.open24h || row.open || row.lastPr),
-            lastText: String(row.lastPr),
-            openText: String(row.open24h || row.lastPr)
-          };
-          return;
-        }
-        if(parsed.venue === VENUE_GATE){
-          const url = 'https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=' + encodeURIComponent(parsed.instrument);
-          const rows = await (await fetch(url, { cache:'no-store' })).json();
-          const row = Array.isArray(rows) ? rows[0] : null;
-          if(!row) return;
-          quotes[sym.id] = {
-            last: Number(row.last),
-            open24h: Number(row.last) - Number(row.change_price || 0),
-            lastText: String(row.last),
-            openText: String(row.last)
-          };
-          return;
-        }
         if(parsed.venue === VENUE_BINANCE){
           const row = await fetchBinanceRest('/api/v3/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument));
           if(!row || !row.lastPrice) return;
@@ -10454,24 +10014,6 @@ window.addEventListener('resize', () => {
             open24h: Number(row.openPrice),
             lastText: String(row.lastPrice),
             openText: String(row.openPrice)
-          };
-          return;
-        }
-        if(parsed.venue === VENUE_COINBASE){
-          const pid = encodeURIComponent(parsed.instrument);
-          const [tickerRes, statsRes] = await Promise.all([
-            fetch('https://api.exchange.coinbase.com/products/' + pid + '/ticker', { cache:'no-store' }),
-            fetch('https://api.exchange.coinbase.com/products/' + pid + '/stats', { cache:'no-store' })
-          ]);
-          const row = await tickerRes.json();
-          const stats = await statsRes.json();
-          if(!row || row.price == null) return;
-          const open24h = stats && stats.open != null ? Number(stats.open) : Number(row.price);
-          quotes[sym.id] = {
-            last: Number(row.price),
-            open24h: Number.isFinite(open24h) ? open24h : Number(row.price),
-            lastText: String(row.price),
-            openText: String(Number.isFinite(open24h) ? open24h : row.price)
           };
         }
       } catch(_){}
@@ -10513,121 +10055,6 @@ window.addEventListener('resize', () => {
     });
     return byVenue;
   }
-  async function refreshWlAuxVenueQuotes(keys){
-    if(!keys || !keys.length || paused || curView !== 'charts') return;
-    await Promise.all(keys.map(async key => {
-      const sym = catalogSymbol(key);
-      if(!sym) return;
-      const parsed = decodeMarketKey(key);
-      if(!parsed) return;
-      if(parsed.venue === VENUE_OKX || parsed.venue === VENUE_HL) return;
-      try {
-        if(parsed.venue === VENUE_BITGET){
-          const url = 'https://api.bitget.com/api/v2/mix/market/ticker?productType=USDT-FUTURES&symbol=' + encodeURIComponent(parsed.instrument);
-          const json = await (await fetch(url, { cache:'no-store' })).json();
-          const row = (json.data || [])[0];
-          if(!row) return;
-          commitWlQuote(key, {
-            last: Number(row.lastPr),
-            open24h: Number(row.open24h || row.open || row.lastPr),
-            lastText: String(row.lastPr),
-            openText: String(row.open24h || row.lastPr)
-          });
-          return;
-        }
-        if(parsed.venue === VENUE_GATE){
-          const url = 'https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=' + encodeURIComponent(parsed.instrument);
-          const rows = await (await fetch(url, { cache:'no-store' })).json();
-          const row = Array.isArray(rows) ? rows[0] : null;
-          if(!row) return;
-          commitWlQuote(key, {
-            last: Number(row.last),
-            open24h: Number(row.last) - Number(row.change_price || 0),
-            lastText: String(row.last),
-            openText: String(row.last)
-          });
-          return;
-        }
-        if(parsed.venue === VENUE_BINANCE){
-          const row = await fetchBinanceRest('/api/v3/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument));
-          if(!row || !row.lastPrice) return;
-          commitWlQuote(key, {
-            last: Number(row.lastPrice),
-            open24h: Number(row.openPrice),
-            lastText: String(row.lastPrice),
-            openText: String(row.openPrice)
-          });
-          return;
-        }
-        if(parsed.venue === VENUE_YAHOO){
-          const q = await fetchYahooQuote(parsed.instrument);
-          if(q) commitWlQuote(key, q);
-          return;
-        }
-        if(parsed.venue === VENUE_ALPACA){
-          const q = await fetchAlpacaQuote(parsed.instrument);
-          if(q) commitWlQuote(key, q);
-          return;
-        }
-        if(parsed.venue === VENUE_COINBASE){
-          const pid = encodeURIComponent(parsed.instrument);
-          const [tickerRes, statsRes] = await Promise.all([
-            fetch('https://api.exchange.coinbase.com/products/' + pid + '/ticker', { cache:'no-store' }),
-            fetch('https://api.exchange.coinbase.com/products/' + pid + '/stats', { cache:'no-store' })
-          ]);
-          const row = await tickerRes.json();
-          const stats = await statsRes.json();
-          if(!row || row.price == null) return;
-          const open24h = stats && stats.open != null ? Number(stats.open) : Number(row.price);
-          commitWlQuote(key, {
-            last: Number(row.price),
-            open24h: Number.isFinite(open24h) ? open24h : Number(row.price),
-            lastText: String(row.price),
-            openText: String(Number.isFinite(open24h) ? open24h : row.price)
-          });
-        }
-      } catch(_){}
-    }));
-  }
-  function connectHlWatchlistMids(gen, hlKeys){
-    if(!hlKeys.length) return;
-    let socket;
-    try { socket = new WebSocket(HL_WS_URL); } catch(_){ return; }
-    wlTickerSockets.push(socket);
-    socket.onopen = () => {
-      if(gen !== wlTickerGen) return;
-      try {
-        socket.send(JSON.stringify({ method:'subscribe', subscription:{ type:'allMids' } }));
-        socket.send(JSON.stringify({ method:'subscribe', subscription:{ type:'allMids', dex:'xyz' } }));
-      } catch(_){}
-      wlTickerLive = true;
-    };
-    socket.onmessage = (event) => {
-      if(gen !== wlTickerGen) return;
-      let msg;
-      try { msg = JSON.parse(event.data); } catch(_){ return; }
-      const channel = msg.channel;
-      if(channel !== 'allMids') return;
-      const mids = msg.data && msg.data.mids;
-      if(!mids || typeof mids !== 'object') return;
-      hlKeys.forEach(parsed => {
-        const marketKey = parsed.key;
-        if(watchlistIds.indexOf(marketKey) < 0) return;
-        const lastText = hlMidPrice(mids, parsed.instrument);
-        if(lastText == null) return;
-        const last = Number(lastText);
-        if(!Number.isFinite(last)) return;
-        const open24h = quotes[marketKey] && Number.isFinite(quotes[marketKey].open24h) ? quotes[marketKey].open24h : last;
-        commitWlQuote(marketKey, { last, open24h, lastText: String(lastText), openText: String(open24h) });
-      });
-    };
-    socket.onerror = () => { try { socket.close(); } catch(_){} };
-    socket.onclose = () => {
-      if(gen !== wlTickerGen || paused || curView !== 'charts') return;
-      wlTickerLive = wlTickerSockets.some(s => s !== socket && s.readyState === 1);
-      scheduleWatchlistTickerReconnect();
-    };
-  }
   function connectBinanceWatchlistTickers(gen, binanceKeys){
     if(!binanceKeys.length) return;
     const streams = binanceKeys.map(parsed => String(parsed.instrument || '').toLowerCase() + '@miniTicker').filter(s => s.indexOf('@') > 0);
@@ -10667,48 +10094,6 @@ window.addEventListener('resize', () => {
       scheduleWatchlistTickerReconnect();
     };
   }
-  function connectOkxWatchlistTickers(gen, okxKeys){
-    if(!okxKeys.length) return;
-    const instIds = okxKeys.map(parsed => parsed.instrument);
-    let socket;
-    try { socket = new WebSocket('wss://ws.okx.com/ws/v5/public'); } catch(_){ return; }
-    wlTickerSockets.push(socket);
-    socket.onopen = () => {
-      if(gen !== wlTickerGen) return;
-      const args = instIds.map(instId => ({ channel:'tickers', instId }));
-      for(let i = 0; i < args.length; i += 20){
-        try { socket.send(JSON.stringify({ op:'subscribe', args: args.slice(i, i + 20) })); } catch(_){}
-      }
-      wlTickerLive = true;
-    };
-    socket.onmessage = (event) => {
-      if(gen !== wlTickerGen || event.data === 'pong') return;
-      let msg;
-      try { msg = JSON.parse(event.data); } catch(_){ return; }
-      if(msg.event === 'error' || !Array.isArray(msg.data) || !msg.arg) return;
-      if(msg.arg.channel !== 'tickers') return;
-      const instId = msg.arg.instId;
-      const marketKey = encodeMarketKey(VENUE_OKX, instId);
-      if(watchlistIds.indexOf(marketKey) < 0) return;
-      msg.data.forEach(row => {
-        const last = Number(row.last);
-        const open24h = Number(row.open24h);
-        if(!Number.isFinite(last)) return;
-        commitWlQuote(marketKey, {
-          last,
-          open24h: Number.isFinite(open24h) ? open24h : last,
-          lastText: String(row.last),
-          openText: String(Number.isFinite(open24h) ? open24h : row.last)
-        });
-      });
-    };
-    socket.onerror = () => { try { socket.close(); } catch(_){} };
-    socket.onclose = () => {
-      if(gen !== wlTickerGen || paused || curView !== 'charts') return;
-      wlTickerLive = wlTickerSockets.some(s => s !== socket && s.readyState === 1);
-      scheduleWatchlistTickerReconnect();
-    };
-  }
   function scheduleWatchlistTickerReconnect(){
     if(wlTickerRetryTimer) return;
     const wait = Math.min(15000, 1000 * Math.pow(2, Math.min(6, wlTickerGen % 7)));
@@ -10724,19 +10109,6 @@ window.addEventListener('resize', () => {
     const byVenue = watchlistKeysByVenue();
     const binance = byVenue[VENUE_BINANCE] || [];
     connectBinanceWatchlistTickers(gen, binance);
-    const polledUsKeys = watchlistIds.filter(key => {
-      const parsed = decodeMarketKey(key);
-      return parsed && (parsed.venue === VENUE_YAHOO || parsed.venue === VENUE_ALPACA);
-    });
-    if(polledUsKeys.length){
-      refreshWlAuxVenueQuotes(polledUsKeys);
-      if(wlTickerAuxTimer) clearInterval(wlTickerAuxTimer);
-      wlTickerAuxTimer = setInterval(() => {
-        if(gen !== wlTickerGen || paused || curView !== 'charts') return;
-        refreshWlAuxVenueQuotes(polledUsKeys);
-      }, 5000);
-    }
-    if(!wlTickerSockets.length && polledUsKeys.length) wlTickerLive = false;
   }
   let drawings = [];
   let selectedDrawId = null;
@@ -11098,7 +10470,7 @@ window.addEventListener('resize', () => {
       name: curLang === 'zh' ? sym.zh : sym.en,
       timeframe: bar.bar,
       lang: curLang === 'en' ? 'en' : 'zh',
-      venue: parsed ? parsed.venue : VENUE_OKX,
+      venue: parsed ? parsed.venue : VENUE_BINANCE,
       candles: visibleCandlesPayload(),
       indicators: chartAiIndicatorsPayload()
     };
@@ -13977,8 +13349,6 @@ window.addEventListener('resize', () => {
   }
   function closeWs(){
     wsGen += 1;
-    if(hlPollTimer){ clearInterval(hlPollTimer); hlPollTimer = null; }
-    if(venuePollTimer){ clearInterval(venuePollTimer); venuePollTimer = null; }
     if(!ws) return;
     const old = ws;
     ws = null;
@@ -13992,7 +13362,6 @@ window.addEventListener('resize', () => {
     const parsed = decodeMarketKey(symbolId);
     if(!parsed) return;
     if(parsed.venue === VENUE_BINANCE) connectBinanceWs(parsed.instrument);
-    else connectVenuePoll(parsed);
   }
   function connectBinanceWs(symbol){
     closeWs();
@@ -14028,131 +13397,6 @@ window.addEventListener('resize', () => {
       retry += 1;
       setTimeout(() => { if(gen === wsGen && !paused && curView === 'charts') connectWs(); }, wait);
     };
-  }
-  function connectVenuePoll(parsed){
-    closeWs();
-    const gen = wsGen;
-    setLive('live');
-    if(venuePollTimer) clearInterval(venuePollTimer);
-    venuePollTimer = setInterval(async () => {
-      if(gen !== wsGen || paused || curView !== 'charts') return;
-      if(normalizeMarketKey(symbolId) !== parsed.key) return;
-      try {
-        const result = await fetchMarketCandles(parsed.key, barId);
-        const bar = result.candles[result.candles.length - 1];
-        if(bar) applyLiveBar(bar);
-      } catch(_){}
-    }, 5000);
-  }
-  function connectOkxWs(){
-    closeWs();
-    const gen = wsGen;
-    const spec = currentBar();
-    const parsed = decodeMarketKey(symbolId);
-    const instId = parsed ? parsed.instrument : currentSymbol().instrument;
-    let socket;
-    try { socket = new WebSocket('wss://ws.okx.com/ws/v5/business'); }
-    catch(_){ setLive('error'); return; }
-    ws = socket;
-    const ping = setInterval(() => {
-      if(socket.readyState === 1){
-        try { socket.send('ping'); } catch(_){}
-      }
-    }, 15000);
-    socket.onopen = () => {
-      if(gen !== wsGen) return;
-      retry = 0;
-      socket.send(JSON.stringify({ op:'subscribe', args:[{ channel:spec.channel, instId }] }));
-      setLive('live');
-    };
-    socket.onmessage = (event) => {
-      if(gen !== wsGen || event.data === 'pong') return;
-      let msg;
-      try { msg = JSON.parse(event.data); } catch(_){ return; }
-      if(msg.event === 'error'){ setLive('error'); return; }
-      if(!Array.isArray(msg.data)) return;
-      const arg = msg.arg || {};
-      if(arg.channel !== spec.channel || arg.instId !== instId) return;
-      msg.data.forEach(applyLiveRow);
-    };
-    socket.onerror = () => { try { socket.close(); } catch(_){} };
-    socket.onclose = () => {
-      clearInterval(ping);
-      if(gen !== wsGen || paused || curView !== 'charts') return;
-      setLive('reconnecting');
-      const wait = Math.min(15000, 1000 * Math.pow(2, retry));
-      retry += 1;
-      setTimeout(() => { if(gen === wsGen && !paused && curView === 'charts') connectWs(); }, wait);
-    };
-  }
-  function connectHlWs(coin){
-    closeWs();
-    const gen = wsGen;
-    const interval = HL_BAR_MAP[barId] || '1d';
-    let socket;
-    try { socket = new WebSocket(HL_WS_URL); }
-    catch(_){ startHlPoll(coin, gen); return; }
-    ws = socket;
-    const subscribe = () => {
-      try {
-        socket.send(JSON.stringify({ method:'subscribe', subscription:{ type:'candle', coin, interval } }));
-      } catch(_){}
-    };
-    socket.onopen = () => {
-      if(gen !== wsGen) return;
-      retry = 0;
-      subscribe();
-      setLive('live');
-      startHlPoll(coin, gen);
-    };
-    socket.onmessage = (event) => {
-      if(gen !== wsGen) return;
-      let msg;
-      try { msg = JSON.parse(event.data); } catch(_){ return; }
-      const rows = msg.data ? (Array.isArray(msg.data) ? msg.data : [msg.data]) : [];
-      rows.forEach(item => {
-        const bar = parseHlCandle(item);
-        if(bar) applyLiveBar(bar);
-      });
-    };
-    socket.onerror = () => { try { socket.close(); } catch(_){} };
-    socket.onclose = () => {
-      if(gen !== wsGen || paused || curView !== 'charts') return;
-      setLive('reconnecting');
-      const wait = Math.min(15000, 1000 * Math.pow(2, retry));
-      retry += 1;
-      setTimeout(() => { if(gen === wsGen && !paused && curView === 'charts') connectWs(); }, wait);
-    };
-  }
-  function startHlPoll(coin, gen){
-    if(hlPollTimer) clearInterval(hlPollTimer);
-    hlPollTimer = setInterval(async () => {
-      if(gen !== wsGen || paused || curView !== 'charts') return;
-      try {
-        const interval = HL_BAR_MAP[barId] || '1d';
-        const now = Date.now();
-        const msPer = { '1m':60000,'5m':300000,'1H':3600000,'1D':86400000,'1W':604800000,'1M':2592000000 }[barId] || 86400000;
-        const res = await fetch(HL_INFO_URL, {
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ type:'candleSnapshot', req:{ coin, interval, startTime: now - msPer * 3, endTime: now } }),
-          cache:'no-store'
-        });
-        const rows = await res.json();
-        const lastRow = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
-        const bar = parseHlCandle(lastRow);
-        if(bar) applyLiveBar(bar);
-      } catch(_){}
-    }, 5000);
-  }
-  function parseHlCandle(item){
-    if(!item) return null;
-    const t = item.t != null ? item.t : item.T;
-    const time = Math.floor(Number(t) / 1000);
-    const open = Number(item.o), high = Number(item.h), low = Number(item.l), close = Number(item.c);
-    const vol = Number(item.v);
-    if(!Number.isFinite(time) || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close)) return null;
-    return normalizeCandleOhlc({ time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 });
   }
   function applyLiveBar(bar){
     if(!bar || !candleSeries || !candles.length) return;
@@ -14194,82 +13438,6 @@ window.addEventListener('resize', () => {
     });
     return { candles:[...map.values()].sort((a, b) => a.time - b.time), precision:Math.min(4, maxDecimals) };
   }
-  function resampleWeeklyBars(daily){
-    const weeks = new Map();
-    daily.forEach(bar => {
-      const d = new Date(bar.time * 1000);
-      const utc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-      const dayNum = d.getUTCDay() || 7;
-      const weekStart = Math.floor((utc - (dayNum - 1) * 86400000) / 1000);
-      let w = weeks.get(weekStart);
-      if(!w) w = { time:weekStart, open:bar.open, high:bar.high, low:bar.low, close:bar.close, vol:bar.vol };
-      else {
-        w.high = Math.max(w.high, bar.high);
-        w.low = Math.min(w.low, bar.low);
-        w.close = bar.close;
-        w.vol += bar.vol;
-      }
-      weeks.set(weekStart, w);
-    });
-    return [...weeks.values()].sort((a, b) => a.time - b.time);
-  }
-  async function fetchOkxOkxCandlePages(endpoint, instId, bar, afterMs, maxPages){
-    const rows = [];
-    let after = afterMs;
-    const limit = endpoint === 'history-candles' ? 100 : 300;
-    let tailPartial = false;
-    for(let page = 0; page < maxPages; page++){
-      const url = new URL('https://www.okx.com/api/v5/market/' + endpoint);
-      url.searchParams.set('instId', instId);
-      url.searchParams.set('bar', bar);
-      url.searchParams.set('limit', String(limit));
-      url.searchParams.set('after', after);
-      const res = await fetch(url.toString(), { cache:'no-store' });
-      if(!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
-      if(String(json.code) !== '0') throw new Error(json.msg || ('OKX ' + json.code));
-      const batch = Array.isArray(json.data) ? json.data : [];
-      if(!batch.length){
-        tailPartial = true;
-        break;
-      }
-      rows.push(...batch);
-      after = batch[batch.length - 1][0];
-      if(batch.length < limit){
-        tailPartial = true;
-        break;
-      }
-    }
-    return { rows, exhausted: tailPartial };
-  }
-  async function fetchOkxCandlesOlder(instId, bar, oldestTimeSec){
-    let maxDecimals = 0;
-    const afterMs = String(Math.floor(oldestTimeSec * 1000));
-    const recentPages = bar === '1D' ? 14 : 6;
-    const histPages = bar === '1D' ? 10 : 4;
-    let recent = await fetchOkxOkxCandlePages('candles', instId, bar, afterMs, recentPages);
-    let rows = recent.rows;
-    let exhausted = recent.exhausted;
-    if(!rows.length){
-      const hist = await fetchOkxOkxCandlePages('history-candles', instId, bar, afterMs, histPages);
-      rows = hist.rows;
-      exhausted = hist.exhausted;
-    }
-    rows.forEach(row => {
-      [1, 2, 3, 4].forEach(index => {
-        const text = String(row[index] ?? '');
-        const dot = text.indexOf('.');
-        if(dot >= 0) maxDecimals = Math.max(maxDecimals, text.length - dot - 1);
-      });
-    });
-    const map = new Map();
-    rows.forEach(row => {
-      const parsed = parseRow(row);
-      if(parsed && !map.has(parsed.time)) map.set(parsed.time, parsed);
-    });
-    const candles = [...map.values()].sort((a, b) => a.time - b.time);
-    return { candles, precision:Math.min(4, maxDecimals), exhausted };
-  }
   async function fetchBinanceCandlesBefore(symbol, bar, beforeSec){
     const interval = BINANCE_BAR_MAP[bar] || '1d';
     const path = '/api/v3/klines?symbol=' + encodeURIComponent(symbol) + '&interval=' + encodeURIComponent(interval) + '&limit=1000&endTime=' + String(Math.floor(beforeSec * 1000) - 1);
@@ -14284,22 +13452,6 @@ window.addEventListener('resize', () => {
     }).filter(Boolean);
     return mergeCandlesWithPrecision(list);
   }
-  async function fetchHlCandlesBefore(coin, bar, beforeSec){
-    const interval = HL_BAR_MAP[bar] || '1d';
-    const msPer = { '1m':60000,'5m':300000,'1H':3600000,'1D':86400000,'1W':604800000,'1M':2592000000 }[bar] || 86400000;
-    const endTime = beforeSec * 1000 - 1;
-    const startTime = endTime - msPer * 4000;
-    const res = await fetch(HL_INFO_URL, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ type:'candleSnapshot', req:{ coin, interval, startTime, endTime } }),
-      cache:'no-store'
-    });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json();
-    if(!Array.isArray(rows)) throw new Error('HL candles');
-    return mergeCandlesWithPrecision(rows.map(parseHlCandle));
-  }
   function chartCandlesStrictlyBefore(list, beforeSec){
     if(!list || !list.length || !Number.isFinite(beforeSec)) return [];
     return list.filter(c => c && Number.isFinite(c.time) && c.time < beforeSec);
@@ -14308,72 +13460,10 @@ window.addEventListener('resize', () => {
     const parsed = decodeMarketKey(marketKey);
     if(!parsed || !Number.isFinite(oldestTimeSec)) return { candles: [], exhausted: true };
     try {
-      if(parsed.venue === VENUE_YAHOO){
-        const r = await fetchYahooCandlesBefore(parsed.instrument, bar, oldestTimeSec);
-        const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
-        return { candles: older, exhausted: older.length < 40 };
-      }
-      if(parsed.venue === VENUE_ALPACA){
-        const r = await fetchAlpacaCandlesBefore(parsed.instrument, bar, oldestTimeSec);
-        const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
-        return { candles: older, exhausted: older.length < 40 };
-      }
       if(parsed.venue === VENUE_BINANCE){
         const r = await fetchBinanceCandlesBefore(parsed.instrument, bar, oldestTimeSec);
         const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
         return { candles: older, exhausted: older.length < 80 };
-      }
-      if(parsed.venue === VENUE_OKX){
-        const r = await fetchOkxCandlesOlder(parsed.instrument, bar, oldestTimeSec);
-        const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
-        const exhausted = !!r.exhausted && older.length < 40;
-        return { candles: older, exhausted };
-      }
-      if(parsed.venue === VENUE_HL){
-        const r = await fetchHlCandlesBefore(parsed.instrument, bar, oldestTimeSec);
-        const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
-        return { candles: older, exhausted: older.length < 80 };
-      }
-      if(parsed.venue === VENUE_BITGET){
-        const granularity = BITGET_BAR_MAP[bar] || '1D';
-        const url = new URL('https://api.bitget.com/api/v2/mix/market/candles');
-        url.searchParams.set('symbol', parsed.instrument);
-        url.searchParams.set('granularity', granularity);
-        url.searchParams.set('limit', '200');
-        url.searchParams.set('productType', 'USDT-FUTURES');
-        url.searchParams.set('endTime', String(Math.floor(oldestTimeSec * 1000) - 1));
-        const res = await fetch(url.toString(), { cache:'no-store' });
-        if(!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        const list = (json.data || []).map(row => {
-          const time = Math.floor(Number(row[0]) / 1000);
-          const open = Number(row[1]), high = Number(row[2]), low = Number(row[3]), close = Number(row[4]);
-          const vol = Number(row[5]);
-          if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
-          return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
-        }).filter(Boolean);
-        const r = mergeCandlesWithPrecision(list);
-        return { candles: r.candles, exhausted: r.candles.length < 80 };
-      }
-      if(parsed.venue === VENUE_GATE){
-        const interval = GATE_BAR_MAP[bar] || '1d';
-        const url = new URL('https://api.gateio.ws/api/v4/futures/usdt/candlesticks');
-        url.searchParams.set('contract', parsed.instrument);
-        url.searchParams.set('interval', interval);
-        url.searchParams.set('limit', '200');
-        url.searchParams.set('to', String(oldestTimeSec - 1));
-        const res = await fetch(url.toString(), { cache:'no-store' });
-        if(!res.ok) throw new Error('HTTP ' + res.status);
-        const rows = await res.json();
-        const list = (rows || []).map(row => {
-          const time = Number(row.t);
-          const open = Number(row.o), high = Number(row.h), low = Number(row.l), close = Number(row.c);
-          const vol = Number(row.v);
-          if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
-          return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
-        }).filter(Boolean);
-        const r = mergeCandlesWithPrecision(list);
-        return { candles: r.candles, exhausted: r.candles.length < 80 };
       }
       return { candles: [], exhausted: true };
     } catch(_){
@@ -14383,63 +13473,8 @@ window.addEventListener('resize', () => {
   async function fetchMarketCandles(marketKey, bar){
     const parsed = decodeMarketKey(marketKey);
     if(!parsed) throw new Error('symbol');
-    if(parsed.venue === VENUE_YAHOO) return fetchYahooCandles(parsed.instrument, bar);
-    if(parsed.venue === VENUE_ALPACA) return fetchAlpacaCandles(parsed.instrument, bar);
     if(parsed.venue === VENUE_BINANCE) return fetchBinanceCandles(parsed.instrument, bar);
-    if(parsed.venue === VENUE_HL) return fetchHlCandles(parsed.instrument, bar);
-    if(parsed.venue === VENUE_BITGET) return fetchBitgetCandles(parsed.instrument, bar);
-    if(parsed.venue === VENUE_GATE) return fetchGateCandles(parsed.instrument, bar);
-    if(parsed.venue === VENUE_COINBASE) return fetchCoinbaseCandles(parsed.instrument, bar);
     throw new Error('unsupported venue');
-  }
-  async function fetchBitgetCandles(symbol, bar){
-    const granularity = BITGET_BAR_MAP[bar] || '1D';
-    const url = new URL('https://api.bitget.com/api/v2/mix/market/candles');
-    url.searchParams.set('symbol', symbol);
-    url.searchParams.set('granularity', granularity);
-    url.searchParams.set('limit', '200');
-    url.searchParams.set('productType', 'USDT-FUTURES');
-    const res = await fetch(url.toString(), { cache:'no-store' });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
-    const list = (json.data || []).map(row => {
-      const time = Math.floor(Number(row[0]) / 1000);
-      const open = Number(row[1]), high = Number(row[2]), low = Number(row[3]), close = Number(row[4]);
-      const vol = Number(row[5]);
-      if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
-      return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
-    }).filter(Boolean);
-    return mergeCandlesWithPrecision(list);
-  }
-  async function fetchGateCandles(contract, bar){
-    const interval = GATE_BAR_MAP[bar] || '1d';
-    const url = new URL('https://api.gateio.ws/api/v4/futures/usdt/candlesticks');
-    url.searchParams.set('contract', contract);
-    url.searchParams.set('interval', interval);
-    url.searchParams.set('limit', '200');
-    const res = await fetch(url.toString(), { cache:'no-store' });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json();
-    const list = (rows || []).map(row => {
-      const time = Number(row.t);
-      const open = Number(row.o), high = Number(row.h), low = Number(row.l), close = Number(row.c);
-      const vol = Number(row.v);
-      if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
-      return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
-    }).filter(Boolean);
-    return mergeCandlesWithPrecision(list);
-  }
-  async function fetchJsonWithCors(url, timeoutMs){
-    const ms = timeoutMs || 12000;
-    try {
-      const res = await fetch(url, { cache:'no-store', signal: AbortSignal.timeout(ms) });
-      if(res.ok) return await res.json();
-    } catch(_){}
-    try {
-      const res = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url), { cache:'no-store', signal: AbortSignal.timeout(ms) });
-      if(res.ok) return await res.json();
-    } catch(err){ throw err; }
-    throw new Error('fetch');
   }
   const BINANCE_REST_HOSTS = ['https://api.binance.com', 'https://data-api.binance.vision', 'https://api1.binance.com'];
   async function fetchBinanceRest(pathQuery, timeoutMs){
@@ -14459,55 +13494,6 @@ window.addEventListener('resize', () => {
     }
     throw lastErr || new Error('Binance');
   }
-  function parseYahooChartJson(json){
-    const result = json && json.chart && Array.isArray(json.chart.result) ? json.chart.result[0] : null;
-    if(!result) return { candles: [], precision: 2 };
-    const ts = result.timestamp || [];
-    const quote = (result.indicators && result.indicators.quote && result.indicators.quote[0]) || {};
-    const opens = quote.open || [];
-    const highs = quote.high || [];
-    const lows = quote.low || [];
-    const closes = quote.close || [];
-    const vols = quote.volume || [];
-    const list = [];
-    for(let i = 0; i < ts.length; i++){
-      const time = Number(ts[i]);
-      const open = Number(opens[i]), high = Number(highs[i]), low = Number(lows[i]), close = Number(closes[i]);
-      const vol = Number(vols[i]);
-      if(!Number.isFinite(time) || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close)) continue;
-      list.push({ time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 });
-    }
-    return mergeCandlesWithPrecision(list);
-  }
-  async function fetchYahooCandles(symbol, bar){
-    const interval = YAHOO_BAR_MAP[bar] || '1d';
-    const range = YAHOO_RANGE_MAP[bar] || '5y';
-    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=' + encodeURIComponent(interval) + '&range=' + encodeURIComponent(range) + '&includeAdjustedClose=true';
-    const json = await fetchJsonWithCors(url);
-    return parseYahooChartJson(json);
-  }
-  async function fetchYahooCandlesBefore(symbol, bar, beforeSec){
-    const interval = YAHOO_BAR_MAP[bar] || '1d';
-    const span = { '1m':7*86400, '5m':60*86400, '1H':180*86400, '1D':800*86400, '1W':2000*86400, '1M':4000*86400 }[bar] || 800*86400;
-    const period2 = Math.floor(beforeSec) - 1;
-    const period1 = Math.max(0, period2 - span);
-    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=' + encodeURIComponent(interval) + '&period1=' + period1 + '&period2=' + period2 + '&includeAdjustedClose=true';
-    const json = await fetchJsonWithCors(url);
-    return parseYahooChartJson(json);
-  }
-  async function fetchYahooQuote(symbol){
-    try {
-      const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=1d&range=5d';
-      const json = await fetchJsonWithCors(url, 8000);
-      const result = json && json.chart && json.chart.result && json.chart.result[0];
-      const meta = result && result.meta;
-      const last = meta && (meta.regularMarketPrice != null ? Number(meta.regularMarketPrice) : Number(meta.chartPreviousClose));
-      const prev = meta && (meta.chartPreviousClose != null ? Number(meta.chartPreviousClose) : Number(meta.previousClose));
-      if(!Number.isFinite(last)) return null;
-      const open24h = Number.isFinite(prev) ? prev : last;
-      return { last, open24h, lastText: String(last), openText: String(open24h) };
-    } catch(_){ return null; }
-  }
   async function fetchBinanceCandles(symbol, bar){
     const interval = BINANCE_BAR_MAP[bar] || '1d';
     const path = '/api/v3/klines?symbol=' + encodeURIComponent(symbol) + '&interval=' + encodeURIComponent(interval) + '&limit=1000';
@@ -14521,77 +13507,6 @@ window.addEventListener('resize', () => {
       return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
     }).filter(Boolean);
     return mergeCandlesWithPrecision(list);
-  }
-  async function fetchCoinbaseCandles(productId, bar){
-    const weekMode = bar === '1W';
-    const gran = COINBASE_GRAN_MAP[bar] || 86400;
-    const url = new URL('https://api.exchange.coinbase.com/products/' + encodeURIComponent(productId) + '/candles');
-    url.searchParams.set('granularity', String(weekMode ? 86400 : gran));
-    const res = await fetch(url.toString(), { cache:'no-store' });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json();
-    if(!Array.isArray(rows)) throw new Error('Coinbase candles');
-    const list = rows.map(row => {
-      const time = Number(row[0]);
-      const low = Number(row[1]), high = Number(row[2]), open = Number(row[3]), close = Number(row[4]);
-      const vol = Number(row[5]);
-      if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
-      return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
-    }).filter(Boolean);
-    const sorted = mergeCandlesWithPrecision(list);
-    if(weekMode) return mergeCandlesWithPrecision(resampleWeeklyBars(sorted.candles));
-    return sorted;
-  }
-  async function fetchHlCandles(coin, bar){
-    const interval = HL_BAR_MAP[bar] || '1d';
-    const msPer = { '1m':60000,'5m':300000,'1H':3600000,'1D':86400000,'1W':604800000,'1M':2592000000 }[bar] || 86400000;
-    const now = Date.now();
-    const startTime = now - msPer * 5000;
-    const res = await fetch(HL_INFO_URL, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ type:'candleSnapshot', req:{ coin, interval, startTime, endTime: now } }),
-      cache:'no-store'
-    });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json();
-    if(!Array.isArray(rows)) throw new Error('HL candles');
-    return mergeCandlesWithPrecision(rows.map(parseHlCandle));
-  }
-  async function fetchOkxCandles(instId, bar){
-    const pages = bar === '1W' ? 2 : (bar === '1D' ? 8 : 3);
-    const rows = [];
-    let maxDecimals = 0;
-    let after = '';
-    for(let page = 0; page < pages; page++){
-      const url = new URL('https://www.okx.com/api/v5/market/candles');
-      url.searchParams.set('instId', instId);
-      url.searchParams.set('bar', bar);
-      url.searchParams.set('limit', '300');
-      if(after) url.searchParams.set('after', after);
-      const res = await fetch(url.toString(), { cache:'no-store' });
-      if(!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
-      if(String(json.code) !== '0') throw new Error(json.msg || ('OKX ' + json.code));
-      const batch = Array.isArray(json.data) ? json.data : [];
-      if(!batch.length) break;
-      batch.forEach(row => {
-        [1, 2, 3, 4].forEach(index => {
-          const text = String(row[index] ?? '');
-          const dot = text.indexOf('.');
-          if(dot >= 0) maxDecimals = Math.max(maxDecimals, text.length - dot - 1);
-        });
-      });
-      rows.push(...batch);
-      after = batch[batch.length - 1][0];
-      if(batch.length < 300) break;
-    }
-    const map = new Map();
-    rows.forEach(row => {
-      const parsed = parseRow(row);
-      if(parsed && !map.has(parsed.time)) map.set(parsed.time, parsed);
-    });
-    return { candles:[...map.values()].sort((a, b) => a.time - b.time), precision:Math.min(4, maxDecimals) };
   }
   async function load(){
     const token = ++loadToken;
