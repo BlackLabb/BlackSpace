@@ -525,7 +525,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 [data-theme="trader"] #view-charts .mkt-draw-toolbar select{background:#000;color:#d1d4dc;border-color:#2a2e39}
 [data-theme="dark"] #view-charts .mkt-draw-toolbar button,
 [data-theme="trader"] #view-charts .mkt-draw-toolbar button{background:#0a0a0a;color:#d1d4dc}
-.mkt-watch{display:flex;flex-direction:column;width:var(--mkt-watch-w,380px);min-width:360px;max-width:520px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff;box-sizing:border-box;container-type:inline-size;container-name:mkt-watch}
+.mkt-watch{display:flex;flex-direction:column;width:var(--mkt-watch-w,400px);min-width:380px;max-width:520px;border-left:1px solid #eceff3;overflow-x:hidden;overflow-y:auto;flex-shrink:0;background:#fff;box-sizing:border-box;container-type:inline-size;container-name:mkt-watch}
 .mkt-ai-panel{display:none;flex-direction:column;width:var(--mkt-watch-w,300px);min-width:200px;max-width:480px;border-left:1px solid #eceff3;overflow:auto;flex-shrink:0;background:#fff;box-sizing:border-box;padding:0 0 12px}
 .mkt-ai-panel[hidden]{display:none!important}
 #view-charts.mkt-ai-open .mkt-watch{display:none!important}
@@ -575,13 +575,15 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-watch-grp-btn,.mkt-watch-add-btn{width:30px;height:30px;border:0;border-radius:8px;background:#f0f3fa;color:#131722;font-size:16px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
 .mkt-watch-add-btn{font-size:22px}
 .mkt-watch-grp-btn:hover,.mkt-watch-add-btn:hover{background:#e3efff;color:#2962ff}
-.mkt-wl-cols{display:grid;grid-template-columns:minmax(108px,0.95fr) minmax(210px,1.35fr);gap:6px;align-items:center;width:100%;box-sizing:border-box}
-.mkt-wl-metrics{display:grid;grid-template-columns:minmax(84px,1.3fr) minmax(72px,1fr) minmax(58px,.8fr);gap:6px;align-items:center;min-width:0}
+.mkt-wl-cols{display:grid;grid-template-columns:minmax(124px,1fr) minmax(196px,1.25fr);gap:4px;align-items:center;width:100%;box-sizing:border-box}
+.mkt-wl-metrics{display:grid;grid-template-columns:minmax(78px,1.25fr) minmax(68px,1fr) minmax(52px,.75fr);gap:4px;align-items:center;min-width:0}
 .mkt-wl-metrics .mkt-wl-num,.mkt-wl-metrics .mkt-wl-c-num{min-width:0;overflow:visible;text-overflow:clip}
 .mkt-wl-order{display:inline-flex;flex-direction:column;justify-content:center;gap:0;margin-left:2px;flex-shrink:0}
 .mkt-wl-order button{width:16px;height:13px;border:0;padding:0;background:transparent;color:#787b86;font-size:9px;line-height:1;cursor:pointer}
 .mkt-wl-order button:hover{color:#2962ff}
 .mkt-wl-order button:disabled{opacity:.28;cursor:default}
+.mkt-wl-del{width:18px;height:18px;margin-left:2px;border:0;border-radius:4px;background:transparent;color:#787b86;font-size:14px;line-height:1;cursor:pointer;flex-shrink:0}
+.mkt-wl-del:hover{background:#fee;color:#f23645}
 .mkt-wl-head .mkt-wl-c-num,.mkt-wl-metrics .mkt-wl-c-num{white-space:nowrap}
 @container mkt-watch (max-width:280px){
   .mkt-wl-cols{grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:5px;padding-left:6px;padding-right:6px}
@@ -2818,7 +2820,6 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
               </div>
               <div class="mkt-desk-tfs" id="mkt-bars" role="tablist" aria-label="Timeframes"></div>
               <button type="button" class="mkt-ind-btn" id="mkt-ind-btn">指標</button>
-              <button type="button" class="mkt-ind-btn" id="mkt-vol-btn" aria-pressed="true">成交量</button>
               <button type="button" class="mkt-ind-btn" id="mkt-style-btn" title="K 線顏色">樣式</button>
             </header>
             <div class="mkt-workspace">
@@ -4976,7 +4977,7 @@ Object.assign(I18N.zh, {
   'mkt-loading':'載入 K 線…','mkt-live':'即時','mkt-connecting':'連線中','mkt-reconnecting':'重新連線',
   'mkt-error':'載入失敗','mkt-empty':'沒有 K 線',
   'mkt-bars-count':'{n} 根 K 線',
-  'mkt-note':'加密貨幣走勢來自 Binance 現貨即時 K 線。美股、ETF 與指數來自 OKX 即時 websocket。無成交時，最新 K 線會維持不變，成交量可以是 0。',
+  'mkt-note':'加密貨幣走勢來自 Binance 現貨與 Hyperliquid 即時 K 線。美股、ETF 與指數來自 OKX 即時 websocket，Hyperliquid xyz 永續亦提供美股即時 K 線。無成交時，最新 K 線會維持不變，成交量可以是 0。',
   'mkt-hover':'十字線','mkt-latest':'最新'
 });
 Object.assign(I18N.en, {
@@ -4990,7 +4991,7 @@ Object.assign(I18N.en, {
   'mkt-loading':'Loading candles…','mkt-live':'Live','mkt-connecting':'Connecting','mkt-reconnecting':'Reconnecting',
   'mkt-error':'Load failed','mkt-empty':'No candles',
   'mkt-bars-count':'{n} candles',
-  'mkt-note':'Crypto candles come from Binance spot realtime klines. US stocks, ETFs, and index products come from the OKX realtime websocket. When there are no trades, the latest candle stays unchanged and volume can be 0.',
+  'mkt-note':'Crypto candles come from Binance spot and Hyperliquid realtime klines. US stocks, ETFs, and index products come from the OKX realtime websocket, and Hyperliquid xyz perpetuals also provide realtime US stock candles. When there are no trades, the latest candle stays unchanged and volume can be 0.',
   'mkt-hover':'Crosshair','mkt-latest':'Latest'
 });
 
@@ -7366,12 +7367,12 @@ renderDashboard = function() {
     return w;
   }
   function applyWatch(w){
-    w = clamp(Math.round(w), 360, 520);
+    w = clamp(Math.round(w), 380, 520);
     root.style.setProperty('--mkt-watch-w', w + 'px');
     return w;
   }
   applySidebar(readNum(LS_SIDEBAR, 248));
-  applyWatch(readNum(LS_WATCH, 380));
+  applyWatch(readNum(LS_WATCH, 400));
 
   function bumpChartLayout(){
     if(!document.getElementById('view-charts')?.classList.contains('active')) return;
@@ -7425,7 +7426,7 @@ renderDashboard = function() {
       handleW,
       () => {
         const watch = document.getElementById('mkt-watch');
-        return parseInt(getComputedStyle(watch).width, 10) || readNum(LS_WATCH, 300);
+        return parseInt(getComputedStyle(watch).width, 10) || readNum(LS_WATCH, 400);
       },
       applyWatch,
       w => { try { localStorage.setItem(LS_WATCH, String(w)); } catch(_){} },
@@ -7454,11 +7455,18 @@ window.addEventListener('resize', () => {
   ];
   const VENUE_OKX = 'okx';
   const VENUE_BINANCE = 'binance';
-  const MARKET_VENUES = [VENUE_OKX, VENUE_BINANCE];
+  const VENUE_HL = 'hl';
+  const MARKET_VENUES = [VENUE_OKX, VENUE_BINANCE, VENUE_HL];
   const VENUE_BLOCKLIST = {
     okx: new Set(['SPX-USDT-SWAP']),
-    binance: new Set(['SPXUSDT', 'SPYUSDT', 'QQQUSDT', 'AAPLUSDT'])
+    binance: new Set(['SPXUSDT', 'SPYUSDT', 'QQQUSDT', 'AAPLUSDT']),
+    hl: new Set(['AAPL', 'TSLA', 'NVDA', 'MSFT', 'SPY', 'QQQ'])
   };
+  const HL_INFO = 'https://api.hyperliquid.xyz/info';
+  const HL_WS = 'wss://api.hyperliquid.xyz/ws';
+  const HL_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
+  const HL_BAR_MS = { '1m':60000, '5m':300000, '1H':3600000, '1D':86400000, '1W':604800000, '1M':2592000000 };
+  const HL_XYZ_SKIP = new Set(['GOLD','SILVER','JPY','EUR','CL','COPPER','NATGAS','URANIUM','ALUMINIUM','PLATINUM','PALLADIUM','XYZ100']);
   const BINANCE_BAR_MAP = { '1m':'1m', '5m':'5m', '1H':'1h', '1D':'1d', '1W':'1w', '1M':'1M' };
   const OKX_PUBLIC_WS = 'wss://ws.okx.com/ws/v5/public';
   const OKX_BUSINESS_WS = 'wss://ws.okx.com/ws/v5/business';
@@ -7488,9 +7496,9 @@ window.addEventListener('resize', () => {
     'yahoo:AAPL':'okx:XAAPL-USDT', 'alpaca:AAPL':'okx:XAAPL-USDT', 'okx:AAPL-USDT-SWAP':'okx:XAAPL-USDT', 'AAPL-USDT-SWAP':'okx:XAAPL-USDT',
     'okx:US500-USDT-SWAP':'okx:US500-USDT-SWAP', 'US500-USDT-SWAP':'okx:US500-USDT-SWAP',
     'okx:US100-USDT-SWAP':'okx:US100-USDT-SWAP', 'US100-USDT-SWAP':'okx:US100-USDT-SWAP',
-    'okx:BTC-USDT':'binance:BTCUSDT', 'BTC-USDT':'binance:BTCUSDT', 'okx:BTC-USDT-SWAP':'binance:BTCUSDT', 'hl:BTC':'binance:BTCUSDT', 'bitget:BTCUSDT':'binance:BTCUSDT', 'gate:BTC_USDT':'binance:BTCUSDT', 'coinbase:BTC-USD':'binance:BTCUSDT',
-    'okx:ETH-USDT':'binance:ETHUSDT', 'ETH-USDT':'binance:ETHUSDT', 'okx:ETH-USDT-SWAP':'binance:ETHUSDT', 'hl:ETH':'binance:ETHUSDT', 'bitget:ETHUSDT':'binance:ETHUSDT', 'gate:ETH_USDT':'binance:ETHUSDT', 'coinbase:ETH-USD':'binance:ETHUSDT',
-    'okx:SOL-USDT-SWAP':'binance:SOLUSDT', 'SOL-USDT-SWAP':'binance:SOLUSDT', 'hl:SOL':'binance:SOLUSDT', 'bitget:SOLUSDT':'binance:SOLUSDT', 'gate:SOL_USDT':'binance:SOLUSDT', 'coinbase:SOL-USD':'binance:SOLUSDT'
+    'okx:BTC-USDT':'binance:BTCUSDT', 'BTC-USDT':'binance:BTCUSDT', 'okx:BTC-USDT-SWAP':'binance:BTCUSDT', 'bitget:BTCUSDT':'binance:BTCUSDT', 'gate:BTC_USDT':'binance:BTCUSDT', 'coinbase:BTC-USD':'binance:BTCUSDT',
+    'okx:ETH-USDT':'binance:ETHUSDT', 'ETH-USDT':'binance:ETHUSDT', 'okx:ETH-USDT-SWAP':'binance:ETHUSDT', 'bitget:ETHUSDT':'binance:ETHUSDT', 'gate:ETH_USDT':'binance:ETHUSDT', 'coinbase:ETH-USD':'binance:ETHUSDT',
+    'okx:SOL-USDT-SWAP':'binance:SOLUSDT', 'SOL-USDT-SWAP':'binance:SOLUSDT', 'bitget:SOLUSDT':'binance:SOLUSDT', 'gate:SOL_USDT':'binance:SOLUSDT', 'coinbase:SOL-USD':'binance:SOLUSDT'
   };
   const symbolMetaExtra = {};
   let binanceSymbolSet = null;
@@ -7498,6 +7506,9 @@ window.addEventListener('resize', () => {
   let okxInstrumentSet = new Set(['US500-USDT-SWAP','US100-USDT-SWAP','XSPY-USDT','XQQQ-USDT','XAAPL-USDT']);
   let okxSearchLoad = null;
   let okxCatalogReady = false;
+  let hlInstrumentSet = new Set(['BTC','ETH','SOL','HYPE','xyz:AAPL','xyz:TSLA','xyz:NVDA','xyz:MSFT']);
+  let hlSearchLoad = null;
+  let hlCatalogReady = false;
   let okxWsPingTimer = null;
   let chartQuoteSnap = {};
   const DEFAULT_WATCHLIST = ['okx:US500-USDT-SWAP','okx:US100-USDT-SWAP','okx:XSPY-USDT','okx:XQQQ-USDT','okx:XAAPL-USDT','binance:BTCUSDT','binance:ETHUSDT','binance:SOLUSDT'];
@@ -8036,6 +8047,9 @@ window.addEventListener('resize', () => {
     if(parsed.venue === VENUE_BINANCE){
       return isBlockedMarketKey(parsed.key) ? '' : parsed.key;
     }
+    if(parsed.venue === VENUE_HL){
+      return isBlockedMarketKey(parsed.key) ? '' : parsed.key;
+    }
     const inst = String(parsed.instrument || '').replace(/^xyz:/, '');
     if(/^X[A-Z0-9]+-USDT$/.test(inst) || inst === 'US500-USDT-SWAP' || inst === 'US100-USDT-SWAP'){
       const next = encodeMarketKey(VENUE_OKX, inst);
@@ -8116,6 +8130,7 @@ window.addEventListener('resize', () => {
   function venueInstrumentSet(venue){
     if(venue === VENUE_OKX) return okxInstrumentSet;
     if(venue === VENUE_BINANCE) return binanceSymbolSet;
+    if(venue === VENUE_HL) return hlInstrumentSet;
     return null;
   }
   function findMarketGroup(parsed){
@@ -8132,12 +8147,14 @@ window.addEventListener('resize', () => {
     const block = VENUE_BLOCKLIST[parsed.venue];
     if(block && block.has(parsed.instrument)) return true;
     if(parsed.venue === VENUE_OKX && okxCatalogReady && okxInstrumentSet && !okxInstrumentSet.has(parsed.instrument)) return true;
+    if(parsed.venue === VENUE_HL && hlCatalogReady && hlInstrumentSet && !hlInstrumentSet.has(parsed.instrument)) return true;
     return false;
   }
   function venueLabel(venue){
     const labels = {
       okx:'OKX',
-      binance:'Binance'
+      binance:'Binance',
+      hl:'Hyperliquid'
     };
     return labels[venue] || venue;
   }
@@ -8263,8 +8280,42 @@ window.addEventListener('resize', () => {
     });
     return okxSearchLoad;
   }
+  async function fetchHlInfo(body){
+    const res = await fetch(HL_INFO, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body), cache:'no-store' });
+    if(!res.ok) throw new Error('Hyperliquid');
+    return res.json();
+  }
+  function hlXyzIsStock(name){
+    const raw = String(name || '');
+    if(!raw.startsWith('xyz:')) return false;
+    const ticker = raw.slice(4);
+    if(!ticker || HL_XYZ_SKIP.has(ticker)) return false;
+    return /^[A-Z][A-Z0-9]{0,9}$/.test(ticker);
+  }
+  async function ensureHlInstruments(){
+    if(hlSearchLoad) return hlSearchLoad;
+    hlSearchLoad = (async () => {
+      const set = new Set(hlInstrumentSet || []);
+      const meta = await fetchHlInfo({ type:'meta' });
+      (meta && meta.universe || []).forEach(row => {
+        if(row && row.name && !row.isDelisted) set.add(row.name);
+      });
+      const xyz = await fetchHlInfo({ type:'meta', dex:'xyz' });
+      (xyz && xyz.universe || []).forEach(row => {
+        if(row && hlXyzIsStock(row.name) && !row.isDelisted) set.add(row.name);
+      });
+      ['BTC','ETH','SOL','HYPE','xyz:AAPL','xyz:TSLA','xyz:NVDA','xyz:MSFT'].forEach(id => set.add(id));
+      hlInstrumentSet = set;
+      hlCatalogReady = true;
+      return set;
+    })().catch(() => {
+      hlSearchLoad = null;
+      return hlInstrumentSet;
+    });
+    return hlSearchLoad;
+  }
   async function ensureMarketSearchData(){
-    await Promise.all([ensureOkxInstruments(), ensureBinanceSymbols()]);
+    await Promise.all([ensureOkxInstruments(), ensureBinanceSymbols(), ensureHlInstruments()]);
   }
   function offerSearchScore(tokens, q){
     const needle = String(q || '').trim().toLowerCase();
@@ -8279,6 +8330,8 @@ window.addEventListener('resize', () => {
     const tokens = [instrument];
     if(venue === VENUE_BINANCE){
       if(/USDT$/.test(instrument)) tokens.push(instrument.slice(0, -4));
+    } else if(venue === VENUE_HL){
+      tokens.push(instrument.replace(/^xyz:/, ''));
     } else if(venue === VENUE_OKX){
       tokens.push(instrument.replace(/-USDT(-SWAP)?$/, '').replace(/^X/, ''));
       if(instrument === 'US500-USDT-SWAP') tokens.push('US500', 'SPX', 'SP500', 'GSPC');
@@ -8333,7 +8386,9 @@ window.addEventListener('resize', () => {
         const prefer = [
           encodeMarketKey(VENUE_OKX, 'US500-USDT-SWAP'), encodeMarketKey(VENUE_OKX, 'US100-USDT-SWAP'),
           encodeMarketKey(VENUE_OKX, 'XSPY-USDT'), encodeMarketKey(VENUE_OKX, 'XQQQ-USDT'), encodeMarketKey(VENUE_OKX, 'XAAPL-USDT'),
-          encodeMarketKey(VENUE_BINANCE, 'BTCUSDT'), encodeMarketKey(VENUE_BINANCE, 'ETHUSDT'), encodeMarketKey(VENUE_BINANCE, 'SOLUSDT')
+          encodeMarketKey(VENUE_BINANCE, 'BTCUSDT'), encodeMarketKey(VENUE_BINANCE, 'ETHUSDT'), encodeMarketKey(VENUE_BINANCE, 'SOLUSDT'),
+          encodeMarketKey(VENUE_HL, 'BTC'), encodeMarketKey(VENUE_HL, 'ETH'), encodeMarketKey(VENUE_HL, 'SOL'), encodeMarketKey(VENUE_HL, 'HYPE'),
+          encodeMarketKey(VENUE_HL, 'xyz:AAPL'), encodeMarketKey(VENUE_HL, 'xyz:TSLA'), encodeMarketKey(VENUE_HL, 'xyz:NVDA'), encodeMarketKey(VENUE_HL, 'xyz:MSFT')
         ];
         const head = prefer.map(key => offers.find(row => row.key === key)).filter(Boolean);
         const rest = offers.filter(row => prefer.indexOf(row.key) < 0 && !row.inWatch).slice(0, Math.max(0, 28 - head.length));
@@ -8350,6 +8405,7 @@ window.addEventListener('resize', () => {
     if(!q) return finish();
     scanVenueCatalog(VENUE_OKX, okxInstrumentSet, q, pushOffer);
     scanVenueCatalog(VENUE_BINANCE, binanceSymbolSet, q, pushOffer);
+    scanVenueCatalog(VENUE_HL, hlInstrumentSet, q, pushOffer);
     return finish();
   }
   function listedSymbols(){ return watchlistIds.map(id => catalogSymbol(id)).filter(Boolean); }
@@ -8526,6 +8582,7 @@ window.addEventListener('resize', () => {
       if(panes[0].setStretchFactor) panes[0].setStretchFactor(layout.main);
       if(panes[1].setStretchFactor) panes[1].setStretchFactor(layout.rsi);
     } catch(_){}
+    try { rsiSeries?.priceScale().applyOptions({ textColor: 'rgba(0,0,0,0)', ticksVisible: false, entireTextOnly: false }); } catch(_){}
   }
   function captureRsiPaneLayout(){
     if(!chart) return;
@@ -9054,14 +9111,6 @@ window.addEventListener('resize', () => {
     positionPaneTags();
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
   }
-  function syncVolUi(){
-    const btn = $('mkt-vol-btn');
-    if(!btn) return;
-    btn.textContent = curLang === 'zh' ? '成交量' : 'Volume';
-    btn.classList.toggle('is-off', !volOn);
-    btn.setAttribute('aria-pressed', volOn ? 'true' : 'false');
-    btn.title = (curLang === 'zh' ? '成交量' : 'Volume') + (volOn ? (curLang === 'zh' ? ' 開' : ' on') : (curLang === 'zh' ? ' 關' : ' off'));
-  }
   function toggleVol(){
     volOn = !volOn;
     saveIndicators();
@@ -9069,7 +9118,6 @@ window.addEventListener('resize', () => {
     if(volOn && volumeSeries && candles.length){
       volumeSeries.setData(candles.map(bar => ({ time: bar.time, value: bar.vol, color: volBarColor(bar) })));
     }
-    syncVolUi();
     renderMenu();
     if(candles.length) renderQuote(candles[candles.length - 1], hovering);
     redrawDrawings();
@@ -9454,6 +9502,7 @@ window.addEventListener('resize', () => {
     const inst = parsed.instrument;
     if(parsed.venue === VENUE_BINANCE) return inst.replace(/USDT$/, '');
     if(parsed.venue === VENUE_OKX) return inst.replace(/-USDT(-SWAP)?$/, '').replace(/^X/, '');
+    if(parsed.venue === VENUE_HL) return inst.replace(/^xyz:/, '');
     return inst;
   }
   function shiftWatchlistSymbol(symId, listMeta, dir){
@@ -9483,7 +9532,8 @@ window.addEventListener('resize', () => {
     row.innerHTML = '<span class="mkt-wl-cols">'
       + '<span class="mkt-wl-sym"><span class="mkt-badge" style="background:' + sym.color + '">' + sym.badge + '</span>'
       + '<span class="mkt-wl-ticker" title="' + sym.sub + '">' + ticker + '</span>'
-      + '<span class="mkt-wl-order"><button type="button" data-wl-dir="-1" aria-label="' + (curLang === 'zh' ? '上移' : 'Move up') + '">▲</button><button type="button" data-wl-dir="1" aria-label="' + (curLang === 'zh' ? '下移' : 'Move down') + '">▼</button></span></span>'
+      + '<span class="mkt-wl-order"><button type="button" data-wl-dir="-1" aria-label="' + (curLang === 'zh' ? '上移' : 'Move up') + '">▲</button><button type="button" data-wl-dir="1" aria-label="' + (curLang === 'zh' ? '下移' : 'Move down') + '">▼</button></span>'
+      + '<button type="button" class="mkt-wl-del" aria-label="' + (curLang === 'zh' ? '刪除' : 'Delete') + '">×</button></span>'
       + '<span class="mkt-wl-metrics">'
       + '<span class="mkt-wl-num">' + (q ? fmtDigits(q.last, digits) : '—') + '</span>'
       + '<span class="mkt-wl-num' + chgClass + '">' + (chg ? sign + fmtDigits(chg.diff, digits) : '—') + '</span>'
@@ -9501,8 +9551,13 @@ window.addEventListener('resize', () => {
         shiftWatchlistSymbol(sym.id, listMeta, dir);
       });
     });
+    row.querySelector('.mkt-wl-del')?.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      removeFromWatchlist(sym.id);
+    });
     row.addEventListener('click', event => {
-      if(event.target.closest('.mkt-wl-move') || event.target.closest('.mkt-wl-order')) return;
+      if(event.target.closest('.mkt-wl-move') || event.target.closest('.mkt-wl-order') || event.target.closest('.mkt-wl-del')) return;
       open();
     });
     row.addEventListener('keydown', event => {
@@ -9784,7 +9839,7 @@ window.addEventListener('resize', () => {
       if(!swiping) front.style.transform = '';
     };
     front.addEventListener('pointerdown', event => {
-      if(event.target.closest('.mkt-wl-move') || event.target.closest('.mkt-wl-order')) return;
+      if(event.target.closest('.mkt-wl-move') || event.target.closest('.mkt-wl-order') || event.target.closest('.mkt-wl-del')) return;
       if(event.pointerType === 'mouse' && event.button !== 0) return;
       active = true;
       swiping = false;
@@ -10083,7 +10138,6 @@ window.addEventListener('resize', () => {
     renderLists();
     renderHeader();
     renderMenu();
-    syncVolUi();
   }
   function refreshWatchlistIfQuoted(marketKey){
     if(!marketKey || watchlistIds.indexOf(marketKey) < 0) return;
@@ -10116,6 +10170,23 @@ window.addEventListener('resize', () => {
             open24h: Number(row.openPrice),
             lastText: String(row.lastPrice),
             openText: String(row.openPrice)
+          };
+          return;
+        }
+        if(parsed.venue === VENUE_HL){
+          const end = Date.now();
+          const rows = await fetchHlInfo({ type:'candleSnapshot', req:{ coin: parsed.instrument, interval:'1d', startTime: end - 3 * 86400000, endTime: end } });
+          if(!Array.isArray(rows) || !rows.length) return;
+          const lastRow = rows[rows.length - 1];
+          const prevRow = rows.length > 1 ? rows[rows.length - 2] : lastRow;
+          const last = Number(lastRow.c);
+          const open24h = Number(prevRow.c);
+          if(!Number.isFinite(last)) return;
+          quotes[sym.id] = {
+            last,
+            open24h: Number.isFinite(open24h) ? open24h : last,
+            lastText: String(lastRow.c),
+            openText: String(Number.isFinite(open24h) ? prevRow.c : lastRow.c)
           };
         }
       } catch(_){}
@@ -10213,6 +10284,45 @@ window.addEventListener('resize', () => {
     const okx = byVenue[VENUE_OKX] || [];
     connectBinanceWatchlistTickers(gen, binance);
     connectOkxWatchlistTickers(gen, okx);
+    connectHlWatchlistTickers(gen, byVenue[VENUE_HL] || []);
+  }
+  function connectHlWatchlistTickers(gen, hlKeys){
+    if(!hlKeys.length) return;
+    let socket;
+    try { socket = new WebSocket(HL_WS); } catch(_){ return; }
+    wlTickerSockets.push(socket);
+    socket.onopen = () => {
+      if(gen !== wlTickerGen) return;
+      hlKeys.forEach(parsed => {
+        try { socket.send(JSON.stringify({ method:'subscribe', subscription:{ type:'candle', coin: parsed.instrument, interval:'1m' } })); } catch(_){}
+      });
+      wlTickerLive = true;
+    };
+    socket.onmessage = (event) => {
+      if(gen !== wlTickerGen) return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch(_){ return; }
+      const row = msg && msg.channel === 'candle' ? msg.data : null;
+      if(!row || !row.s || row.c == null) return;
+      const marketKey = encodeMarketKey(VENUE_HL, row.s);
+      if(watchlistIds.indexOf(marketKey) < 0) return;
+      const last = Number(row.c);
+      if(!Number.isFinite(last)) return;
+      const prev = quotes[marketKey];
+      const open24h = prev && Number.isFinite(prev.open24h) ? prev.open24h : last;
+      commitWlQuote(marketKey, {
+        last,
+        open24h,
+        lastText: String(row.c),
+        openText: prev && prev.openText ? prev.openText : String(row.c)
+      });
+    };
+    socket.onerror = () => { try { socket.close(); } catch(_){} };
+    socket.onclose = () => {
+      if(gen !== wlTickerGen || paused || curView !== 'charts') return;
+      wlTickerLive = wlTickerSockets.some(s => s !== socket && s.readyState === 1);
+      scheduleWatchlistTickerReconnect();
+    };
   }
   function connectOkxWatchlistTickers(gen, okxKeys){
     if(!okxKeys.length) return;
@@ -10783,9 +10893,29 @@ window.addEventListener('resize', () => {
     const h = Math.max(40, (height || 0) - gutter);
     return { w: width || 0, h };
   }
+  function drawLayerBox(){
+    const pane = paneBox();
+    let height = pane.h;
+    if(rsiOn && chart){
+      try {
+        const rsi = typeof chart.paneSize === 'function' ? chart.paneSize(1) : null;
+        if(rsi && rsi.height) height = pane.h + RSI_PANE_SPLIT_GUTTER + rsi.height;
+      } catch(_){}
+    }
+    return { w: pane.w, h: Math.max(40, height) };
+  }
+  function rsiPaneTop(){
+    return paneBox().h + RSI_PANE_SPLIT_GUTTER;
+  }
+  function pointerInRsiPane(y){
+    if(!rsiOn || !chart) return false;
+    const top = rsiPaneTop();
+    const box = drawLayerBox();
+    return y >= top && y <= box.h;
+  }
   function resizeDrawLayer(){
     if(!drawCanvas || !chart) return;
-    const box = paneBox();
+    const box = drawLayerBox();
     const dpr = window.devicePixelRatio || 1;
     drawCanvas.style.width = box.w + 'px';
     drawCanvas.style.height = box.h + 'px';
@@ -11281,7 +11411,7 @@ window.addEventListener('resize', () => {
   function redrawDrawings(){
     if(!drawCanvas || !chart) return;
     const ctx = drawCanvas.getContext('2d');
-    const box = paneBox();
+    const box = drawLayerBox();
     ctx.clearRect(0, 0, box.w, box.h);
     drawCanvas.dataset.count = String(drawings.length);
     drawCanvas.dataset.tool = drawTool;
@@ -13583,16 +13713,26 @@ window.addEventListener('resize', () => {
     });
     return best;
   }
+  function rsiValueAtY(y){
+    if(!rsiSeries) return null;
+    const localY = y - rsiPaneTop();
+    try {
+      const value = rsiSeries.coordinateToPrice(localY);
+      if(value != null && Number.isFinite(value)) return value;
+    } catch(_){}
+    return null;
+  }
   function updateCrosshairPriceFromXY(x, y){
     const el = $('mkt-crosshair-price');
     if(!el) return;
-    const price = yToPrice(y);
+    const rsi = pointerInRsiPane(y);
+    const price = rsi ? rsiValueAtY(y) : yToPrice(y);
     if(price == null || !Number.isFinite(price)){
       el.hidden = true;
       return;
     }
     el.hidden = false;
-    el.textContent = fmtPx(price);
+    el.textContent = rsi ? Number(price).toFixed(2) : fmtPx(price);
     el.style.top = Math.round(y) + 'px';
   }
   function updateHoverFromChartXY(x, y){
@@ -13600,6 +13740,11 @@ window.addEventListener('resize', () => {
     if(drawDown || drawDrag || drawPending) return;
     chartCrosshairPx = { x, y };
     updateCrosshairPriceFromXY(x, y);
+    if(pointerInRsiPane(y)){
+      hovering = true;
+      noteDrawHover({ x, y });
+      return;
+    }
     let time = null;
     try { time = chart.timeScale().coordinateToTime(x); } catch(_){}
     if(time == null){
@@ -13700,8 +13845,10 @@ window.addEventListener('resize', () => {
       autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
       visible: rsiOn
     }, 1);
-    rsiSeries.createPriceLine({ price: 70, color: '#b2b5be', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
-    rsiSeries.createPriceLine({ price: 30, color: '#b2b5be', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
+    try { rsiSeries.priceScale().applyOptions({ textColor: 'rgba(0,0,0,0)', ticksVisible: false, entireTextOnly: false }); } catch(_){}
+    [75, 50, 25].forEach(price => {
+      rsiSeries.createPriceLine({ price, color: 'rgba(0,0,0,0)', lineWidth: 1, lineStyle: 0, axisLabelVisible: true, axisLabelColor: '#787b86', axisLabelTextColor: '#ffffff', title: '' });
+    });
     applyRsiPaneLayout();
     applyVolumeVisibility();
     applyChartGrid();
@@ -13750,6 +13897,39 @@ window.addEventListener('resize', () => {
     if(!parsed) return;
     if(parsed.venue === VENUE_BINANCE) connectBinanceWs(parsed.instrument);
     if(parsed.venue === VENUE_OKX) connectOkxWs(parsed.instrument);
+    if(parsed.venue === VENUE_HL) connectHlWs(parsed.instrument);
+  }
+  function connectHlWs(coin){
+    closeWs();
+    const gen = wsGen;
+    const interval = HL_BAR_MAP[barId] || '1d';
+    let socket;
+    try { socket = new WebSocket(HL_WS); }
+    catch(_){ setLive('error'); return; }
+    ws = socket;
+    socket.onopen = () => {
+      if(gen !== wsGen) return;
+      retry = 0;
+      socket.send(JSON.stringify({ method:'subscribe', subscription:{ type:'candle', coin, interval } }));
+      setLive('live');
+    };
+    socket.onmessage = (event) => {
+      if(gen !== wsGen) return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch(_){ return; }
+      const row = msg && msg.channel === 'candle' ? msg.data : null;
+      if(!row || row.s !== coin) return;
+      const bar = hlCandleFromRow(row);
+      if(bar) applyLiveBar(bar);
+    };
+    socket.onerror = () => { try { socket.close(); } catch(_){} };
+    socket.onclose = () => {
+      if(gen !== wsGen || paused || curView !== 'charts') return;
+      setLive('reconnecting');
+      const wait = Math.min(15000, 1000 * Math.pow(2, retry));
+      retry += 1;
+      setTimeout(() => { if(gen === wsGen && !paused && curView === 'charts') connectWs(); }, wait);
+    };
   }
   function connectOkxWs(instId){
     closeWs();
@@ -13897,6 +14077,11 @@ window.addEventListener('resize', () => {
         const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
         return { candles: older, exhausted: !!r.exhausted && older.length < 40 };
       }
+      if(parsed.venue === VENUE_HL){
+        const r = await fetchHlCandlesBefore(parsed.instrument, bar, oldestTimeSec);
+        const older = chartCandlesStrictlyBefore(r.candles, oldestTimeSec);
+        return { candles: older, exhausted: older.length < 40 };
+      }
       return { candles: [], exhausted: true };
     } catch(_){
       return { candles: [], exhausted: false };
@@ -13907,6 +14092,7 @@ window.addEventListener('resize', () => {
     if(!parsed) throw new Error('symbol');
     if(parsed.venue === VENUE_BINANCE) return fetchBinanceCandles(parsed.instrument, bar);
     if(parsed.venue === VENUE_OKX) return fetchOkxCandles(parsed.instrument, bar);
+    if(parsed.venue === VENUE_HL) return fetchHlCandles(parsed.instrument, bar);
     throw new Error('unsupported venue');
   }
   async function fetchOkxCandlePages(endpoint, instId, bar, afterMs, maxPages){
@@ -13985,6 +14171,30 @@ window.addEventListener('resize', () => {
       } catch(err){ lastErr = err; }
     }
     throw lastErr || new Error('Binance');
+  }
+  function hlCandleFromRow(row){
+    if(!row) return null;
+    const time = Math.floor(Number(row.t) / 1000);
+    const open = Number(row.o), high = Number(row.h), low = Number(row.l), close = Number(row.c);
+    const vol = Number(row.v);
+    if(!Number.isFinite(time) || !Number.isFinite(open)) return null;
+    return { time, open, high, low, close, vol: Number.isFinite(vol) ? vol : 0 };
+  }
+  async function fetchHlCandlesRange(coin, bar, startMs, endMs){
+    const interval = HL_BAR_MAP[bar] || '1d';
+    const rows = await fetchHlInfo({ type:'candleSnapshot', req:{ coin, interval, startTime: startMs, endTime: endMs } });
+    if(!Array.isArray(rows)) throw new Error('Hyperliquid candles');
+    return mergeCandlesWithPrecision(rows.map(hlCandleFromRow).filter(Boolean));
+  }
+  async function fetchHlCandles(coin, bar){
+    const end = Date.now();
+    const step = HL_BAR_MS[bar] || 86400000;
+    return fetchHlCandlesRange(coin, bar, end - step * 1000, end);
+  }
+  async function fetchHlCandlesBefore(coin, bar, beforeSec){
+    const end = Math.floor(beforeSec * 1000) - 1;
+    const step = HL_BAR_MS[bar] || 86400000;
+    return fetchHlCandlesRange(coin, bar, end - step * 800, end);
   }
   async function fetchBinanceCandles(symbol, bar){
     const interval = BINANCE_BAR_MAP[bar] || '1d';
@@ -14131,8 +14341,6 @@ window.addEventListener('resize', () => {
     $('mkt-float-tf')?.addEventListener('click', () => openMenu('tf'));
     $('mkt-float-ind')?.addEventListener('click', () => openMenu('ind'));
     $('mkt-ind-btn')?.addEventListener('click', () => openMenu('ind'));
-    $('mkt-vol-btn')?.addEventListener('click', () => toggleVol());
-    syncVolUi();
     window.addEventListener('pagehide', () => saveChartViewState());
     $('mkt-style-btn')?.addEventListener('click', () => openMenu('colors'));
     $('mkt-float-more')?.addEventListener('click', () => openMenu('colors'));
