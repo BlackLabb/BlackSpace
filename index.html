@@ -7813,13 +7813,16 @@ window.addEventListener('resize', () => {
         const range = data.visibleRange;
         const i0 = Math.max(0, range ? Math.floor(range.from) : 0);
         const i1 = range ? Math.ceil(range.to) : data.bars.length;
-        let maxV = 0;
+        const vols = [];
         for(let i = i0; i < i1; i++){
           const item = data.bars[i];
           const val = item?.originalData?.value;
-          if(val != null && Number.isFinite(val) && val > 0) maxV = Math.max(maxV, val);
+          if(val != null && Number.isFinite(val) && val > 0) vols.push(val);
         }
-        if(maxV <= 0) return;
+        if(!vols.length) return;
+        vols.sort((a, b) => a - b);
+        const scaleMax = vols.length < 8 ? vols[vols.length - 1] : vols[Math.min(vols.length - 1, Math.floor((vols.length - 1) * 0.9))];
+        if(!(scaleMax > 0)) return;
         target.useMediaCoordinateSpace(scope => {
           const ctx = scope.context;
           const paneH = scope.mediaSize.height;
@@ -7831,7 +7834,7 @@ window.addEventListener('resize', () => {
             if(!item) continue;
             const val = item.originalData.value;
             if(val == null || !Number.isFinite(val) || val <= 0) continue;
-            const h = Math.max(0.5, (val / maxV) * bandH);
+            const h = Math.max(0.5, Math.min(bandH, (val / scaleMax) * bandH));
             const top = yBase - h;
             const x = item.x;
             const fill = item.originalData.color || item.barColor || '#787b86';
@@ -12414,6 +12417,44 @@ window.addEventListener('resize', () => {
     const fromRatio = halfSpan * (isPhone() ? 0.065 : 0.05);
     return Math.max(fromRatio, fromPx);
   }
+  function chartPriceVisibleRange(){
+    if(!candleSeries) return null;
+    try {
+      const range = candleSeries.priceScale().getVisibleRange();
+      if(range && Number.isFinite(range.from) && Number.isFinite(range.to) && range.to > range.from) return range;
+    } catch(_){}
+    return null;
+  }
+  function beginChartPanePan(loc, range){
+    return {
+      mode:'pan',
+      startX: loc.x,
+      startY: loc.y,
+      range,
+      priceRange: chartPriceVisibleRange(),
+      paneH: paneBox().h
+    };
+  }
+  function panChartPriceByDrag(drag, loc){
+    if(!drag || !drag.priceRange || !candleSeries) return;
+    const dy = loc.y - drag.startY;
+    if(Math.abs(dy) < 2 && !drag.pricePanned) return;
+    drag.pricePanned = true;
+    chartPriceUserLocked = true;
+    const span = drag.priceRange.to - drag.priceRange.from;
+    const paneH = Math.max(40, drag.paneH || paneBox().h);
+    const shift = dy / paneH * span;
+    const from = drag.priceRange.from + shift;
+    const to = drag.priceRange.to + shift;
+    try {
+      candleSeries.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) });
+      candleSeries.priceScale().setVisibleRange({ from, to });
+      maSeries.forEach(series => {
+        if(!series) return;
+        try { series.priceScale().applyOptions({ autoScale: false, scaleMargins: chartPriceScaleMargins(true) }); } catch(_){}
+      });
+    } catch(_){}
+  }
   function setChartPriceVisibleRange(series, mid, half){
     if(!series || !Number.isFinite(mid) || !Number.isFinite(half) || half <= 0) return null;
     const pad = chartPriceLabelPadPrice(half);
@@ -12894,7 +12935,7 @@ window.addEventListener('resize', () => {
       const range = chart && chart.timeScale().getVisibleLogicalRange();
       if(range){
         chartLockViewToLatest = false;
-        drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range };
+        drawDrag = beginChartPanePan(loc, range);
       }
       try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
       syncDrawUi();
@@ -12911,7 +12952,7 @@ window.addEventListener('resize', () => {
         const range = chart && chart.timeScale().getVisibleLogicalRange();
         if(range){
           chartLockViewToLatest = false;
-          drawDrag = { mode:'pan', startX: loc.x, startY: loc.y, range };
+          drawDrag = beginChartPanePan(loc, range);
         }
         try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
         return;
@@ -12980,10 +13021,12 @@ window.addEventListener('resize', () => {
     }
     if(drawDrag && drawDrag.mode !== 'pan') event.preventDefault();
     if(drawDrag && drawDrag.mode === 'pan' && drawDrag.range && chart){
+      event.preventDefault();
       let spacing = 8;
       try { spacing = chart.timeScale().options().barSpacing || 8; } catch(_){}
       const bars = (loc.x - drawDrag.startX) / spacing;
       setVisibleLogicalRangeSafe(drawDrag.range.from - bars, drawDrag.range.to - bars);
+      panChartPriceByDrag(drawDrag, loc);
       scheduleChartHistoryCheck();
       scheduleRedrawDrawings();
       return;
