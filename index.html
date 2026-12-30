@@ -1269,11 +1269,15 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-float-dock{display:flex}
   #view-charts.is-chart .mkt-tf-btn{display:none}
   #view-charts.is-chart .mkt-desk-tfs,#view-charts.is-chart .mkt-tools,#view-charts.is-chart .mkt-watch{display:none}
-  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;padding-left:calc(10px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(10px + max(12px, env(safe-area-inset-right,0px)));align-items:flex-start;justify-content:flex-start;gap:8px}
+  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:6px;padding-left:calc(10px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(10px + max(12px, env(safe-area-inset-right,0px)));align-items:flex-start;justify-content:flex-start;gap:8px}
   #view-charts.is-chart .mkt-head-main{justify-content:flex-start;width:100%;flex-direction:column;align-items:flex-start;gap:1px}
   #view-charts.is-chart .mkt-head-symrow{flex-direction:column;align-items:flex-start;gap:1px;width:100%}
   #view-charts.is-chart .mkt-sym-btn .mkt-chev{display:none}
-  #view-charts.is-chart .mkt-sym-badge{width:26px;height:26px;padding:3px;object-fit:contain}
+  #view-charts.is-chart .mkt-sym-badge{width:26px;height:26px;padding:3px;object-fit:contain;overflow:visible;flex-shrink:0}
+  #view-charts.is-chart .mkt-sym-btn{overflow:visible;align-items:center}
+  #view-charts.is-chart .mkt-head-main,
+  #view-charts.is-chart .mkt-head-symrow,
+  #view-charts.is-chart .mkt-stage{overflow:visible}
   #view-charts.is-chart .mkt-head-price{flex-wrap:nowrap;width:100%}
   #view-charts.is-chart .mkt-last,#view-charts.is-chart .mkt-chg,#view-charts.is-chart .mkt-top-name{font-size:15px}
   #view-charts.is-chart .mkt-shell,
@@ -1308,13 +1312,13 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-legend-fold .mkt-fold-glyph{font-size:11px;line-height:1}
   #view-charts.is-chart .mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:none;margin:0}
   #view-charts.is-chart .mkt-workspace{padding-bottom:var(--mkt-float-stack,78px)}
-  .mkt-float-dock{display:none;position:absolute;left:0;right:0;transform:none;bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:stretch;gap:8px;width:auto;max-width:none;padding:0 8px;box-sizing:border-box;pointer-events:none}
+  .mkt-float-dock{display:none;position:absolute;left:0;right:0;transform:none;bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:center;gap:8px;width:auto;max-width:none;padding:0 8px;box-sizing:border-box;pointer-events:none}
   .mkt-float-dock .mkt-float{pointer-events:auto}
-  #view-charts.is-chart .mkt-canvas > .mkt-back{display:flex;position:absolute;left:max(8px, env(safe-area-inset-left,0px));z-index:7;width:40px;height:40px;margin-top:0;flex-shrink:0;box-shadow:0 10px 28px rgba(19,23,34,.12)}
-  #view-charts.is-chart .mkt-canvas > .mkt-back .mkt-back-icon{width:22px;height:22px;margin-left:2px}
-  .mkt-float{display:flex;position:relative;left:auto;right:auto;bottom:auto;width:100%;max-width:none;height:52px;padding:6px 8px;align-items:center;justify-content:space-between;gap:8px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);flex-shrink:1;min-width:0;box-sizing:border-box}
+  #view-charts.is-chart .mkt-float .mkt-back{display:flex;position:static;left:auto;top:auto;width:36px;height:36px;margin:0;flex-shrink:0;box-shadow:none}
+  #view-charts.is-chart .mkt-float .mkt-back .mkt-back-icon{width:20px;height:20px;margin-left:1px}
+  .mkt-float{display:flex;position:relative;left:auto;right:auto;bottom:auto;width:max-content;max-width:calc(100% - 16px);height:52px;padding:6px 8px;align-items:center;justify-content:flex-start;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);flex-shrink:1;min-width:0;box-sizing:border-box}
   .mkt-float-left,.mkt-float-right{display:flex;align-items:center;gap:6px;min-width:0}
-  .mkt-float-left{flex:1}
+  .mkt-float-left{flex:0 1 auto}
   .mkt-float-right{flex:0 0 auto}
   .mkt-float-symbol{display:flex;align-items:center;gap:8px;min-width:0;padding:0 8px 0 4px;border:0;background:transparent;color:#131722;font-weight:700}
   .mkt-float-symbol .mkt-badge{width:28px;height:28px;font-size:10px;padding:3px;object-fit:contain}
@@ -2888,7 +2892,6 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
             <div class="mkt-workspace">
               <div class="mkt-tools" id="mkt-tools" aria-label="繪圖工具"></div>
               <div class="mkt-canvas" id="mkt-canvas">
-                <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單"><svg class="mkt-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"></path></svg></button>
                 <div class="mkt-chart" id="mkt-chart">
                   <div class="mkt-plot-legend" id="mkt-plot-legend">
                     <div class="mkt-plot-ohlc" id="mkt-plot-ohlc" aria-live="polite"></div>
@@ -2925,6 +2928,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
             <div id="mkt-color-popup" class="mkt-color-popup" hidden role="dialog" aria-label="Color"></div>
             <div class="mkt-float-dock" id="mkt-float-dock">
               <div class="mkt-float" id="mkt-float">
+                <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單"><svg class="mkt-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"></path></svg></button>
                 <div class="mkt-float-left">
                   <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
                   <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
@@ -10420,10 +10424,7 @@ window.addEventListener('resize', () => {
       }
     }
     syncRsiAxisLabels();
-    if(back && isPhone() && phoneChart && host){
-      const top = rsiTop != null ? Math.max(8, rsiTop - 44) : Math.max(8, (host.clientHeight || 240) - 88);
-      back.style.top = top + 'px';
-    }
+    if(back) back.style.top = '';
   }
   function renderChrome(){
     applyChartAiShellLang();
