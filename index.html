@@ -524,7 +524,9 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
 .mkt-draw-toolbar[hidden]{display:none !important}
 .mkt-draw-toolbar .mkt-color-swatch-btn{width:28px;height:26px;border-radius:6px}
 .mkt-draw-toolbar select{height:26px;border:1px solid #e0e3eb;border-radius:6px;background:#fff;color:#131722;font-size:11px;font-weight:600;padding:0 4px}
-.mkt-draw-toolbar button{width:26px;height:26px;border:0;border-radius:6px;background:#f0f3fa;color:#131722;display:grid;place-items:center;cursor:pointer}
+.mkt-draw-toolbar button{min-width:26px;height:26px;border:0;border-radius:6px;background:#f0f3fa;color:#131722;display:grid;place-items:center;cursor:pointer;padding:0 6px;font-size:11px;font-weight:700}
+.mkt-draw-toolbar button.is-locked{background:#2962ff;color:#fff}
+.mkt-draw-toolbar button:disabled,.mkt-draw-toolbar select:disabled{opacity:.45;cursor:default}
 .mkt-draw-toolbar button:hover{background:#e3efff;color:#2962ff}
 [data-theme="dark"] #view-charts .mkt-fib-row,
 [data-theme="trader"] #view-charts .mkt-fib-row{color:#d1d4dc}
@@ -10679,6 +10681,8 @@ window.addEventListener('resize', () => {
   let drawDown = null;
   let drawMoved = false;
   let fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
+  let drawMenuHoldUntil = 0;
+  function holdDrawMenu(){ drawMenuHoldUntil = Date.now() + 500; }
   let drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
   const FIB_DOUBLE_MS = 420;
   const FIB_DOUBLE_PX = 22;
@@ -10729,7 +10733,7 @@ window.addEventListener('resize', () => {
     const snap = cloneFibPrefs(fibLevelPrefs);
     let changed = false;
     drawings.forEach(item => {
-      if(item.type !== 'fib') return;
+      if(item.type !== 'fib' || item.locked) return;
       item.fibLevels = snap.map(row => Object.assign({}, row));
       applyFibDrawFlags(item);
       changed = true;
@@ -10786,6 +10790,15 @@ window.addEventListener('resize', () => {
   function fibLevelsForItem(item){
     const src = item && Array.isArray(item.fibLevels) ? item.fibLevels : fibLevelPrefs;
     return src.filter(row => row && row.on !== false);
+  }
+  function fibLevelPrice(startPrice, endPrice, level){
+    return endPrice + (startPrice - endPrice) * level;
+  }
+  function fibLevelDashed(level){
+    return Math.abs(Number(level) - 0.618) < 1e-9;
+  }
+  function drawingLocked(item){
+    return !!(drawingsLocked || (item && item.locked));
   }
   function fibLevelColor(row, fallback){
     return (row && row.color) || fallback || '#2962ff';
@@ -11685,7 +11698,7 @@ window.addEventListener('resize', () => {
       const item = drawings[i];
       const pts = drawPointsXY(item);
       if(pts.some(pt => !pt)) continue;
-      if(selectedDrawId === item.id && !drawingsLocked){
+      if(selectedDrawId === item.id && !drawingLocked(item)){
         for(let p = 0; p < pts.length; p++){
           if(Math.hypot(x - pts[p].x, y - pts[p].y) <= 8) return { id: item.id, handle: p };
         }
@@ -11723,9 +11736,9 @@ window.addEventListener('resize', () => {
         const x0 = extendL ? 0 : xA;
         const x1 = extendR ? box.w : xB;
         fibLevelsForItem(item).forEach(row => {
-          const price = item.points[0].price + (item.points[1].price - item.points[0].price) * row.value;
+          const price = fibLevelPrice(item.points[0].price, item.points[1].price, row.value);
           const yy = priceToY(price);
-          if(yy != null && Math.abs(y - yy) <= 6 && x >= x0 - 4 && x <= x1 + 4) near = true;
+          if(yy != null && Math.abs(y - yy) <= 12 && x >= x0 - 4 && x <= x1 + 4) near = true;
         });
       } else if(item.type === 'ray' && pts.length > 1) near = distSeg(x, y, pts[0].x, pts[0].y, pts[1].x, pts[1].y, true) <= 6;
       else if(item.type === 'channel' && pts.length > 1){
@@ -11842,13 +11855,15 @@ window.addEventListener('resize', () => {
         ctx.fillRect(x0, Math.min(pts[0].y, pts[1].y), Math.max(1, x1 - x0), Math.abs(pts[1].y - pts[0].y));
       }
       fibLevelsForItem(item).forEach(row => {
-        const price = raw[0].price + (raw[1].price - raw[0].price) * row.value;
+        const price = fibLevelPrice(raw[0].price, raw[1].price, row.value);
         const y = priceToY(price);
         if(y == null) return;
         ctx.strokeStyle = chartColorCss(fibLevelColor(row, item.color), '#2962ff');
+        ctx.setLineDash(fibLevelDashed(row.value) ? [6, 4] : []);
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
         paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + fmtAssetPrice(price), fibLabelX(x0, y), y - 4);
       });
+      ctx.setLineDash([]);
     } else if(item.type === 'pos' && raw.length > 1){
       const entry = raw[0].price, stop = raw[1].price;
       const target = posTargetPrice(item, raw);
@@ -11894,7 +11909,7 @@ window.addEventListener('resize', () => {
       pts.forEach((pt, index) => index ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
       ctx.stroke();
     }
-    if(!preview && item.id === selectedDrawId && !drawingsLocked){
+    if(!preview && item.id === selectedDrawId && !drawingLocked(item)){
       pts.forEach(pt => strokeHandle(ctx, pt));
       if(item.type === 'pos' && raw.length > 1){
         const tp = posTargetPrice(item);
@@ -11977,7 +11992,7 @@ window.addEventListener('resize', () => {
     tb.id = 'mkt-draw-toolbar';
     tb.className = 'mkt-draw-toolbar';
     tb.hidden = true;
-    tb.innerHTML = '<span id="mkt-draw-tb-color-wrap"></span><select id="mkt-draw-tb-width" aria-label="Width"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><select id="mkt-draw-tb-channel-mid" aria-label="Channel mid" hidden><option value="1">中線</option><option value="0">無中線</option></select><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
+    tb.innerHTML = '<span id="mkt-draw-tb-color-wrap"></span><select id="mkt-draw-tb-width" aria-label="Width"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><select id="mkt-draw-tb-channel-mid" aria-label="Channel mid" hidden><option value="1">中線</option><option value="0">無中線</option></select><button type="button" id="mkt-draw-tb-lock" title="Lock">Lock</button><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
     host.appendChild(tb);
     const colorWrap = $('mkt-draw-tb-color-wrap');
     if(colorWrap){
@@ -11985,7 +12000,7 @@ window.addEventListener('resize', () => {
         () => (drawings.find(d => d.id === selectedDrawId) || {}).color || '#2962ff',
         packed => {
           const item = drawings.find(d => d.id === selectedDrawId);
-          if(!item) return;
+          if(!item || item.locked) return;
           item.color = packed;
           rememberDrawLinePrefs(item);
           saveDrawings();
@@ -11998,7 +12013,7 @@ window.addEventListener('resize', () => {
     }
     $('mkt-draw-tb-width')?.addEventListener('change', e => {
       const item = drawings.find(d => d.id === selectedDrawId);
-      if(!item) return;
+      if(!item || item.locked) return;
       item.width = parseInt(e.target.value, 10) || 1;
       rememberDrawLinePrefs(item);
       saveDrawings();
@@ -12006,20 +12021,32 @@ window.addEventListener('resize', () => {
     });
     $('mkt-draw-tb-dash')?.addEventListener('change', e => {
       const item = drawings.find(d => d.id === selectedDrawId);
-      if(!item) return;
+      if(!item || item.locked) return;
       item.dash = parseInt(e.target.value, 10) ? 1 : 0;
       rememberDrawLinePrefs(item);
       saveDrawings();
       redrawDrawings();
     });
+    $('mkt-draw-tb-lock')?.addEventListener('click', () => {
+      const item = drawings.find(d => d.id === selectedDrawId);
+      if(!item) return;
+      item.locked = !item.locked;
+      saveDrawings();
+      syncDrawUi();
+      redrawDrawings();
+    });
     $('mkt-draw-tb-channel-mid')?.addEventListener('change', e => {
       const item = drawings.find(d => d.id === selectedDrawId);
-      if(!item || item.type !== 'channel') return;
+      if(!item || item.locked || item.type !== 'channel') return;
       item.channelMid = parseInt(e.target.value, 10) !== 0;
       saveDrawings();
       redrawDrawings();
     });
-    $('mkt-draw-tb-del')?.addEventListener('click', () => deleteSelectedDrawing());
+    $('mkt-draw-tb-del')?.addEventListener('click', () => {
+      const item = drawings.find(d => d.id === selectedDrawId);
+      if(item && item.locked) return;
+      deleteSelectedDrawing();
+    });
   }
   function positionDrawToolbar(){
     ensureDrawToolbar();
@@ -12051,6 +12078,19 @@ window.addEventListener('resize', () => {
       channelMid.hidden = !isChannel;
       if(isChannel) channelMid.value = item.channelMid !== false ? '1' : '0';
     }
+    const lockBtn = $('mkt-draw-tb-lock');
+    const delBtn = $('mkt-draw-tb-del');
+    const locked = !!item.locked;
+    if(lockBtn){
+      lockBtn.textContent = locked ? (curLang === 'zh' ? '解鎖' : 'Unlock') : (curLang === 'zh' ? '鎖定' : 'Lock');
+      lockBtn.title = locked ? (curLang === 'zh' ? '解鎖' : 'Unlock') : (curLang === 'zh' ? '鎖定' : 'Lock');
+      lockBtn.classList.toggle('is-locked', locked);
+    }
+    if(color) color.style.pointerEvents = locked ? 'none' : '';
+    if(width) width.disabled = locked;
+    if(dash) dash.disabled = locked;
+    if(channelMid) channelMid.disabled = locked;
+    if(delBtn) delBtn.disabled = locked;
   }
   function syncDrawUi(){
     document.querySelectorAll('[data-draw]').forEach(btn => {
@@ -12069,7 +12109,7 @@ window.addEventListener('resize', () => {
     if(id === 'ai'){ toggleChartAiPanel(); return; }
     if(id === 'lock'){ drawingsLocked = !drawingsLocked; syncDrawUi(); redrawDrawings(); return; }
     if(id === 'hide'){ drawingsHidden = !drawingsHidden; syncDrawUi(); redrawDrawings(); return; }
-    if(id === 'delall'){ drawings = []; selectedDrawId = null; drawToolbarId = null; saveDrawings(); redrawDrawings(); syncDrawUi(); return; }
+    if(id === 'delall'){ drawings = drawings.filter(item => item && item.locked); selectedDrawId = null; drawToolbarId = null; saveDrawings(); redrawDrawings(); syncDrawUi(); return; }
     const leavingCross = drawTool === 'cross' && id !== 'cross';
     drawTool = id;
     drawPending = null;
@@ -12083,6 +12123,8 @@ window.addEventListener('resize', () => {
   }
   function deleteSelectedDrawing(){
     if(!selectedDrawId) return;
+    const current = drawings.find(item => item.id === selectedDrawId);
+    if(current && current.locked) return;
     drawings = drawings.filter(item => item.id !== selectedDrawId);
     selectedDrawId = null;
     drawToolbarId = null;
@@ -13416,7 +13458,7 @@ window.addEventListener('resize', () => {
   }
   function beginDrawDragFromHit(loc, hit, event, captureEl){
     const item = drawings.find(entry => entry.id === hit.id);
-    if(!item || drawingsLocked) return false;
+    if(!item || drawingLocked(item)) return false;
     suppressChartPointerDrag(true);
     selectedDrawId = hit.id;
     drawPending = null;
@@ -13440,7 +13482,7 @@ window.addEventListener('resize', () => {
   function applyDrawDrag(loc){
     const item = drawings.find(entry => entry.id === drawDrag.id);
     const now = dataFrom(loc);
-    if(!item || !now) return;
+    if(!item || !now || item.locked) return;
     if(drawDrag.mode === 'handle'){
       if(item.type === 'pos' && drawDrag.handle === 2){
         item.targetPrice = now.price;
@@ -13477,17 +13519,100 @@ window.addEventListener('resize', () => {
   }
   function activateFibLevelMenu(fibId){
     selectedDrawId = fibId;
+    drawToolbarId = fibId;
     drawPending = null;
     drawDrag = null;
     drawDown = null;
     openFibLevelMenu();
+    holdDrawMenu();
     syncDrawUi();
     redrawDrawings();
+  }
+  function parseDrawPrice(text){
+    const n = Number(String(text || '').replace(/,/g, '').trim());
+    return Number.isFinite(n) ? n : null;
+  }
+  function fibLevelAt(item, y){
+    if(!item || item.type !== 'fib' || !item.points || item.points.length < 2) return null;
+    let best = null;
+    fibLevelsForItem(item).forEach(row => {
+      const price = fibLevelPrice(item.points[0].price, item.points[1].price, row.value);
+      const yy = priceToY(price);
+      if(yy == null) return;
+      const dist = Math.abs(y - yy);
+      if(dist <= 12 && (!best || dist < best.dist)) best = { row, price, dist };
+    });
+    return best;
+  }
+  function applyTypedDrawPrice(item, typed, levelPrice){
+    if(!item || item.locked || !Number.isFinite(typed)) return;
+    if(item.type === 'hline' || item.type === 'hray'){
+      if(!item.points[0]) return;
+      item.points[0] = { time: item.points[0].time, price: typed };
+    } else if(item.type === 'fib' && Number.isFinite(levelPrice)){
+      const delta = typed - levelPrice;
+      item.points = item.points.map(pt => ({ time: pt.time, price: pt.price + delta }));
+    } else return;
+    saveDrawings();
+    redrawDrawings();
+  }
+  function openDrawPriceEditor(item, loc, levelPrice){
+    const host = $('mkt-canvas');
+    if(!host || !item) return;
+    host.querySelectorAll('.mkt-draw-price-input').forEach(el => el.remove());
+    const input = document.createElement('input');
+    input.className = 'mkt-text-input mkt-draw-price-input';
+    input.inputMode = 'decimal';
+    input.value = fmtAssetPrice(levelPrice);
+    const off = chartHostOffset();
+    input.style.left = (off.left + Math.max(8, loc.x)) + 'px';
+    input.style.top = (off.top + Math.max(8, loc.y - 18)) + 'px';
+    host.appendChild(input);
+    input.focus();
+    input.select();
+    let finished = false;
+    const finish = apply => {
+      if(finished) return;
+      finished = true;
+      const typed = parseDrawPrice(input.value);
+      input.remove();
+      if(apply && typed != null) applyTypedDrawPrice(item, typed, levelPrice);
+    };
+    input.addEventListener('keydown', event => {
+      event.stopPropagation();
+      if(event.key === 'Enter') finish(true);
+      if(event.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+    input.addEventListener('pointerdown', event => event.stopPropagation());
+  }
+  function onDrawContextMenu(event){
+    event.preventDefault();
+    if(!drawCanvas || drawingsHidden) return;
+    const loc = localDrawPoint(event);
+    const hit = hitDraw(loc.x, loc.y);
+    if(!hit) return;
+    const item = drawings.find(entry => entry.id === hit.id);
+    if(!item || drawingLocked(item)) return;
+    let levelPrice = null;
+    if(item.type === 'hline' || item.type === 'hray') levelPrice = item.points[0] && item.points[0].price;
+    else if(item.type === 'fib'){
+      const level = fibLevelAt(item, loc.y);
+      if(!level) return;
+      levelPrice = level.price;
+    } else return;
+    if(!Number.isFinite(levelPrice)) return;
+    selectedDrawId = item.id;
+    drawToolbarId = item.id;
+    syncDrawUi();
+    redrawDrawings();
+    openDrawPriceEditor(item, loc, levelPrice);
   }
   function activateDrawToolbar(drawId){
     const item = drawings.find(entry => entry.id === drawId);
     if(!item) return false;
     if(item.type === 'fib'){
+      drawToolbarId = drawId;
       activateFibLevelMenu(drawId);
       return true;
     }
@@ -13574,6 +13699,7 @@ window.addEventListener('resize', () => {
   }
   function openDrawToolbarFromPointerEvent(event){
     if(curView !== 'charts' || !drawCanvas) return;
+    if(drawTool !== 'cursor' && drawTool !== 'cross') return;
     const loc = localDrawPoint(event);
     const hit = hitDraw(loc.x, loc.y);
     if(!hit) return;
@@ -13582,6 +13708,7 @@ window.addEventListener('resize', () => {
     fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
     drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
     if(activateDrawToolbar(hit.id)){
+      holdDrawMenu();
       event.preventDefault();
       event.stopPropagation();
     }
@@ -13618,14 +13745,17 @@ window.addEventListener('resize', () => {
     if(!isDouble) return false;
     fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
     activateFibLevelMenu(hit.id);
+    holdDrawMenu();
     if(event){
       event.preventDefault();
+      event.stopPropagation();
       try { drawCanvas.releasePointerCapture(event.pointerId); } catch(_){}
     }
     return true;
   }
   function onDrawDblClick(event){
     if(!drawCanvas || curView !== 'charts') return;
+    if(drawTool !== 'cursor' && drawTool !== 'cross') return;
     const loc = localDrawPoint(event);
     const hit = hitDraw(loc.x, loc.y);
     if(!hit) return;
@@ -13636,6 +13766,7 @@ window.addEventListener('resize', () => {
     fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
     drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
     activateDrawToolbar(hit.id);
+    holdDrawMenu();
   }
   function trySelectDrawing(loc, event){
     const hit = hitDraw(loc.x, loc.y);
@@ -13646,8 +13777,9 @@ window.addEventListener('resize', () => {
       return true;
     }
     selectedDrawId = hit.id;
+    drawToolbarId = hit.id;
     drawPending = null;
-    if(!drawingsLocked && item) beginDrawDragFromHit(loc, hit, event, drawCanvas);
+    if(!drawingLocked(item) && item) beginDrawDragFromHit(loc, hit, event, drawCanvas);
     else { syncDrawUi(); redrawDrawings(); }
     return true;
   }
@@ -13688,9 +13820,9 @@ window.addEventListener('resize', () => {
     const loc = localDrawPoint(event);
     drawDown = loc;
     drawMoved = false;
-    const hitFib = hitDraw(loc.x, loc.y);
-    if(attemptFibDoubleActivate(loc, hitFib, event)) return;
     if(drawTool === 'cursor'){
+      const hitFib = hitDraw(loc.x, loc.y);
+      if(attemptFibDoubleActivate(loc, hitFib, event)) return;
       if(trySelectDrawing(loc, event)) return;
       selectedDrawId = null;
       drawToolbarId = null;
@@ -13727,7 +13859,6 @@ window.addEventListener('resize', () => {
       try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
       return;
     }
-    if(drawTool !== 'brush' && drawTool !== 'zoom' && trySelectDrawing(loc, event)) return;
     const pt = dataFrom(loc);
     if(!pt) return;
     if(drawTool === 'brush') drawPending = { type:'brush', points:[pt] };
@@ -13856,6 +13987,7 @@ window.addEventListener('resize', () => {
     if(drawTool === 'cross' && crossDrawPointer){
       if(!drawMoved){
         selectedDrawId = crossDrawPointer.hit.id;
+        drawToolbarId = crossDrawPointer.hit.id;
         syncDrawUi();
         redrawDrawings();
       }
@@ -13945,6 +14077,7 @@ window.addEventListener('resize', () => {
       if(candles.length) renderQuote(candles[candles.length - 1], false);
     });
     drawCanvas.addEventListener('dblclick', onDrawDblClick);
+    drawCanvas.addEventListener('contextmenu', onDrawContextMenu);
     drawCanvas.addEventListener('wheel', event => {
       if(!chart) return;
       event.preventDefault();
@@ -14930,7 +15063,7 @@ window.addEventListener('resize', () => {
     bindChartAiSheet();
     document.addEventListener('click', (event) => {
       if(!event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMktColorPicker();
-      if(!event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn') && !event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMenu();
+      if(Date.now() >= drawMenuHoldUntil && !event.target.closest('#mkt-menu') && !event.target.closest('#mkt-tf-btn') && !event.target.closest('#mkt-float-tf') && !event.target.closest('#mkt-float-ind') && !event.target.closest('#mkt-ind-btn') && !event.target.closest('#mkt-style-btn') && !event.target.closest('#mkt-float-more') && !event.target.closest('#mkt-sym-btn') && !event.target.closest('.mkt-watch-add-btn') && !event.target.closest('#mkt-color-popup') && !event.target.closest('.mkt-color-swatch-btn')) closeMenu();
       if(!event.target.closest('#mkt-draw-sheet') && !event.target.closest('#mkt-float-draw')) closeDrawSheet();
       if(!event.target.closest('#mkt-sym-sheet') && !event.target.closest('#mkt-float-symbol') && !event.target.closest('#mkt-sym-btn')) closeSymbolSheet();
     });
