@@ -7913,8 +7913,8 @@ window.addEventListener('resize', () => {
           if(val != null && Number.isFinite(val) && val > 0) vols.push(val);
         }
         if(!vols.length) return;
-        vols.sort((a, b) => a - b);
-        const scaleMax = vols.length < 8 ? vols[vols.length - 1] : vols[Math.min(vols.length - 1, Math.floor((vols.length - 1) * 0.9))];
+        let scaleMax = 0;
+        for(let i = 0; i < vols.length; i++) if(vols[i] > scaleMax) scaleMax = vols[i];
         if(!(scaleMax > 0)) return;
         target.useMediaCoordinateSpace(scope => {
           const ctx = scope.context;
@@ -7927,7 +7927,7 @@ window.addEventListener('resize', () => {
             if(!item) continue;
             const val = item.originalData.value;
             if(val == null || !Number.isFinite(val) || val <= 0) continue;
-            const h = Math.max(0.5, Math.min(bandH, (val / scaleMax) * bandH));
+            const h = Math.max(0.5, (val / scaleMax) * bandH);
             const top = yBase - h;
             const x = item.x;
             const fill = item.originalData.color || item.barColor || '#787b86';
