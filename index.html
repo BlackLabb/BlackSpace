@@ -11558,6 +11558,29 @@ window.addEventListener('resize', () => {
       ctx.lineTo(plotW, lineY);
       ctx.stroke();
     });
+    let rsiPaneH = 0;
+    try {
+      const rsiPane = typeof chart.paneSize === 'function' ? chart.paneSize(1) : null;
+      if(rsiPane && rsiPane.height) rsiPaneH = rsiPane.height;
+    } catch(_){}
+    if(!rsiPaneH){
+      try {
+        const p1 = chart.panes()[1];
+        if(p1 && typeof p1.getHeight === 'function') rsiPaneH = p1.getHeight();
+      } catch(_){}
+    }
+    if(rsiPaneH > 0 && plotW < cssW){
+      const bottomY = Math.round(paneTop + rsiPaneH) + 0.5;
+      ctx.save();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = colors().border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(plotW, bottomY);
+      ctx.lineTo(cssW, bottomY);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   function positionPaneTags(){
     const tag = $('mkt-rsi-tag');
