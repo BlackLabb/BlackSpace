@@ -10084,10 +10084,10 @@ window.addEventListener('resize', () => {
   function hlWatchlistSessionMode(instrument){
     return isHlXyzInstrument(instrument) ? 'us-regular' : 'continuous';
   }
-  function isUsRegularSessionOpen(nowMs){
+  function intlClockParts(timeZone, nowMs){
     const now = nowMs == null ? Date.now() : nowMs;
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/New_York',
+      timeZone,
       weekday: 'short',
       hour: '2-digit',
       minute: '2-digit',
@@ -10097,13 +10097,31 @@ window.addEventListener('resize', () => {
       const row = parts.find(p => p.type === type);
       return row ? row.value : '';
     };
-    const wd = pick('weekday');
-    if(wd === 'Sat' || wd === 'Sun') return false;
-    const hour = parseInt(pick('hour'), 10);
+    let hour = parseInt(pick('hour'), 10);
     const minute = parseInt(pick('minute'), 10);
+    if(hour === 24) hour = 0;
+    return { weekday: pick('weekday'), hour, minute };
+  }
+  function isUsRegularSessionOpen(nowMs){
+    const { weekday: wd, hour, minute } = intlClockParts('America/New_York', nowMs);
+    if(wd === 'Sat' || wd === 'Sun') return false;
     if(!Number.isFinite(hour) || !Number.isFinite(minute)) return false;
     const mins = hour * 60 + minute;
     return mins >= 9 * 60 + 30 && mins < 16 * 60;
+  }
+  function isWeekendHkt(nowMs){
+    const wd = intlClockParts('Asia/Hong_Kong', nowMs).weekday;
+    return wd === 'Sat' || wd === 'Sun';
+  }
+  function isHlPostUsClosePreRolloverHkt(nowMs){
+    if(isWeekendHkt(nowMs)) return false;
+    const { hour, minute } = intlClockParts('Asia/Hong_Kong', nowMs);
+    if(!Number.isFinite(hour) || !Number.isFinite(minute)) return false;
+    const mins = hour * 60 + minute;
+    return mins >= 5 * 60 && mins < 8 * 60;
+  }
+  function usGapUsesPreviousDailyClose(nowMs){
+    return isHlPostUsClosePreRolloverHkt(nowMs) || isWeekendHkt(nowMs);
   }
   function prevTradingDayCloseFromDailyBars(bars, nowMs, sessionMode){
     if(!Array.isArray(bars) || !bars.length) return null;
@@ -10114,9 +10132,15 @@ window.addEventListener('resize', () => {
     const inProgress = Number.isFinite(lastStartMs) && now >= lastStartMs && now < lastStartMs + DAY_MS;
     if(inProgress){
       const usGap = mode === 'us-regular' && !isUsRegularSessionOpen(now);
-      if(usGap && bars.length >= 3){
-        const close = bars[bars.length - 3].close;
-        return Number.isFinite(close) ? close : null;
+      if(usGap){
+        if(usGapUsesPreviousDailyClose(now) && bars.length >= 2){
+          const close = bars[bars.length - 2].close;
+          return Number.isFinite(close) ? close : null;
+        }
+        if(bars.length >= 3){
+          const close = bars[bars.length - 3].close;
+          return Number.isFinite(close) ? close : null;
+        }
       }
       if(bars.length >= 2){
         const close = bars[bars.length - 2].close;
