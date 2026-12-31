@@ -8017,6 +8017,10 @@ window.addEventListener('resize', () => {
   let rsiOn = true;
   let volOn = true;
   let chartGridOn = true;
+  let chartSmoothZoomScroll = true;
+  let chartMotionAnim = null;
+  let chartPanInertiaAnim = null;
+  const CHART_MOTION_LS_KEY = 'bs_mkt_chart_smooth_motion';
   let watchlistIds = DEFAULT_WATCHLIST.slice();
   const WATCHLIST_UNGROUPED_ID = '__ungrouped__';
   function uidWatchGroup(){ return 'g' + Math.random().toString(36).slice(2, 10); }
@@ -9753,6 +9757,8 @@ window.addEventListener('resize', () => {
     if(savedVol === '0') volOn = false;
     const savedGrid = localStorage.getItem('bs_mkt_chart_grid');
     if(savedGrid === '0') chartGridOn = false;
+    const savedMotion = localStorage.getItem('bs_mkt_chart_smooth_motion');
+    if(savedMotion === '0') chartSmoothZoomScroll = false;
   } catch(_){}
 
   let chart = null;
@@ -9778,7 +9784,6 @@ window.addEventListener('resize', () => {
   const CHART_BAR_SPACING_MIN = 0.006;
   const CHART_ZOOM_OUT_POW = 1.03;
   const CHART_PINCH_ZOOM_GAIN = 0.38;
-  const CHART_PINCH_ZOOM_OUT_GAIN = 0.42;
   const CHART_ZOOM_SIDE_PAD = 8;
   const CHART_ZOOM_DATA_FILL = 0.91;
   const CHART_ZOOM_OUTER_PAD_MAX = 22;
@@ -10389,6 +10394,97 @@ window.addEventListener('resize', () => {
     applyChartGrid();
     renderMenu();
   }
+  function saveChartMotionPref(){
+    try { localStorage.setItem(CHART_MOTION_LS_KEY, chartSmoothZoomScroll ? '1' : '0'); } catch(_){}
+    noteChartSetting('chartMotion');
+  }
+  function applyChartKineticScroll(){
+    if(!chart) return;
+    const on = !!chartSmoothZoomScroll;
+    try {
+      chart.applyOptions({
+        kineticScroll: {
+          touch: on,
+          mouse: on && !isPhone()
+        }
+      });
+    } catch(_){}
+  }
+  function toggleChartSmoothMotion(){
+    chartSmoothZoomScroll = !chartSmoothZoomScroll;
+    saveChartMotionPref();
+    applyChartKineticScroll();
+    renderMenu();
+  }
+  function cancelChartMotionAnim(){
+    if(chartMotionAnim && chartMotionAnim.raf) cancelAnimationFrame(chartMotionAnim.raf);
+    chartMotionAnim = null;
+  }
+  function cancelChartPanInertia(){
+    if(chartPanInertiaAnim && chartPanInertiaAnim.raf) cancelAnimationFrame(chartPanInertiaAnim.raf);
+    chartPanInertiaAnim = null;
+  }
+  function chartMotionEaseOut(t){
+    return 1 - Math.pow(1 - t, 3);
+  }
+  function animateChartTimeView(fromRange, toRange, fromSpacing, toSpacing, onDone){
+    if(!chart || !fromRange || !toRange) { if(onDone) onDone(); return; }
+    cancelChartMotionAnim();
+    const duration = isPhone() ? 220 : 180;
+    const t0 = performance.now();
+    const fromSp = Number.isFinite(fromSpacing) ? fromSpacing : 6;
+    const toSp = Number.isFinite(toSpacing) ? toSpacing : fromSp;
+    const step = now => {
+      const u = Math.min(1, (now - t0) / duration);
+      const e = chartMotionEaseOut(u);
+      const range = {
+        from: fromRange.from + (toRange.from - fromRange.from) * e,
+        to: fromRange.to + (toRange.to - fromRange.to) * e
+      };
+      const sp = fromSp + (toSp - fromSp) * e;
+      try {
+        chart.applyOptions({ timeScale: { barSpacing: sp, minBarSpacing: CHART_BAR_SPACING_MIN } });
+        chart.timeScale().setVisibleLogicalRange(range);
+      } catch(_){}
+      scheduleRedrawDrawings();
+      scheduleChartTimeLabelRoom();
+      if(u < 1) chartMotionAnim = { raf: requestAnimationFrame(step) };
+      else {
+        chartMotionAnim = null;
+        if(onDone) onDone();
+      }
+    };
+    chartMotionAnim = { raf: requestAnimationFrame(step) };
+  }
+  function startChartPanInertia(velPxPerMs, barSpacing, span){
+    if(!chart || !chartSmoothZoomScroll || !Number.isFinite(velPxPerMs) || Math.abs(velPxPerMs) < 0.08) return;
+    if(!Number.isFinite(barSpacing) || barSpacing <= 0 || !Number.isFinite(span) || span < 2) return;
+    cancelChartPanInertia();
+    let v = velPxPerMs;
+    let last = performance.now();
+    const tick = now => {
+      const dt = Math.min(32, now - last);
+      last = now;
+      const range = chart.timeScale().getVisibleLogicalRange();
+      if(!range){
+        chartPanInertiaAnim = null;
+        return;
+      }
+      const bars = (v * dt) / barSpacing;
+      const from = range.from - bars;
+      setVisibleLogicalRangeSafe(from, from + span);
+      scheduleRedrawDrawings();
+      scheduleChartHistoryCheck();
+      v *= Math.pow(0.91, dt / 16);
+      if(Math.abs(v) < 0.06){
+        chartPanInertiaAnim = null;
+        saveChartViewState();
+        return;
+      }
+      chartPanInertiaAnim = { raf: requestAnimationFrame(tick) };
+    };
+    chartPanInertiaAnim = { raf: requestAnimationFrame(tick) };
+  }
   function resetMenuChrome(menu){
     if(!menu) return;
     menu.classList.remove('mkt-menu--addsym');
@@ -10509,6 +10605,13 @@ window.addEventListener('resize', () => {
       };
       addHd(curLang === 'zh' ? '圖表' : 'Chart');
       addToggleRow(curLang === 'zh' ? '背景格線' : 'Grid lines', chartGridOn, toggleChartGrid);
+      addSep();
+      addHd(curLang === 'zh' ? '動畫' : 'Animations');
+      addToggleRow(
+        curLang === 'zh' ? '平滑縮放與捲動' : 'Smooth zoom and scroll',
+        chartSmoothZoomScroll,
+        toggleChartSmoothMotion
+      );
       addSep();
       addHd(curLang === 'zh' ? 'K 線' : 'Candles');
       [
@@ -12529,6 +12632,7 @@ window.addEventListener('resize', () => {
     put('rsiPane', readRsiPaneLayout());
     put('legendFold', legendCollapsed ? 'collapsed' : 'expanded');
     put('watchWidth', typeof window._bsReadWatchWidth === 'function' ? window._bsReadWatchWidth() : 400);
+    put('chartMotion', { smoothZoomScroll: !!chartSmoothZoomScroll });
     return items;
   }
   function chartSettingsBundleFromItems(items){
@@ -12676,6 +12780,12 @@ window.addEventListener('resize', () => {
       legendCollapsed = value !== 'expanded';
       try { localStorage.setItem('bs_mkt_plot_ind_fold', legendCollapsed ? 'collapsed' : 'expanded'); } catch(_){}
       applyLegendCollapsedUi();
+      return;
+    }
+    if(key === 'chartMotion' && value && typeof value === 'object'){
+      chartSmoothZoomScroll = value.smoothZoomScroll !== false;
+      try { localStorage.setItem(CHART_MOTION_LS_KEY, chartSmoothZoomScroll ? '1' : '0'); } catch(_){}
+      applyChartKineticScroll();
       return;
     }
     if(key === 'watchWidth' && typeof window._bsApplyWatchWidth === 'function'){
@@ -14080,6 +14190,8 @@ window.addEventListener('resize', () => {
   }
   function zoomChartTimeScaleAt(event, zoomIn){
     if(!chart || !candles.length) return;
+    cancelChartMotionAnim();
+    cancelChartPanInertia();
     const savedPrice = captureChartPriceScale();
     chartWheelPriceFreeze = savedPrice || { locked: chartPriceUserLocked };
     chartPriceUserLocked = true;
@@ -14091,6 +14203,9 @@ window.addEventListener('resize', () => {
       if(savedPrice) chartPriceUserLocked = savedPrice.locked;
       return;
     }
+    let fromSpacing = 6;
+    try { fromSpacing = ts.options().barSpacing || fromSpacing; } catch(_){}
+    const fromRange = { from: range.from, to: range.to };
     if(zoomIn){
       const { localX } = chartTimeZoomLocalX(event.clientX);
       let anchor = (range.from + range.to) / 2;
@@ -14100,17 +14215,38 @@ window.addEventListener('resize', () => {
       }
       chartApplyBarSpacingZoom(anchor, range, true);
     } else chartPinchStyleZoomAt(event.clientX, false);
-    scheduleChartHistoryCheck();
-    restoreChartPriceScale(savedPrice);
-    chartWheelPriceFreeze = null;
-    saveChartViewState();
+    let toRange = null;
+    let toSpacing = fromSpacing;
+    try { toRange = ts.getVisibleLogicalRange(); } catch(_){}
+    try { toSpacing = ts.options().barSpacing || fromSpacing; } catch(_){}
+    const finish = () => {
+      scheduleChartHistoryCheck();
+      restoreChartPriceScale(savedPrice);
+      chartWheelPriceFreeze = null;
+      saveChartViewState();
+    };
+    if(chartSmoothZoomScroll && toRange && (
+      Math.abs(toRange.from - fromRange.from) > 0.02 || Math.abs(toRange.to - fromRange.to) > 0.02 ||
+      Math.abs(toSpacing - fromSpacing) > 0.02
+    )){
+      try {
+        ts.setVisibleLogicalRange(fromRange);
+        chart.applyOptions({ timeScale: { barSpacing: fromSpacing, minBarSpacing: CHART_BAR_SPACING_MIN } });
+      } catch(_){ finish(); return; }
+      animateChartTimeView(fromRange, toRange, fromSpacing, toSpacing, finish);
+      return;
+    }
+    finish();
   }
   function applyChartPinchScale(pinch, scaleFactor){
     if(!chart || !candles.length || !pinch || !Number.isFinite(scaleFactor) || scaleFactor <= 0) return;
-    const zoomIn = scaleFactor > 1.008;
-    if(Math.abs(scaleFactor - 1) < 0.004) return;
+    cancelChartMotionAnim();
+    cancelChartPanInertia();
+    const zoomIn = scaleFactor > 1.003;
+    if(Math.abs(scaleFactor - 1) < 0.002) return;
     if(zoomIn){
-      const mul = Math.max(1.06, Math.min(1.08, 1 + (scaleFactor - 1) * 1.2));
+      const mul = 1 + (scaleFactor - 1);
+      if(mul < 1.0008) return;
       if(chartApplyBarSpacingZoom(pinch.anchor, pinch.range, true, mul)) { /* spacing */ }
       else chartZoomTimeScaleLogical(pinch.anchor, pinch.range, true);
     } else {
@@ -14632,6 +14768,9 @@ window.addEventListener('resize', () => {
     return null;
   }
   function beginChartPanePan(loc, range){
+    cancelChartMotionAnim();
+    cancelChartPanInertia();
+    const now = performance.now();
     return {
       mode:'pan',
       startX: loc.x,
@@ -14641,7 +14780,10 @@ window.addEventListener('resize', () => {
       paneH: paneBox().h,
       barSpacing: (() => {
         try { return chart.timeScale().options().barSpacing; } catch(_){ return null; }
-      })()
+      })(),
+      panVelX: 0,
+      panLastX: loc.x,
+      panLastT: now
     };
   }
   function lockChartScaleForPanePan(drag){
@@ -14812,9 +14954,8 @@ window.addEventListener('resize', () => {
       const prev = pinch.moveDist > 0 ? pinch.moveDist : pinch.dist;
       const raw = dist / (prev || dist);
       if(Math.abs(raw - 1) < 0.0015) return;
-      const gainIn = CHART_PINCH_ZOOM_GAIN;
-      const gainOut = Math.max(CHART_PINCH_ZOOM_OUT_GAIN, CHART_PINCH_ZOOM_GAIN * 1.35);
-      const scale = raw >= 1 ? 1 + (raw - 1) * gainIn : 1 - (1 - raw) * gainOut;
+      const gain = CHART_PINCH_ZOOM_GAIN;
+      const scale = raw >= 1 ? 1 + (raw - 1) * gain : 1 - (1 - raw) * gain;
       applyChartPinchScale(pinch, scale);
       pinch.moveDist = dist;
     };
@@ -14862,36 +15003,38 @@ window.addEventListener('resize', () => {
     canvas.addEventListener('pointermove', onPinchPointerMove, { passive: false, capture: true });
     canvas.addEventListener('pointerup', onPinchPointerEnd, true);
     canvas.addEventListener('pointercancel', onPinchPointerEnd, true);
-    canvas.addEventListener('touchstart', event => {
-      if(!chart || event.touches.length !== 2) return;
-      if(phoneChartInspect) return;
-      clearPhoneHold();
-      clearDrawPointerGestureState();
-      event.preventDefault();
-      suppressChartPointerDrag(true);
-      pinchPointers.clear();
-      for(let i = 0; i < 2; i++){
-        const t = event.touches[i];
-        pinchPointers.set(t.identifier, { x: t.clientX, y: t.clientY });
-      }
-      pinch = beginChartPinchFromPointers(pinchPointers);
-    }, { passive: false });
-    canvas.addEventListener('touchmove', event => {
-      if(!chart || !pinch || event.touches.length < 2) return;
-      event.preventDefault();
-      pinchPointers.clear();
-      for(let i = 0; i < 2; i++){
-        const t = event.touches[i];
-        pinchPointers.set(t.identifier, { x: t.clientX, y: t.clientY });
-      }
-      syncPinchMove();
-    }, { passive: false });
-    const endTouchPinch = event => {
-      if(event.touches && event.touches.length >= 2) return;
-      endPinch();
-    };
-    canvas.addEventListener('touchend', endTouchPinch);
-    canvas.addEventListener('touchcancel', endTouchPinch);
+    if(!window.PointerEvent){
+      canvas.addEventListener('touchstart', event => {
+        if(!chart || event.touches.length !== 2) return;
+        if(phoneChartInspect) return;
+        clearPhoneHold();
+        clearDrawPointerGestureState();
+        event.preventDefault();
+        suppressChartPointerDrag(true);
+        pinchPointers.clear();
+        for(let i = 0; i < 2; i++){
+          const t = event.touches[i];
+          pinchPointers.set(t.identifier, { x: t.clientX, y: t.clientY });
+        }
+        pinch = beginChartPinchFromPointers(pinchPointers);
+      }, { passive: false });
+      canvas.addEventListener('touchmove', event => {
+        if(!chart || !pinch || event.touches.length < 2) return;
+        event.preventDefault();
+        pinchPointers.clear();
+        for(let i = 0; i < 2; i++){
+          const t = event.touches[i];
+          pinchPointers.set(t.identifier, { x: t.clientX, y: t.clientY });
+        }
+        syncPinchMove();
+      }, { passive: false });
+      const endTouchPinch = event => {
+        if(event.touches && event.touches.length >= 2) return;
+        endPinch();
+      };
+      canvas.addEventListener('touchend', endTouchPinch);
+      canvas.addEventListener('touchcancel', endTouchPinch);
+    }
   }
   function beginDrawDragFromHit(loc, hit, event, captureEl){
     const item = drawings.find(entry => entry.id === hit.id);
@@ -15517,6 +15660,12 @@ window.addEventListener('resize', () => {
       const span = drawDrag.range.to - drawDrag.range.from;
       const bars = (loc.x - drawDrag.startX) / spacing;
       const from = drawDrag.range.from - bars;
+      const now = performance.now();
+      const dt = Math.max(1, now - (drawDrag.panLastT || now));
+      const vx = (loc.x - (drawDrag.panLastX ?? loc.x)) / dt;
+      drawDrag.panVelX = (drawDrag.panVelX || 0) * 0.55 + vx * 0.45;
+      drawDrag.panLastX = loc.x;
+      drawDrag.panLastT = now;
       setVisibleLogicalRangeSafe(from, from + span);
       try {
         const now = chart.timeScale().options().barSpacing;
@@ -15607,9 +15756,17 @@ window.addEventListener('resize', () => {
     if(drawDrag){
       const panning = drawDrag.mode === 'pan';
       const wasClickPan = panning && !drawMoved && !isPhoneChart();
+      if(panning && drawMoved && chartSmoothZoomScroll){
+        const spacing = drawDrag.barSpacing || (() => {
+          try { return chart.timeScale().options().barSpacing; } catch(_){ return 8; }
+        })();
+        const span = drawDrag.range ? drawDrag.range.to - drawDrag.range.from : 0;
+        if(drawDrag.panVelX != null) startChartPanInertia(drawDrag.panVelX, spacing, span);
+      }
       if(!panning) suppressChartPointerDrag(false);
+      const inertiaStarted = panning && drawMoved && chartSmoothZoomScroll && drawDrag.panVelX != null && Math.abs(drawDrag.panVelX) >= 0.08;
       drawDrag = null;
-      if(panning && drawMoved) saveChartViewState();
+      if(panning && drawMoved && !inertiaStarted) saveChartViewState();
       if(!panning) saveDrawings();
       if(!panning && selectedDrawId) drawToolbarId = selectedDrawId;
       if(wasClickPan) setDrawTool('cross');
@@ -15832,6 +15989,10 @@ window.addEventListener('resize', () => {
         mouseWheel: false,
         pinch: false,
         axisPressedMouseMove: phone ? { time: true, price: true } : { time: false, price: false }
+      },
+      kineticScroll: {
+        touch: chartSmoothZoomScroll,
+        mouse: chartSmoothZoomScroll && !phone
       }
     };
   }
@@ -16262,6 +16423,7 @@ window.addEventListener('resize', () => {
     applyRsiPaneLayout();
     applyVolumeVisibility();
     applyChartGrid();
+    applyChartKineticScroll();
     chart.subscribeCrosshairMove(onCrosshair);
     chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
       scheduleRedrawDrawings();
