@@ -1265,21 +1265,23 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   body:has(#view-charts.active.is-chart) .bottom-nav{display:none !important}
   body:has(#view-charts.active.is-chart) .content{padding:0 !important;overflow:hidden;flex:1;min-height:0;display:flex;flex-direction:column}
   body:has(#view-charts.active.is-chart) #view-charts.active,
-  body:has(#view-charts.active.is-chart) .mkt-shell{flex:1;min-height:0;max-height:100%;overflow:hidden}
+  body:has(#view-charts.active.is-chart) .mkt-shell{flex:1;min-height:0;max-height:100%;overflow:visible}
   #view-charts.is-list .mkt-list{display:flex}
-  #view-charts.is-chart .mkt-stage{display:flex;flex:1;min-height:0;max-height:100%;overflow:hidden}
+  #view-charts.is-chart .mkt-stage{display:flex;flex:1;min-height:0;max-height:100%;overflow:visible}
   #view-charts.is-chart .mkt-topbar .mkt-back{display:none !important}
   #view-charts.is-chart .mkt-float-dock{display:flex}
   #view-charts.is-chart .mkt-tf-btn{display:none}
   #view-charts.is-chart .mkt-desk-tfs,#view-charts.is-chart .mkt-tools,#view-charts.is-chart .mkt-watch{display:none}
-  #view-charts.is-chart{--mkt-chart-head-overlap:calc(52px + env(safe-area-inset-top,0px))}
-  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:6px;padding-left:calc(10px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(10px + max(12px, env(safe-area-inset-right,0px)));align-items:flex-start;justify-content:flex-start;gap:8px;border-bottom:0;background:transparent;position:relative;z-index:4;pointer-events:none}
-  #view-charts.is-chart .mkt-topbar .mkt-sym-btn,#view-charts.is-chart .mkt-topbar .mkt-head-price,#view-charts.is-chart .mkt-topbar button{pointer-events:auto}
-  #view-charts.is-chart .mkt-head-main{justify-content:flex-start;width:100%;flex-direction:column;align-items:flex-start;gap:4px}
-  #view-charts.is-chart .mkt-head-symrow{flex-direction:row;align-items:center;gap:8px;width:100%;flex-wrap:wrap}
+  #view-charts.is-chart{--mkt-chart-head-overlap:calc(64px + env(safe-area-inset-top,0px))}
+  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:8px;padding-left:calc(10px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(10px + max(12px, env(safe-area-inset-right,0px)));align-items:flex-start;justify-content:flex-start;gap:8px;border-bottom:0;background:transparent;position:relative;z-index:6;pointer-events:none}
+  #view-charts.is-chart .mkt-topbar .mkt-sym-btn,#view-charts.is-chart .mkt-topbar .mkt-head-price,#view-charts.is-chart .mkt-topbar .mkt-head-ind-slot,#view-charts.is-chart .mkt-topbar button{pointer-events:auto}
+  #view-charts.is-chart .mkt-head-main{justify-content:flex-start;width:100%;flex-direction:column;align-items:flex-start;gap:4px;overflow:visible}
+  #view-charts.is-chart .mkt-head-symrow{flex-direction:column;align-items:flex-start;gap:6px;width:100%;flex-wrap:nowrap;overflow:visible}
   #view-charts.is-chart .mkt-sym-btn .mkt-chev{display:none}
-  #view-charts.is-chart .mkt-sym-badge{width:26px;height:26px;padding:0;overflow:hidden;flex-shrink:0}
-  #view-charts.is-chart .mkt-sym-btn{overflow:visible;align-items:center;gap:8px;max-width:100%}
+  #view-charts.is-chart .mkt-sym-badge{width:28px;height:28px;padding:0;overflow:visible;flex-shrink:0;align-self:center}
+  #view-charts.is-chart .mkt-sym-btn{overflow:visible;align-items:center;gap:8px;max-width:100%;flex-wrap:nowrap}
+  #view-charts.is-chart .mkt-head-ind-slot{display:flex;align-items:center;margin-top:2px}
+  #view-charts.is-chart .mkt-head-ind-slot .mkt-legend-fold{margin:0}
   #view-charts.is-chart .mkt-top-name{font-size:17px;font-weight:800}
   #view-charts.is-chart .mkt-head-main,
   #view-charts.is-chart .mkt-head-symrow,
@@ -2889,6 +2891,7 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
                     <span class="mkt-chg" id="mkt-chg">—</span>
                     <span class="mkt-live" id="mkt-live"><span class="dot"></span><span class="mkt-live-text" id="mkt-live-text">載入中</span></span>
                   </div>
+                  <div class="mkt-head-ind-slot" id="mkt-head-ind-slot" hidden></div>
                   <button type="button" class="mkt-tf-btn" id="mkt-tf-btn"><span id="mkt-tf-label">1小時</span><span class="mkt-chev" aria-hidden="true">▾</span></button>
                 </div>
               </div>
@@ -9411,9 +9414,23 @@ window.addEventListener('resize', () => {
     const name = $('mkt-name');
     if(!badge || !btn) return;
     if(badge.parentElement !== btn) btn.insertBefore(badge, btn.querySelector('.mkt-chev'));
-    if(name && name.parentElement === btn && name.nextElementSibling !== badge){
+    if(isPhone() && phoneChart && name){
+      if(badge.nextElementSibling !== name) btn.insertBefore(badge, name);
+    } else if(name && name.parentElement === btn && name.nextElementSibling !== badge){
       btn.insertBefore(name, badge);
     }
+  }
+  function placePhoneChartLegendFold(){
+    const slot = $('mkt-head-ind-slot');
+    const fold = $('mkt-legend-fold');
+    const leg = $('mkt-plot-legend');
+    if(!isPhone() || !phoneChart){
+      if(slot) slot.hidden = true;
+      if(fold && leg && fold.parentElement !== leg) leg.appendChild(fold);
+      return;
+    }
+    if(slot) slot.hidden = false;
+    if(fold && slot && fold.parentElement !== slot) slot.appendChild(fold);
   }
   function isEtfSymbol(sym){
     if(!sym) return false;
@@ -9929,6 +9946,7 @@ window.addEventListener('resize', () => {
     if(isPhone() && phoneChart) legendCollapsed = true;
   }
   function applyLegendCollapsedUi(){
+    placePhoneChartLegendFold();
     const plotLegend = $('mkt-plot-legend');
     if(plotLegend) plotLegend.classList.toggle('is-collapsed', legendCollapsed);
     const foldBtn = $('mkt-legend-fold');
@@ -10892,6 +10910,17 @@ window.addEventListener('resize', () => {
       addFibToggle(curLang === 'zh' ? '背景填充' : 'Fill', () => fibFillOn, v => { fibFillOn = v; });
       addFibToggle(curLang === 'zh' ? '向左延伸' : 'Extend left', () => fibExtendLeft, v => { fibExtendLeft = v; });
       addFibToggle(curLang === 'zh' ? '向右延伸' : 'Extend right', () => fibExtendRight, v => { fibExtendRight = v; });
+      addFibToggle(curLang === 'zh' ? '鎖定' : 'Lock', () => {
+        const item = selectedDrawId ? drawings.find(d => d.id === selectedDrawId) : null;
+        return !!(item && item.locked);
+      }, v => {
+        const item = selectedDrawId ? drawings.find(d => d.id === selectedDrawId) : null;
+        if(!item || item.type !== 'fib') return;
+        item.locked = !!v;
+        saveDrawings();
+        syncDrawUi();
+        redrawDrawings();
+      });
       const noExt = document.createElement('button');
       noExt.type = 'button';
       noExt.className = (!fibExtendLeft && !fibExtendRight) ? 'active' : '';
@@ -12078,7 +12107,12 @@ window.addEventListener('resize', () => {
     const box = typeof drawLayerBox === 'function' ? drawLayerBox() : null;
     const pt = loc && loc.x != null ? loc : { x: (box && box.w ? box.w : 160) / 2, y: (box && box.h ? box.h : 160) / 2 };
     chartPointerInside = true;
+    drawPlacementCrosshair = { x: pt.x, y: pt.y };
+    chartCrosshairPx = { x: pt.x, y: pt.y };
     followDragCrosshair(pt);
+  }
+  function phoneDrawCrosshairShouldShow(){
+    return phoneDrawingToolActive() && !phoneChartInspect;
   }
   let chartDrawHost = null;
   let crossDrawPointer = null;
@@ -13502,7 +13536,10 @@ window.addEventListener('resize', () => {
       drawOne(ctx, preview, true);
     }
     const phoneBrowseHair = isPhoneChart() && phoneChartBrowseTool() && !phoneChartInspect && !drawPending;
-    const hair = phoneBrowseHair ? null : (drawPlacementCrosshair || (chartPointerInside ? chartCrosshairPx : null));
+    const phoneDrawHair = phoneDrawCrosshairShouldShow();
+    const hair = phoneDrawHair
+      ? (drawPlacementCrosshair || chartCrosshairPx)
+      : (phoneBrowseHair ? null : (drawPlacementCrosshair || (chartPointerInside ? chartCrosshairPx : null)));
     if(hair && hair.x != null && hair.y != null){
       ctx.save();
       ctx.strokeStyle = 'rgba(120,123,134,.9)';
@@ -14970,9 +15007,16 @@ window.addEventListener('resize', () => {
       if(dist <= 0) return;
       const prev = pinch.moveDist > 0 ? pinch.moveDist : pinch.dist;
       const raw = dist / (prev || dist);
-      if(Math.abs(raw - 1) < 0.0015) return;
+      if(pinch.primed){
+        pinch.primed = false;
+        pinch.moveDist = dist;
+        return;
+      }
+      if(Math.abs(raw - 1) < (isPhone() ? 0.006 : 0.0015)) return;
       const gain = CHART_PINCH_ZOOM_GAIN;
-      const scale = raw >= 1 ? 1 + (raw - 1) * gain : 1 - (1 - raw) * gain;
+      let delta = Math.abs(raw - 1) * gain;
+      if(isPhone()) delta = Math.min(0.032, delta);
+      const scale = raw >= 1 ? 1 + delta : 1 - delta;
       applyChartPinchScale(pinch, scale);
       pinch.moveDist = dist;
     };
@@ -14981,9 +15025,10 @@ window.addEventListener('resize', () => {
       pinchPointers.clear();
       suppressChartPointerDrag(false);
     };
+    const pinchBlocked = () => phoneDrawingToolActive() || !!(drawDown || drawPending || drawDrag);
     const onPinchPointerDown = event => {
       if(!chart || event.pointerType === 'mouse') return;
-      if(phoneChartInspect) return;
+      if(phoneChartInspect || pinchBlocked()) return;
       pinchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if(pinchPointers.size < 2) return;
       if(pinchPointers.size > 2){
@@ -14992,10 +15037,12 @@ window.addEventListener('resize', () => {
       }
       clearDrawPointerGestureState();
       pinch = beginChartPinchFromPointers(pinchPointers);
-      if(!pinch){
+      if(!pinch || pinch.dist < 28){
+        if(pinch && pinch.dist < 28) pinch = null;
         pinchPointers.clear();
         return;
       }
+      pinch.primed = true;
       event.preventDefault();
       event.stopPropagation();
       suppressChartPointerDrag(true);
@@ -15023,7 +15070,7 @@ window.addEventListener('resize', () => {
     if(!window.PointerEvent){
       canvas.addEventListener('touchstart', event => {
         if(!chart || event.touches.length !== 2) return;
-        if(phoneChartInspect) return;
+        if(phoneChartInspect || pinchBlocked()) return;
         clearPhoneHold();
         clearDrawPointerGestureState();
         event.preventDefault();
@@ -15796,8 +15843,12 @@ window.addEventListener('resize', () => {
       phoneTapPlaceDrawing(loc);
       drawDown = null;
       drawMoved = false;
+      if(drawPending || (DRAW_NEED[drawTool] || 1) > 1) showPhoneDrawCrosshair(loc);
       redrawDrawings();
       return;
+    }
+    if(phoneDrawCrosshairShouldShow() && (drawPending || drawDown)){
+      showPhoneDrawCrosshair(loc);
     }
     clearPhoneHold();
     if(drawDrag){
