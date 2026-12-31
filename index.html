@@ -419,7 +419,7 @@ body.is-layout-resizing *{cursor:col-resize!important}
 .mkt-sym-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#131722;padding:0;max-width:100%;font:inherit;cursor:pointer}
 .mkt-sym-badge{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:9px;font-weight:700;letter-spacing:-.03em;overflow:hidden;padding:2px;box-sizing:border-box;line-height:1;position:relative}
 .mkt-badge{position:relative}
-.mkt-sym-badge img,.mkt-badge img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;display:block}
+.mkt-sym-badge img,.mkt-badge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .mkt-sym-badge:has(img),.mkt-badge:has(img){color:transparent}
 .mkt-sym-results .mkt-badge{width:22px;height:22px;font-size:9px}
 .mkt-top-name{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
@@ -1272,12 +1272,15 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-float-dock{display:flex}
   #view-charts.is-chart .mkt-tf-btn{display:none}
   #view-charts.is-chart .mkt-desk-tfs,#view-charts.is-chart .mkt-tools,#view-charts.is-chart .mkt-watch{display:none}
-  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:6px;padding-left:calc(10px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(10px + max(12px, env(safe-area-inset-right,0px)));align-items:flex-start;justify-content:flex-start;gap:8px}
-  #view-charts.is-chart .mkt-head-main{justify-content:flex-start;width:100%;flex-direction:column;align-items:flex-start;gap:1px}
-  #view-charts.is-chart .mkt-head-symrow{flex-direction:column;align-items:flex-start;gap:1px;width:100%}
+  #view-charts.is-chart{--mkt-chart-head-overlap:calc(52px + env(safe-area-inset-top,0px))}
+  #view-charts.is-chart .mkt-topbar{overflow:visible;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:6px;padding-left:calc(10px + max(12px, env(safe-area-inset-left,0px)));padding-right:calc(10px + max(12px, env(safe-area-inset-right,0px)));align-items:flex-start;justify-content:flex-start;gap:8px;border-bottom:0;background:transparent;position:relative;z-index:4;pointer-events:none}
+  #view-charts.is-chart .mkt-topbar .mkt-sym-btn,#view-charts.is-chart .mkt-topbar .mkt-head-price,#view-charts.is-chart .mkt-topbar button{pointer-events:auto}
+  #view-charts.is-chart .mkt-head-main{justify-content:flex-start;width:100%;flex-direction:column;align-items:flex-start;gap:4px}
+  #view-charts.is-chart .mkt-head-symrow{flex-direction:row;align-items:center;gap:8px;width:100%;flex-wrap:wrap}
   #view-charts.is-chart .mkt-sym-btn .mkt-chev{display:none}
-  #view-charts.is-chart .mkt-sym-badge{width:26px;height:26px;padding:3px;object-fit:contain;overflow:visible;flex-shrink:0}
-  #view-charts.is-chart .mkt-sym-btn{overflow:visible;align-items:center}
+  #view-charts.is-chart .mkt-sym-badge{width:26px;height:26px;padding:0;overflow:hidden;flex-shrink:0}
+  #view-charts.is-chart .mkt-sym-btn{overflow:visible;align-items:center;gap:8px;max-width:100%}
+  #view-charts.is-chart .mkt-top-name{font-size:17px;font-weight:800}
   #view-charts.is-chart .mkt-head-main,
   #view-charts.is-chart .mkt-head-symrow,
   #view-charts.is-chart .mkt-stage{overflow:visible}
@@ -1314,17 +1317,18 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-legend-fold .mkt-fold-count{font-size:12px;font-weight:700;color:#131722;font-family:var(--num-font);line-height:1}
   #view-charts.is-chart .mkt-legend-fold .mkt-fold-glyph{font-size:11px;line-height:1}
   #view-charts.is-chart .mkt-plot-legend.is-collapsed .mkt-legend-fold::before{display:none;margin:0}
-  #view-charts.is-chart .mkt-workspace{padding-bottom:var(--mkt-float-stack,78px)}
-  .mkt-float-dock{display:none;position:absolute;left:0;right:0;transform:none;bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:center;gap:8px;width:auto;max-width:none;padding:0 8px;box-sizing:border-box;pointer-events:none}
-  .mkt-float-dock .mkt-float{pointer-events:auto}
-  #view-charts.is-chart .mkt-float .mkt-back{display:flex;position:static;left:auto;top:auto;width:36px;height:36px;margin:0;flex-shrink:0;box-shadow:none}
-  #view-charts.is-chart .mkt-float .mkt-back .mkt-back-icon{width:20px;height:20px;margin-left:1px}
+  #view-charts.is-chart .mkt-workspace{margin-top:calc(-1 * var(--mkt-chart-head-overlap,56px));padding-bottom:var(--mkt-float-stack,78px);border-radius:0 0 18px 18px;overflow:hidden;background:#fff}
+  #view-charts.is-chart .mkt-canvas,#view-charts.is-chart .mkt-chart{border-radius:0 0 18px 18px}
+  .mkt-float-dock{display:none;position:absolute;left:0;right:0;transform:none;bottom:calc(max(10px, env(safe-area-inset-bottom,0px)) + var(--keyboard-safe-bottom,0px));z-index:6;align-items:center;justify-content:flex-start;gap:10px;width:auto;max-width:none;padding:0 max(10px, env(safe-area-inset-right,0px)) 0 max(10px, env(safe-area-inset-left,0px));box-sizing:border-box;pointer-events:none}
+  .mkt-float-dock .mkt-float,.mkt-float-dock > .mkt-back{pointer-events:auto}
+  #view-charts.is-chart .mkt-float-dock > .mkt-back{display:flex;position:static;left:auto;top:auto;width:44px;height:44px;margin:0;flex-shrink:0;box-shadow:0 10px 28px rgba(19,23,34,.14)}
+  #view-charts.is-chart .mkt-float-dock > .mkt-back .mkt-back-icon{width:20px;height:20px;margin-left:1px}
   .mkt-float{display:flex;position:relative;left:auto;right:auto;bottom:auto;width:max-content;max-width:calc(100% - 16px);height:52px;padding:6px 8px;align-items:center;justify-content:flex-start;gap:6px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #eceff3;box-shadow:0 10px 28px rgba(19,23,34,.14);flex-shrink:1;min-width:0;box-sizing:border-box}
   .mkt-float-left,.mkt-float-right{display:flex;align-items:center;gap:6px;min-width:0}
   .mkt-float-left{flex:0 1 auto}
   .mkt-float-right{flex:0 0 auto}
   .mkt-float-symbol{display:flex;align-items:center;gap:8px;min-width:0;padding:0 8px 0 4px;border:0;background:transparent;color:#131722;font-weight:700}
-  .mkt-float-symbol .mkt-badge{width:28px;height:28px;font-size:10px;padding:3px;object-fit:contain}
+  .mkt-float-symbol .mkt-badge{width:28px;height:28px;font-size:10px;padding:0;overflow:hidden}
   .mkt-float-tf,.mkt-float-icon{height:36px;border:0;border-radius:12px;background:#f0f3fa;color:#131722;font-weight:700}
   .mkt-float-tf{padding:0 12px;flex-shrink:0}
   .mkt-float-icon{width:36px;display:grid;place-items:center}
@@ -2876,8 +2880,8 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
               <div class="mkt-head-main" id="mkt-head-main">
                 <div class="mkt-head-line mkt-head-symrow">
                   <button type="button" class="mkt-sym-btn" id="mkt-sym-btn">
-                    <span class="mkt-sym-badge" id="mkt-head-badge">500</span>
                     <span class="mkt-top-name" id="mkt-name">標普500</span>
+                    <span class="mkt-sym-badge" id="mkt-head-badge">500</span>
                     <span class="mkt-chev" aria-hidden="true">▾</span>
                   </button>
                   <div class="mkt-head-line mkt-head-price" id="mkt-top-px">
@@ -2930,8 +2934,8 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
             <div class="mkt-draw-sheet" id="mkt-draw-sheet" hidden></div>
             <div id="mkt-color-popup" class="mkt-color-popup" hidden role="dialog" aria-label="Color"></div>
             <div class="mkt-float-dock" id="mkt-float-dock">
+              <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單"><svg class="mkt-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"></path></svg></button>
               <div class="mkt-float" id="mkt-float">
-                <button type="button" class="mkt-back" id="mkt-back" aria-label="返回清單"><svg class="mkt-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"></path></svg></button>
                 <div class="mkt-float-left">
                   <button type="button" class="mkt-float-symbol" id="mkt-float-symbol"></button>
                   <button type="button" class="mkt-float-tf" id="mkt-float-tf">1小時</button>
@@ -9400,13 +9404,11 @@ window.addEventListener('resize', () => {
   function placeChartHeadBadge(){
     const badge = $('mkt-head-badge');
     const btn = $('mkt-sym-btn');
-    const price = $('mkt-top-px');
-    if(!badge || !btn || !price) return;
-    const phoneChartHead = isPhone() && $('view-charts') && $('view-charts').classList.contains('is-chart');
-    if(phoneChartHead){
-      if(badge.parentElement !== price) price.insertBefore(badge, price.firstChild);
-    } else if(badge.parentElement !== btn){
-      btn.insertBefore(badge, btn.firstChild);
+    const name = $('mkt-name');
+    if(!badge || !btn) return;
+    if(badge.parentElement !== btn) btn.insertBefore(badge, btn.querySelector('.mkt-chev'));
+    if(name && name.parentElement === btn && name.nextElementSibling !== badge){
+      btn.insertBefore(name, badge);
     }
   }
   function isEtfSymbol(sym){
@@ -15024,6 +15026,48 @@ window.addEventListener('resize', () => {
     else { syncDrawUi(); redrawDrawings(); }
     return true;
   }
+  function phoneDrawPlacementLoc(loc){
+    const hair = drawPlacementCrosshair || chartCrosshairPx;
+    return hair && hair.x != null && hair.y != null ? hair : loc;
+  }
+  function phoneTapPlaceDrawing(loc){
+    const place = phoneDrawPlacementLoc(loc);
+    const pt = dataFrom(place);
+    if(!pt) return false;
+    if(drawTool === 'brush'){
+      drawPending = { type:'brush', points:[pt] };
+      return true;
+    }
+    if(drawPending && drawPending.type === drawTool && (DRAW_NEED[drawTool] || 1) > 2){
+      drawPending.points.push(pt);
+      if(drawPending.points.length >= DRAW_NEED[drawTool]) commitDrawing();
+      else drawPending.preview = pt;
+      return true;
+    }
+    if(drawPending && drawPending.type === drawTool && DRAW_NEED[drawTool] === 2 && drawPending.points.length === 1){
+      if(drawTool === 'channel'){
+        const half = resolveChannelHalfPx(drawPending.points[0], pt, place, false);
+        drawPending.channelHalfPx = half;
+        drawPending.channelOffsetTopPx = half;
+        drawPending.channelOffsetBottomPx = half;
+      }
+      drawPending.points.push(pt);
+      commitDrawing();
+      return true;
+    }
+    if(drawPending && drawPending.type === drawTool && DRAW_NEED[drawTool] === 1 && drawPending.type !== 'text'){
+      commitDrawing();
+      return true;
+    }
+    if(drawPending && drawPending.type === 'text'){
+      commitDrawing();
+      return true;
+    }
+    drawPending = { type: drawTool, points:[pt], preview: pt };
+    const need = DRAW_NEED[drawTool] || 1;
+    if(need === 1 && drawTool !== 'text') commitDrawing();
+    return true;
+  }
   function onDrawDown(event){
     if(!drawCanvas) return;
     if(priceAxisDrag) return;
@@ -15094,6 +15138,16 @@ window.addEventListener('resize', () => {
         return;
       }
       phoneDrawHit = null;
+      if(drawTool === 'brush'){
+        const pt = dataFrom(loc);
+        if(pt) drawPending = { type:'brush', points:[pt] };
+        try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+        redrawDrawings();
+        return;
+      }
+      try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
+      redrawDrawings();
+      return;
     }
     if(drawTool === 'cursor'){
       const hitFib = hitDraw(loc.x, loc.y);
@@ -15134,6 +15188,7 @@ window.addEventListener('resize', () => {
       try { drawCanvas.setPointerCapture(event.pointerId); } catch(_){}
       return;
     }
+    if(phoneDrawingToolActive()) return;
     const pt = dataFrom(loc);
     if(!pt) return;
     if(drawTool === 'brush') drawPending = { type:'brush', points:[pt] };
@@ -15180,17 +15235,18 @@ window.addEventListener('resize', () => {
       redrawDrawings();
       return;
     }
-    if(phoneDrawingToolActive()) showPhoneDrawCrosshair(loc);
-    if(phoneDrawHit && drawDown && !drawPending){
-      if(Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > PHONE_HOLD_PX){
-        drawMoved = true;
-        phoneDrawHit = null;
-        const pt = dataFrom(drawDown);
-        if(pt) drawPending = { type: drawTool, points:[pt], preview: pt };
-      } else {
-        redrawDrawings();
-        return;
+    if(phoneDrawingToolActive() && drawDown && !drawDrag && drawTool !== 'brush'){
+      if(Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > PHONE_HOLD_PX) drawMoved = true;
+      followDragCrosshair(loc);
+      if(drawPending && (DRAW_NEED[drawPending.type] || 1) >= 2 && drawPending.points.length === 1){
+        const pt = dataFrom(loc);
+        if(pt){
+          drawPending.preview = pt;
+          if(drawPending.type === 'channel') updateChannelHalfFromPointer(drawPending, loc);
+        }
       }
+      redrawDrawings();
+      return;
     }
     if(phoneChartViewing() && drawDown && !drawDrag){
       if(Math.hypot(loc.x - drawDown.x, loc.y - drawDown.y) > PHONE_HOLD_PX){
@@ -15308,6 +15364,13 @@ window.addEventListener('resize', () => {
       return;
     }
     phoneDrawHit = null;
+    if(phoneDrawingToolActive() && drawDown && !drawMoved && drawTool !== 'brush'){
+      phoneTapPlaceDrawing(loc);
+      drawDown = null;
+      drawMoved = false;
+      redrawDrawings();
+      return;
+    }
     clearPhoneHold();
     if(drawDrag){
       const panning = drawDrag.mode === 'pan';
@@ -15500,7 +15563,7 @@ window.addEventListener('resize', () => {
       rightPriceScale: {
         borderColor: c.border,
         borderVisible: false,
-        scaleMargins: { top: 0.08, bottom: volOn ? 0 : 0.08 },
+        scaleMargins: { top: phone && $('view-charts')?.classList.contains('is-chart') ? 0.02 : 0.08, bottom: volOn ? 0 : (phone ? 0.06 : 0.08) },
         alignLabels: true,
         entireTextOnly: true,
         ensureEdgeTickMarksVisible: false
