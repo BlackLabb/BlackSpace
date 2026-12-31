@@ -10042,9 +10042,6 @@ window.addEventListener('resize', () => {
     if(!marketKey || !payload) return;
     const kept = quotes[marketKey];
     if(kept){
-      if(!Number.isFinite(payload.prevTradingClose) && Number.isFinite(kept.prevTradingClose)){
-        payload.prevTradingClose = kept.prevTradingClose;
-      }
       if(!Number.isFinite(payload.open24h) && Number.isFinite(kept.open24h)){
         payload.open24h = kept.open24h;
       }
@@ -10056,7 +10053,7 @@ window.addEventListener('resize', () => {
   function patchWatchlistQuoteRow(marketKey){
     const q = quoteOf(marketKey);
     if(!q) return;
-    const chg = changeOf(q.last, watchlistChangeBase(q));
+    const chg = changeOf(q.last, q.open24h);
     const sign = chg && chg.diff > 0 ? '+' : '';
     const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
     const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(marketKey) : marketKey.replace(/"/g, '\\"');
@@ -10076,90 +10073,6 @@ window.addEventListener('resize', () => {
   function changeOf(last, base){
     if(!Number.isFinite(last) || !Number.isFinite(base) || base === 0) return null;
     return { diff:last - base, pct:(last - base) / base * 100 };
-  }
-  const DAY_MS = 86400000;
-  function isHlXyzInstrument(instrument){
-    return String(instrument || '').startsWith('xyz:');
-  }
-  function hlWatchlistSessionMode(instrument){
-    return isHlXyzInstrument(instrument) ? 'us-regular' : 'continuous';
-  }
-  function intlClockParts(timeZone, nowMs){
-    const now = nowMs == null ? Date.now() : nowMs;
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      weekday: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).formatToParts(new Date(now));
-    const pick = type => {
-      const row = parts.find(p => p.type === type);
-      return row ? row.value : '';
-    };
-    let hour = parseInt(pick('hour'), 10);
-    const minute = parseInt(pick('minute'), 10);
-    if(hour === 24) hour = 0;
-    return { weekday: pick('weekday'), hour, minute };
-  }
-  function isUsRegularSessionOpen(nowMs){
-    const { weekday: wd, hour, minute } = intlClockParts('America/New_York', nowMs);
-    if(wd === 'Sat' || wd === 'Sun') return false;
-    if(!Number.isFinite(hour) || !Number.isFinite(minute)) return false;
-    const mins = hour * 60 + minute;
-    return mins >= 9 * 60 + 30 && mins < 16 * 60;
-  }
-  function isWeekendHkt(nowMs){
-    const wd = intlClockParts('Asia/Hong_Kong', nowMs).weekday;
-    return wd === 'Sat' || wd === 'Sun';
-  }
-  function isHlPostUsClosePreRolloverHkt(nowMs){
-    if(isWeekendHkt(nowMs)) return false;
-    const { hour, minute } = intlClockParts('Asia/Hong_Kong', nowMs);
-    if(!Number.isFinite(hour) || !Number.isFinite(minute)) return false;
-    const mins = hour * 60 + minute;
-    return mins >= 5 * 60 && mins < 8 * 60;
-  }
-  function usGapUsesPreviousDailyClose(nowMs){
-    return isHlPostUsClosePreRolloverHkt(nowMs) || isWeekendHkt(nowMs);
-  }
-  function prevTradingDayCloseFromDailyBars(bars, nowMs, sessionMode){
-    if(!Array.isArray(bars) || !bars.length) return null;
-    const now = nowMs == null ? Date.now() : nowMs;
-    const mode = sessionMode || 'continuous';
-    const last = bars[bars.length - 1];
-    const lastStartMs = Number(last && last.time) * 1000;
-    const inProgress = Number.isFinite(lastStartMs) && now >= lastStartMs && now < lastStartMs + DAY_MS;
-    if(inProgress){
-      const usGap = mode === 'us-regular' && !isUsRegularSessionOpen(now);
-      if(usGap){
-        if(usGapUsesPreviousDailyClose(now) && bars.length >= 2){
-          const close = bars[bars.length - 2].close;
-          return Number.isFinite(close) ? close : null;
-        }
-        if(bars.length >= 3){
-          const close = bars[bars.length - 3].close;
-          return Number.isFinite(close) ? close : null;
-        }
-      }
-      if(bars.length >= 2){
-        const close = bars[bars.length - 2].close;
-        if(Number.isFinite(close)) return close;
-        const open = bars[bars.length - 2].open;
-        return Number.isFinite(open) ? open : null;
-      }
-    }
-    if(bars.length >= 2){
-      const close = bars[bars.length - 2].close;
-      return Number.isFinite(close) ? close : null;
-    }
-    const open = bars[0].open;
-    return Number.isFinite(open) ? open : null;
-  }
-  function watchlistChangeBase(q){
-    if(!q) return null;
-    if(Number.isFinite(q.prevTradingClose)) return q.prevTradingClose;
-    return Number.isFinite(q.open24h) ? q.open24h : null;
   }
   function priceFormat(){
     const last = candles.length ? candles[candles.length - 1].close : null;
@@ -11067,7 +10980,7 @@ window.addEventListener('resize', () => {
     row.setAttribute('role', 'button');
     row.tabIndex = 0;
     const q = quoteOf(sym.id);
-    const chg = q ? changeOf(q.last, watchlistChangeBase(q)) : null;
+    const chg = q ? changeOf(q.last, q.open24h) : null;
     const sign = chg && chg.diff > 0 ? '+' : '';
     const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
     const ticker = watchlistTicker(sym);
@@ -11823,64 +11736,35 @@ window.addEventListener('resize', () => {
       if(!parsed) return;
       try {
         if(parsed.venue === VENUE_OKX){
-          const inst = encodeURIComponent(parsed.instrument);
-          const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + inst, { cache:'no-store' });
+          const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + encodeURIComponent(parsed.instrument), { cache:'no-store' });
           const json = await res.json();
           const row = (json.data || [])[0];
           if(!row) return;
-          let prevTradingClose = null;
-          try {
-            const dayRes = await fetch('https://www.okx.com/api/v5/market/candles?instId=' + inst + '&bar=1D&limit=5', { cache:'no-store' });
-            const dayJson = await dayRes.json();
-            const dayBars = (dayJson.data || []).map(r => ({
-              time: Math.floor(Number(r[0]) / 1000),
-              open: Number(r[1]),
-              close: Number(r[4])
-            })).filter(b => Number.isFinite(b.time)).sort((a, b) => a.time - b.time);
-            prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars, Date.now(), 'continuous');
-          } catch(_){}
-          const open24h = Number(row.open24h);
           quotes[sym.id] = {
             last: Number(row.last),
-            open24h,
-            prevTradingClose: Number.isFinite(prevTradingClose) ? prevTradingClose : open24h,
+            open24h: Number(row.open24h),
             lastText: String(row.last),
-            openText: String(Number.isFinite(prevTradingClose) ? prevTradingClose : row.open24h)
+            openText: String(row.open24h)
           };
           return;
         }
         if(parsed.venue === VENUE_BINANCE){
           const row = await fetchBinanceRest('/api/v3/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument));
           if(!row || !row.lastPrice) return;
-          let prevTradingClose = null;
-          try {
-            const krows = await fetchBinanceRest('/api/v3/klines?symbol=' + encodeURIComponent(parsed.instrument) + '&interval=1d&limit=5');
-            if(Array.isArray(krows)){
-              const dayBars = krows.map(r => ({
-                time: Math.floor(Number(r[0]) / 1000),
-                open: Number(r[1]),
-                close: Number(r[4])
-              })).filter(b => Number.isFinite(b.time));
-              prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars, Date.now(), 'continuous');
-            }
-          } catch(_){}
-          const open24h = Number(row.openPrice);
           quotes[sym.id] = {
             last: Number(row.lastPrice),
-            open24h,
-            prevTradingClose: Number.isFinite(prevTradingClose) ? prevTradingClose : open24h,
+            open24h: Number(row.openPrice),
             lastText: String(row.lastPrice),
-            openText: String(Number.isFinite(prevTradingClose) ? prevTradingClose : row.openPrice)
+            openText: String(row.openPrice)
           };
           return;
         }
         if(parsed.venue === VENUE_HL){
           const end = Date.now();
-          const rows = await fetchHlInfo({ type:'candleSnapshot', req:{ coin: parsed.instrument, interval:'1d', startTime: end - 6 * 86400000, endTime: end } });
+          const rows = await fetchHlInfo({ type:'candleSnapshot', req:{ coin: parsed.instrument, interval:'1d', startTime: end - 3 * 86400000, endTime: end } });
           if(!Array.isArray(rows) || !rows.length) return;
-          const dayBars = rows.map(hlCandleFromRow).filter(Boolean);
-          const prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars, end, hlWatchlistSessionMode(parsed.instrument));
           const lastRow = rows[rows.length - 1];
+          const prevRow = rows.length > 1 ? rows[rows.length - 2] : lastRow;
           let last = Number(lastRow.c);
           try {
             const m1 = await fetchHlInfo({ type:'candleSnapshot', req:{ coin: parsed.instrument, interval:'1m', startTime: end - 180000, endTime: end } });
@@ -11889,13 +11773,13 @@ window.addEventListener('resize', () => {
               if(Number.isFinite(px)) last = px;
             }
           } catch(_){}
+          const open24h = Number(prevRow.c);
           if(!Number.isFinite(last)) return;
           quotes[sym.id] = {
             last,
-            open24h: Number.isFinite(prevTradingClose) ? prevTradingClose : last,
-            prevTradingClose: Number.isFinite(prevTradingClose) ? prevTradingClose : last,
+            open24h: Number.isFinite(open24h) ? open24h : last,
             lastText: String(last),
-            openText: String(Number.isFinite(prevTradingClose) ? prevTradingClose : last)
+            openText: String(Number.isFinite(open24h) ? prevRow.c : lastRow.c)
           };
         }
       } catch(_){}
@@ -11961,14 +11845,13 @@ window.addEventListener('resize', () => {
       if(watchlistIds.indexOf(marketKey) < 0) return;
       const last = Number(row.c);
       if(!Number.isFinite(last)) return;
-      const kept = quotes[marketKey];
-      const prevTradingClose = kept && Number.isFinite(kept.prevTradingClose) ? kept.prevTradingClose : null;
+      const prev = quotes[marketKey];
+      const open24h = prev && Number.isFinite(prev.open24h) ? prev.open24h : last;
       commitWlQuote(marketKey, {
         last,
-        open24h: kept && Number.isFinite(kept.open24h) ? kept.open24h : last,
-        prevTradingClose,
+        open24h,
         lastText: String(row.c),
-        openText: kept && kept.openText ? kept.openText : String(row.c)
+        openText: prev && prev.openText ? prev.openText : String(row.c)
       });
     };
     socket.onerror = () => { try { socket.close(); } catch(_){} };
@@ -12020,13 +11903,12 @@ window.addEventListener('resize', () => {
       const last = Number(row.c);
       if(!Number.isFinite(last)) return;
       const prev = quotes[marketKey];
-      const prevTradingClose = prev && Number.isFinite(prev.prevTradingClose) ? prev.prevTradingClose : last;
+      const open24h = prev && Number.isFinite(prev.open24h) ? prev.open24h : last;
       commitWlQuote(marketKey, {
         last,
-        open24h: prev && Number.isFinite(prev.open24h) ? prev.open24h : last,
-        prevTradingClose,
+        open24h,
         lastText: String(row.c),
-        openText: prev && prev.openText ? prev.openText : String(prevTradingClose)
+        openText: prev && prev.openText ? prev.openText : String(row.c)
       });
     };
     socket.onerror = () => { try { socket.close(); } catch(_){} };
@@ -12068,14 +11950,12 @@ window.addEventListener('resize', () => {
       msg.data.forEach(row => {
         const last = Number(row.last);
         if(!Number.isFinite(last)) return;
-        const kept = quotes[marketKey];
-        const prevTradingClose = kept && Number.isFinite(kept.prevTradingClose) ? kept.prevTradingClose : Number(row.open24h);
+        const open24h = Number(row.open24h);
         commitWlQuote(marketKey, {
           last,
-          open24h: kept && Number.isFinite(kept.open24h) ? kept.open24h : Number(row.open24h),
-          prevTradingClose: Number.isFinite(prevTradingClose) ? prevTradingClose : last,
+          open24h: Number.isFinite(open24h) ? open24h : last,
           lastText: String(row.last),
-          openText: kept && kept.openText ? kept.openText : String(prevTradingClose)
+          openText: String(Number.isFinite(open24h) ? open24h : row.last)
         });
       });
     };
@@ -12139,6 +12019,7 @@ window.addEventListener('resize', () => {
   let drawDown = null;
   let drawMoved = false;
   let fibTapMemo = { t: 0, id: null, x: 0, y: 0 };
+  let fibConnectorTapMemo = { t: 0, id: null, x: 0, y: 0 };
   let drawMenuHoldUntil = 0;
   function holdDrawMenu(){ drawMenuHoldUntil = Date.now() + 500; }
   let drawToolbarTapMemo = { t: 0, id: null, x: 0, y: 0 };
@@ -12183,8 +12064,9 @@ window.addEventListener('resize', () => {
   }
   function selectPhoneDrawing(hit){
     if(!hit || drawingsHidden) return false;
+    const item = drawings.find(entry => entry.id === hit.id);
     selectedDrawId = hit.id;
-    drawToolbarId = hit.id;
+    drawToolbarId = item && item.type === 'fib' ? null : hit.id;
     drawPending = null;
     phoneDrawHit = null;
     syncDrawUi();
@@ -13711,7 +13593,7 @@ window.addEventListener('resize', () => {
     const tb = $('mkt-draw-toolbar');
     if(!tb){ return; }
     const item = drawings.find(d => d.id === drawToolbarId);
-    if(!item || drawingsLocked || drawingsHidden){
+    if(!item || item.type === 'fib' || menuKind === 'fibset' || drawingsLocked || drawingsHidden){
       tb.hidden = true;
       return;
     }
@@ -15234,7 +15116,7 @@ window.addEventListener('resize', () => {
   }
   function activateFibLevelMenu(fibId){
     selectedDrawId = fibId;
-    drawToolbarId = fibId;
+    drawToolbarId = null;
     drawPending = null;
     drawDrag = null;
     drawDown = null;
@@ -15318,7 +15200,7 @@ window.addEventListener('resize', () => {
     } else return;
     if(!Number.isFinite(levelPrice)) return;
     selectedDrawId = item.id;
-    drawToolbarId = item.id;
+    drawToolbarId = item.type === 'fib' ? null : item.id;
     syncDrawUi();
     redrawDrawings();
     openDrawPriceEditor(item, loc, levelPrice);
@@ -15327,7 +15209,6 @@ window.addEventListener('resize', () => {
     const item = drawings.find(entry => entry.id === drawId);
     if(!item) return false;
     if(item.type === 'fib'){
-      drawToolbarId = drawId;
       activateFibLevelMenu(drawId);
       return true;
     }
@@ -15408,8 +15289,14 @@ window.addEventListener('resize', () => {
       const loc = localDrawPoint(event);
       const hit = crossDrawPointer.hit;
       const item = drawings.find(entry => entry.id === hit.id);
-      if(item && item.type === 'fib' && fibHitOnConnector(item, loc)) activateFibLevelMenu(hit.id);
-      else {
+      if(item && item.type === 'fib' && fibHitOnConnector(item, loc)){
+        if(!attemptFibConnectorDoubleActivate(loc, hit, event)){
+          selectedDrawId = hit.id;
+          drawToolbarId = null;
+          syncDrawUi();
+          redrawDrawings();
+        }
+      } else {
         selectedDrawId = hit.id;
         drawToolbarId = hit.id;
         syncDrawUi();
@@ -15476,6 +15363,26 @@ window.addEventListener('resize', () => {
     if(conn > 8) return false;
     return conn <= fibNearestLevelBandDistance(item, loc);
   }
+  function attemptFibConnectorDoubleActivate(loc, hit, event){
+    if(!hit || hit.handle != null) return false;
+    const item = drawings.find(entry => entry.id === hit.id);
+    if(!item || item.type !== 'fib' || !fibHitOnConnector(item, loc)) return false;
+    const now = Date.now();
+    const isDouble = fibConnectorTapMemo.id === hit.id
+      && (now - fibConnectorTapMemo.t) < FIB_DOUBLE_MS
+      && Math.hypot(loc.x - fibConnectorTapMemo.x, loc.y - fibConnectorTapMemo.y) < FIB_DOUBLE_PX;
+    fibConnectorTapMemo = { t: now, id: hit.id, x: loc.x, y: loc.y };
+    if(!isDouble) return false;
+    fibConnectorTapMemo = { t: 0, id: null, x: 0, y: 0 };
+    activateFibLevelMenu(hit.id);
+    holdDrawMenu();
+    if(event){
+      event.preventDefault();
+      event.stopPropagation();
+      try { drawCanvas.releasePointerCapture(event.pointerId); } catch(_){}
+    }
+    return true;
+  }
   function attemptFibDoubleActivate(loc, hit, event){
     if(!hit || hit.handle != null) return false;
     const item = drawings.find(entry => entry.id === hit.id);
@@ -15517,7 +15424,12 @@ window.addEventListener('resize', () => {
     if(!hit) return false;
     const item = drawings.find(entry => entry.id === hit.id);
     if(item && item.type === 'fib' && fibHitOnConnector(item, loc)){
-      activateFibLevelMenu(hit.id);
+      if(attemptFibConnectorDoubleActivate(loc, hit, event)) return true;
+      selectedDrawId = hit.id;
+      drawToolbarId = null;
+      drawPending = null;
+      syncDrawUi();
+      redrawDrawings();
       return true;
     }
     if(hit.handle == null && selectedDrawId === hit.id && item && item.type === 'text'){
@@ -15924,8 +15836,14 @@ window.addEventListener('resize', () => {
       if(!drawMoved){
         const hit = crossDrawPointer.hit;
         const item = drawings.find(entry => entry.id === hit.id);
-        if(item && item.type === 'fib' && fibHitOnConnector(item, loc)) activateFibLevelMenu(hit.id);
-        else {
+        if(item && item.type === 'fib' && fibHitOnConnector(item, loc)){
+          if(!attemptFibConnectorDoubleActivate(loc, hit, event)){
+            selectedDrawId = hit.id;
+            drawToolbarId = null;
+            syncDrawUi();
+            redrawDrawings();
+          }
+        } else {
           selectedDrawId = hit.id;
           drawToolbarId = hit.id;
           syncDrawUi();
@@ -16999,7 +16917,7 @@ window.addEventListener('resize', () => {
       let html = '<div class="mkt-sym-sheet-sec">' + title + '</div>';
       list.forEach(sym => {
         const qv = quoteOf(sym.id);
-        const chg = qv ? changeOf(qv.last, watchlistChangeBase(qv)) : null;
+        const chg = qv ? changeOf(qv.last, qv.open24h) : null;
         const sign = chg && chg.diff > 0 ? '+' : '';
         const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
         html += '<button type="button" class="mkt-sym-sheet-row" data-sym-key="' + sym.id + '">'
