@@ -10040,13 +10040,23 @@ window.addEventListener('resize', () => {
   function quoteOf(id){ return quotes[id] || chartQuoteSnap[id] || null; }
   function commitWlQuote(marketKey, payload){
     if(!marketKey || !payload) return;
+    const kept = quotes[marketKey];
+    if(kept){
+      if(!Number.isFinite(payload.prevTradingClose) && Number.isFinite(kept.prevTradingClose)){
+        payload.prevTradingClose = kept.prevTradingClose;
+      }
+      if(!Number.isFinite(payload.open24h) && Number.isFinite(kept.open24h)){
+        payload.open24h = kept.open24h;
+      }
+      if(!payload.openText && kept.openText) payload.openText = kept.openText;
+    }
     quotes[marketKey] = payload;
     patchWatchlistQuoteRow(marketKey);
   }
   function patchWatchlistQuoteRow(marketKey){
     const q = quoteOf(marketKey);
     if(!q) return;
-    const chg = changeOf(q.last, q.open24h);
+    const chg = changeOf(q.last, watchlistChangeBase(q));
     const sign = chg && chg.diff > 0 ? '+' : '';
     const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
     const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(marketKey) : marketKey.replace(/"/g, '\\"');
@@ -10066,6 +10076,33 @@ window.addEventListener('resize', () => {
   function changeOf(last, base){
     if(!Number.isFinite(last) || !Number.isFinite(base) || base === 0) return null;
     return { diff:last - base, pct:(last - base) / base * 100 };
+  }
+  const DAY_MS = 86400000;
+  function prevTradingDayCloseFromDailyBars(bars, nowMs){
+    if(!Array.isArray(bars) || !bars.length) return null;
+    const now = nowMs == null ? Date.now() : nowMs;
+    const last = bars[bars.length - 1];
+    const lastStartMs = Number(last && last.time) * 1000;
+    const inProgress = Number.isFinite(lastStartMs) && now >= lastStartMs && now < lastStartMs + DAY_MS;
+    if(inProgress && bars.length >= 3){
+      const close = bars[bars.length - 3].close;
+      return Number.isFinite(close) ? close : null;
+    }
+    if(inProgress && bars.length >= 2){
+      const open = bars[bars.length - 2].open;
+      return Number.isFinite(open) ? open : null;
+    }
+    if(bars.length >= 2){
+      const close = bars[bars.length - 2].close;
+      return Number.isFinite(close) ? close : null;
+    }
+    const open = bars[0].open;
+    return Number.isFinite(open) ? open : null;
+  }
+  function watchlistChangeBase(q){
+    if(!q) return null;
+    if(Number.isFinite(q.prevTradingClose)) return q.prevTradingClose;
+    return Number.isFinite(q.open24h) ? q.open24h : null;
   }
   function priceFormat(){
     const last = candles.length ? candles[candles.length - 1].close : null;
@@ -10973,7 +11010,7 @@ window.addEventListener('resize', () => {
     row.setAttribute('role', 'button');
     row.tabIndex = 0;
     const q = quoteOf(sym.id);
-    const chg = q ? changeOf(q.last, q.open24h) : null;
+    const chg = q ? changeOf(q.last, watchlistChangeBase(q)) : null;
     const sign = chg && chg.diff > 0 ? '+' : '';
     const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
     const ticker = watchlistTicker(sym);
@@ -11729,43 +11766,79 @@ window.addEventListener('resize', () => {
       if(!parsed) return;
       try {
         if(parsed.venue === VENUE_OKX){
-          const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + encodeURIComponent(parsed.instrument), { cache:'no-store' });
+          const inst = encodeURIComponent(parsed.instrument);
+          const res = await fetch('https://www.okx.com/api/v5/market/ticker?instId=' + inst, { cache:'no-store' });
           const json = await res.json();
           const row = (json.data || [])[0];
           if(!row) return;
+          let prevTradingClose = null;
+          try {
+            const dayRes = await fetch('https://www.okx.com/api/v5/market/candles?instId=' + inst + '&bar=1D&limit=5', { cache:'no-store' });
+            const dayJson = await dayRes.json();
+            const dayBars = (dayJson.data || []).map(r => ({
+              time: Math.floor(Number(r[0]) / 1000),
+              open: Number(r[1]),
+              close: Number(r[4])
+            })).filter(b => Number.isFinite(b.time)).sort((a, b) => a.time - b.time);
+            prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars);
+          } catch(_){}
+          const open24h = Number(row.open24h);
           quotes[sym.id] = {
             last: Number(row.last),
-            open24h: Number(row.open24h),
+            open24h,
+            prevTradingClose: Number.isFinite(prevTradingClose) ? prevTradingClose : open24h,
             lastText: String(row.last),
-            openText: String(row.open24h)
+            openText: String(Number.isFinite(prevTradingClose) ? prevTradingClose : row.open24h)
           };
           return;
         }
         if(parsed.venue === VENUE_BINANCE){
           const row = await fetchBinanceRest('/api/v3/ticker/24hr?symbol=' + encodeURIComponent(parsed.instrument));
           if(!row || !row.lastPrice) return;
+          let prevTradingClose = null;
+          try {
+            const krows = await fetchBinanceRest('/api/v3/klines?symbol=' + encodeURIComponent(parsed.instrument) + '&interval=1d&limit=5');
+            if(Array.isArray(krows)){
+              const dayBars = krows.map(r => ({
+                time: Math.floor(Number(r[0]) / 1000),
+                open: Number(r[1]),
+                close: Number(r[4])
+              })).filter(b => Number.isFinite(b.time));
+              prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars);
+            }
+          } catch(_){}
+          const open24h = Number(row.openPrice);
           quotes[sym.id] = {
             last: Number(row.lastPrice),
-            open24h: Number(row.openPrice),
+            open24h,
+            prevTradingClose: Number.isFinite(prevTradingClose) ? prevTradingClose : open24h,
             lastText: String(row.lastPrice),
-            openText: String(row.openPrice)
+            openText: String(Number.isFinite(prevTradingClose) ? prevTradingClose : row.openPrice)
           };
           return;
         }
         if(parsed.venue === VENUE_HL){
           const end = Date.now();
-          const rows = await fetchHlInfo({ type:'candleSnapshot', req:{ coin: parsed.instrument, interval:'1d', startTime: end - 3 * 86400000, endTime: end } });
+          const rows = await fetchHlInfo({ type:'candleSnapshot', req:{ coin: parsed.instrument, interval:'1d', startTime: end - 6 * 86400000, endTime: end } });
           if(!Array.isArray(rows) || !rows.length) return;
+          const dayBars = rows.map(hlCandleFromRow).filter(Boolean);
+          const prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars, end);
           const lastRow = rows[rows.length - 1];
-          const prevRow = rows.length > 1 ? rows[rows.length - 2] : lastRow;
-          const last = Number(lastRow.c);
-          const open24h = Number(prevRow.c);
+          let last = Number(lastRow.c);
+          try {
+            const m1 = await fetchHlInfo({ type:'candleSnapshot', req:{ coin: parsed.instrument, interval:'1m', startTime: end - 180000, endTime: end } });
+            if(Array.isArray(m1) && m1.length){
+              const px = Number(m1[m1.length - 1].c);
+              if(Number.isFinite(px)) last = px;
+            }
+          } catch(_){}
           if(!Number.isFinite(last)) return;
           quotes[sym.id] = {
             last,
-            open24h: Number.isFinite(open24h) ? open24h : last,
-            lastText: String(lastRow.c),
-            openText: String(Number.isFinite(open24h) ? prevRow.c : lastRow.c)
+            open24h: Number.isFinite(prevTradingClose) ? prevTradingClose : last,
+            prevTradingClose: Number.isFinite(prevTradingClose) ? prevTradingClose : last,
+            lastText: String(last),
+            openText: String(Number.isFinite(prevTradingClose) ? prevTradingClose : last)
           };
         }
       } catch(_){}
@@ -11830,13 +11903,15 @@ window.addEventListener('resize', () => {
       const marketKey = encodeMarketKey(VENUE_BINANCE, row.s);
       if(watchlistIds.indexOf(marketKey) < 0) return;
       const last = Number(row.c);
-      const open24h = Number(row.o);
       if(!Number.isFinite(last)) return;
+      const kept = quotes[marketKey];
+      const prevTradingClose = kept && Number.isFinite(kept.prevTradingClose) ? kept.prevTradingClose : null;
       commitWlQuote(marketKey, {
         last,
-        open24h: Number.isFinite(open24h) ? open24h : last,
+        open24h: kept && Number.isFinite(kept.open24h) ? kept.open24h : last,
+        prevTradingClose,
         lastText: String(row.c),
-        openText: String(Number.isFinite(open24h) ? row.o : row.c)
+        openText: kept && kept.openText ? kept.openText : String(row.c)
       });
     };
     socket.onerror = () => { try { socket.close(); } catch(_){} };
@@ -11888,12 +11963,13 @@ window.addEventListener('resize', () => {
       const last = Number(row.c);
       if(!Number.isFinite(last)) return;
       const prev = quotes[marketKey];
-      const open24h = prev && Number.isFinite(prev.open24h) ? prev.open24h : last;
+      const prevTradingClose = prev && Number.isFinite(prev.prevTradingClose) ? prev.prevTradingClose : last;
       commitWlQuote(marketKey, {
         last,
-        open24h,
+        open24h: prev && Number.isFinite(prev.open24h) ? prev.open24h : last,
+        prevTradingClose,
         lastText: String(row.c),
-        openText: prev && prev.openText ? prev.openText : String(row.c)
+        openText: prev && prev.openText ? prev.openText : String(prevTradingClose)
       });
     };
     socket.onerror = () => { try { socket.close(); } catch(_){} };
@@ -11934,13 +12010,15 @@ window.addEventListener('resize', () => {
       if(watchlistIds.indexOf(marketKey) < 0) return;
       msg.data.forEach(row => {
         const last = Number(row.last);
-        const open24h = Number(row.open24h);
         if(!Number.isFinite(last)) return;
+        const kept = quotes[marketKey];
+        const prevTradingClose = kept && Number.isFinite(kept.prevTradingClose) ? kept.prevTradingClose : Number(row.open24h);
         commitWlQuote(marketKey, {
           last,
-          open24h: Number.isFinite(open24h) ? open24h : last,
+          open24h: kept && Number.isFinite(kept.open24h) ? kept.open24h : Number(row.open24h),
+          prevTradingClose: Number.isFinite(prevTradingClose) ? prevTradingClose : last,
           lastText: String(row.last),
-          openText: String(Number.isFinite(open24h) ? open24h : row.last)
+          openText: kept && kept.openText ? kept.openText : String(prevTradingClose)
         });
       });
     };
@@ -16864,7 +16942,7 @@ window.addEventListener('resize', () => {
       let html = '<div class="mkt-sym-sheet-sec">' + title + '</div>';
       list.forEach(sym => {
         const qv = quoteOf(sym.id);
-        const chg = qv ? changeOf(qv.last, qv.open24h) : null;
+        const chg = qv ? changeOf(qv.last, watchlistChangeBase(qv)) : null;
         const sign = chg && chg.diff > 0 ? '+' : '';
         const chgClass = !chg ? '' : chg.diff > 0 ? ' up' : chg.diff < 0 ? ' down' : '';
         html += '<button type="button" class="mkt-sym-sheet-row" data-sym-key="' + sym.id + '">'
