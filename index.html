@@ -1280,8 +1280,10 @@ body > #mkt-menu.mkt-menu--addsym{position:fixed}
   #view-charts.is-chart .mkt-sym-btn .mkt-chev{display:none}
   #view-charts.is-chart .mkt-sym-badge{width:28px;height:28px;padding:0;overflow:visible;flex-shrink:0;align-self:center}
   #view-charts.is-chart .mkt-sym-btn{overflow:visible;align-items:center;gap:8px;max-width:100%;flex-wrap:nowrap}
-  #view-charts.is-chart .mkt-head-ind-slot{display:flex;align-items:center;margin-top:2px}
-  #view-charts.is-chart .mkt-head-ind-slot .mkt-legend-fold{margin:0}
+  #view-charts.is-chart .mkt-head-ind-slot{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:2px;width:100%;max-width:min(calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),520px);pointer-events:auto}
+  #view-charts.is-chart .mkt-head-ind-slot .mkt-legend-fold{margin:0;flex-shrink:0}
+  #view-charts.is-chart .mkt-head-ind-slot .mkt-head-ind{display:flex !important;width:100%;box-sizing:border-box;border:1px solid #e0e3eb;border-radius:8px;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(19,23,34,.06);padding:6px 10px 8px;font-size:11px;pointer-events:auto}
+  #view-charts.is-chart .mkt-plot-legend .mkt-head-ind:empty{display:none}
   #view-charts.is-chart .mkt-top-name{font-size:17px;font-weight:800}
   #view-charts.is-chart .mkt-head-main,
   #view-charts.is-chart .mkt-head-symrow,
@@ -9420,17 +9422,35 @@ window.addEventListener('resize', () => {
       btn.insertBefore(name, badge);
     }
   }
-  function placePhoneChartLegendFold(){
+  function placePhoneChartLegendUi(){
     const slot = $('mkt-head-ind-slot');
     const fold = $('mkt-legend-fold');
+    const ind = $('mkt-legend');
     const leg = $('mkt-plot-legend');
+    const restoreLegendChrome = () => {
+      if(fold && leg && fold.parentElement !== leg){
+        const indEl = $('mkt-legend');
+        if(indEl && indEl.parentElement === leg) leg.appendChild(fold);
+        else leg.appendChild(fold);
+      }
+      if(ind && leg && ind.parentElement !== leg){
+        if(fold && fold.parentElement === leg) leg.insertBefore(ind, fold);
+        else leg.appendChild(ind);
+      }
+    };
     if(!isPhone() || !phoneChart){
       if(slot) slot.hidden = true;
-      if(fold && leg && fold.parentElement !== leg) leg.appendChild(fold);
+      restoreLegendChrome();
       return;
     }
     if(slot) slot.hidden = false;
     if(fold && slot && fold.parentElement !== slot) slot.appendChild(fold);
+    if(!legendCollapsed && ind && slot){
+      if(ind.parentElement !== slot) slot.appendChild(ind);
+    } else if(ind && leg){
+      const foldInLeg = fold && fold.parentElement === leg ? fold : null;
+      if(ind.parentElement !== leg) leg.insertBefore(ind, foldInLeg);
+    }
   }
   function isEtfSymbol(sym){
     if(!sym) return false;
@@ -9946,7 +9966,7 @@ window.addEventListener('resize', () => {
     if(isPhone() && phoneChart) legendCollapsed = true;
   }
   function applyLegendCollapsedUi(){
-    placePhoneChartLegendFold();
+    placePhoneChartLegendUi();
     const plotLegend = $('mkt-plot-legend');
     if(plotLegend) plotLegend.classList.toggle('is-collapsed', legendCollapsed);
     const foldBtn = $('mkt-legend-fold');
@@ -12065,7 +12085,8 @@ window.addEventListener('resize', () => {
   function clearPhoneHold(){
     if(phoneHoldTimer){ clearTimeout(phoneHoldTimer); phoneHoldTimer = null; }
   }
-  function hideChartCrosshair(){
+  function hideChartCrosshair(force){
+    if(!force && phoneDrawCrosshairShouldShow()) return;
     chartCrosshairPx = null;
     drawPlacementCrosshair = null;
     hideCrosshairPriceLabel();
@@ -12113,6 +12134,11 @@ window.addEventListener('resize', () => {
   }
   function phoneDrawCrosshairShouldShow(){
     return phoneDrawingToolActive() && !phoneChartInspect;
+  }
+  function persistPhoneDrawCrosshair(loc){
+    if(!phoneDrawCrosshairShouldShow()) return;
+    const place = phoneDrawPlacementLoc(loc);
+    showPhoneDrawCrosshair(place);
   }
   let chartDrawHost = null;
   let crossDrawPointer = null;
@@ -15007,15 +15033,12 @@ window.addEventListener('resize', () => {
       if(dist <= 0) return;
       const prev = pinch.moveDist > 0 ? pinch.moveDist : pinch.dist;
       const raw = dist / (prev || dist);
-      if(pinch.primed){
-        pinch.primed = false;
-        pinch.moveDist = dist;
-        return;
-      }
-      if(Math.abs(raw - 1) < (isPhone() ? 0.006 : 0.0015)) return;
+      const jitter = isPhone() ? 0.004 : 0.0015;
+      if(Math.abs(raw - 1) < jitter) return;
+      if(isPhone() && raw > 1 && Math.abs(raw - 1) < 0.014) return;
       const gain = CHART_PINCH_ZOOM_GAIN;
       let delta = Math.abs(raw - 1) * gain;
-      if(isPhone()) delta = Math.min(0.032, delta);
+      if(isPhone()) delta = Math.min(0.042, delta);
       const scale = raw >= 1 ? 1 + delta : 1 - delta;
       applyChartPinchScale(pinch, scale);
       pinch.moveDist = dist;
@@ -15025,7 +15048,7 @@ window.addEventListener('resize', () => {
       pinchPointers.clear();
       suppressChartPointerDrag(false);
     };
-    const pinchBlocked = () => phoneDrawingToolActive() || !!(drawDown || drawPending || drawDrag);
+    const pinchBlocked = () => !!(drawDown || drawDrag);
     const onPinchPointerDown = event => {
       if(!chart || event.pointerType === 'mouse') return;
       if(phoneChartInspect || pinchBlocked()) return;
@@ -15037,12 +15060,11 @@ window.addEventListener('resize', () => {
       }
       clearDrawPointerGestureState();
       pinch = beginChartPinchFromPointers(pinchPointers);
-      if(!pinch || pinch.dist < 28){
-        if(pinch && pinch.dist < 28) pinch = null;
+      if(!pinch || pinch.dist < 16){
+        if(pinch && pinch.dist < 16) pinch = null;
         pinchPointers.clear();
         return;
       }
-      pinch.primed = true;
       event.preventDefault();
       event.stopPropagation();
       suppressChartPointerDrag(true);
@@ -15843,13 +15865,14 @@ window.addEventListener('resize', () => {
       phoneTapPlaceDrawing(loc);
       drawDown = null;
       drawMoved = false;
-      if(drawPending || (DRAW_NEED[drawTool] || 1) > 1) showPhoneDrawCrosshair(loc);
+      persistPhoneDrawCrosshair(loc);
       redrawDrawings();
       return;
     }
-    if(phoneDrawCrosshairShouldShow() && (drawPending || drawDown)){
-      showPhoneDrawCrosshair(loc);
+    if(phoneDrawingToolActive() && drawDown && drawMoved && drawTool !== 'brush' && !drawPending){
+      phoneTapPlaceDrawing(drawDown);
     }
+    if(phoneDrawCrosshairShouldShow()) persistPhoneDrawCrosshair(loc);
     clearPhoneHold();
     if(drawDrag){
       const panning = drawDrag.mode === 'pan';
@@ -15870,7 +15893,7 @@ window.addEventListener('resize', () => {
       if(wasClickPan) setDrawTool('cross');
       if(panning){
         if(isPhoneChart()){
-          hideChartCrosshair();
+          hideChartCrosshair(true);
         } else if(chartPointerInside && loc) chartCrosshairPx = { x: loc.x, y: loc.y };
         else {
           chartCrosshairPx = null;
@@ -15909,7 +15932,7 @@ window.addEventListener('resize', () => {
       drawDown = null;
       return;
     }
-    if(phoneDrawingToolActive()) showPhoneDrawCrosshair(loc);
+    if(phoneDrawingToolActive() && (drawPending || (DRAW_NEED[drawTool] || 1) > 1)) persistPhoneDrawCrosshair(loc);
     if(drawPending && drawPending.type === 'brush'){
       if(drawPending.points.length > 1){
         const item = normalizeDrawing({ id: uidDraw(), type:'brush', points: drawPending.points.slice(), color: drawLinePrefs.color, width: drawLinePrefs.width, dash: drawLinePrefs.dash });
@@ -15983,7 +16006,7 @@ window.addEventListener('resize', () => {
     drawCanvas.addEventListener('pointercancel', onDrawUp);
     drawCanvas.addEventListener('pointerenter', () => { chartPointerInside = true; });
     drawCanvas.addEventListener('pointerleave', () => {
-      if(drawDown || drawDrag || drawPending || phoneChartInspect) return;
+      if(drawDown || drawDrag || drawPending || phoneChartInspect || phoneDrawCrosshairShouldShow()) return;
       chartPointerInside = false;
       drawPlacementCrosshair = null;
       chartCrosshairPx = null;
@@ -16456,15 +16479,19 @@ window.addEventListener('resize', () => {
       scheduleRedrawDrawings();
       return;
     }
+    if(isPhoneChart() && phoneDrawCrosshairShouldShow()){
+      scheduleRedrawDrawings();
+      return;
+    }
     if(isPhoneChart() && phoneChartBrowseTool() && !phoneChartInspect){
-      hideChartCrosshair();
+      hideChartCrosshair(true);
       scheduleRedrawDrawings();
       return;
     }
     const point = param && param.seriesData && param.seriesData.get ? param.seriesData.get(candleSeries) : null;
     if(!chartPointerInside || !param || param.time == null || !point || point.open == null){
       hovering = false;
-      chartCrosshairPx = null;
+      if(!(isPhoneChart() && phoneDrawCrosshairShouldShow())) chartCrosshairPx = null;
       hideCrosshairPriceLabel();
       noteDrawHover(null);
       if(candles.length) renderQuote(candles[candles.length - 1], false);
