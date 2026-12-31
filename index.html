@@ -11826,7 +11826,7 @@ window.addEventListener('resize', () => {
     };
   }
   const DRAW_LINE_PREFS_KEY = 'bs_mkt_draw_line_prefs';
-  let drawLinePrefs = { color: '#2962ff', width: 1, dash: 0 };
+  let drawLinePrefs = { color: '#2962ff', width: 1, dash: 0, hlinePriceLabel: true };
   function loadDrawLinePrefs(){
     try {
       const saved = JSON.parse(localStorage.getItem(DRAW_LINE_PREFS_KEY) || 'null');
@@ -11835,7 +11835,17 @@ window.addEventListener('resize', () => {
       const width = parseInt(saved.width, 10);
       if(Number.isFinite(width)) drawLinePrefs.width = Math.max(1, Math.min(4, width));
       drawLinePrefs.dash = saved.dash ? 1 : 0;
+      if(saved.hlinePriceLabel != null) drawLinePrefs.hlinePriceLabel = !!saved.hlinePriceLabel;
     } catch(_){}
+  }
+  function setHlinePriceLabelVisible(on){
+    drawLinePrefs.hlinePriceLabel = !!on;
+    try { localStorage.setItem(DRAW_LINE_PREFS_KEY, JSON.stringify(drawLinePrefs)); } catch(_){}
+    noteChartSetting('drawLinePrefs');
+    redrawDrawings();
+  }
+  function hlinePriceLabelVisible(){
+    return drawLinePrefs.hlinePriceLabel !== false;
   }
   function rememberDrawLinePrefs(item){
     if(!item) return;
@@ -12603,7 +12613,9 @@ window.addEventListener('resize', () => {
       const width = parseInt(value.width, 10);
       if(Number.isFinite(width)) drawLinePrefs.width = Math.max(1, Math.min(4, width));
       drawLinePrefs.dash = value.dash ? 1 : 0;
+      if(value.hlinePriceLabel != null) drawLinePrefs.hlinePriceLabel = !!value.hlinePriceLabel;
       try { localStorage.setItem(DRAW_LINE_PREFS_KEY, JSON.stringify(drawLinePrefs)); } catch(_){}
+      redrawDrawings();
       return;
     }
     if(key === 'watchlist' && value && typeof value === 'object'){
@@ -13162,8 +13174,10 @@ window.addEventListener('resize', () => {
     ctx.font = '11px Inter, "Noto Sans TC", sans-serif';
     if(item.type === 'hline'){
       ctx.beginPath(); ctx.moveTo(0, pts[0].y); ctx.lineTo(box.w, pts[0].y); ctx.stroke();
-      const price = raw[0].price;
-      paintDrawLabel(ctx, fmtAssetPrice(price), box.w - 6, pts[0].y - 4, 'right');
+      if(hlinePriceLabelVisible()){
+        const price = raw[0].price;
+        paintDrawLabel(ctx, fmtAssetPrice(price), box.w - 6, pts[0].y - 4, 'right');
+      }
     } else if(item.type === 'hray' && pts[0]){
       ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(box.w, pts[0].y); ctx.stroke();
     } else if(item.type === 'vline'){
@@ -13364,7 +13378,7 @@ window.addEventListener('resize', () => {
     tb.id = 'mkt-draw-toolbar';
     tb.className = 'mkt-draw-toolbar';
     tb.hidden = true;
-    tb.innerHTML = '<span id="mkt-draw-tb-color-wrap"></span><select id="mkt-draw-tb-width" aria-label="Width"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><select id="mkt-draw-tb-channel-mid" aria-label="Channel mid" hidden><option value="1">中線</option><option value="0">無中線</option></select><button type="button" id="mkt-draw-tb-lock" title="Lock">Lock</button><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
+    tb.innerHTML = '<span id="mkt-draw-tb-color-wrap"></span><select id="mkt-draw-tb-width" aria-label="Width"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="mkt-draw-tb-dash" aria-label="Style"><option value="0">—</option><option value="1">- -</option></select><select id="mkt-draw-tb-channel-mid" aria-label="Channel mid" hidden><option value="1">中線</option><option value="0">無中線</option></select><button type="button" id="mkt-draw-tb-hline-label" hidden>價格</button><button type="button" id="mkt-draw-tb-lock" title="Lock">Lock</button><button type="button" id="mkt-draw-tb-del" title="Delete">×</button>';
     host.appendChild(tb);
     const colorWrap = $('mkt-draw-tb-color-wrap');
     if(colorWrap){
@@ -13414,6 +13428,10 @@ window.addEventListener('resize', () => {
       saveDrawings();
       redrawDrawings();
     });
+    $('mkt-draw-tb-hline-label')?.addEventListener('click', () => {
+      setHlinePriceLabelVisible(!hlinePriceLabelVisible());
+      positionDrawToolbar();
+    });
     $('mkt-draw-tb-del')?.addEventListener('click', () => {
       const item = drawings.find(d => d.id === selectedDrawId);
       if(item && item.locked) return;
@@ -13442,6 +13460,7 @@ window.addEventListener('resize', () => {
     const width = $('mkt-draw-tb-width');
     const dash = $('mkt-draw-tb-dash');
     const channelMid = $('mkt-draw-tb-channel-mid');
+    const hlineLabelBtn = $('mkt-draw-tb-hline-label');
     if(color) color.style.background = chartColorCss(item.color || '#2962ff', '#2962ff');
     if(width) width.value = String(item.width || 1);
     if(dash) dash.value = String(item.dash ? 1 : 0);
@@ -13453,6 +13472,14 @@ window.addEventListener('resize', () => {
       const midOff = channelMid.querySelector('option[value="0"]');
       if(midOn) midOn.textContent = curLang === 'zh' ? '中線' : 'Midline';
       if(midOff) midOff.textContent = curLang === 'zh' ? '無中線' : 'No midline';
+    }
+    if(hlineLabelBtn){
+      const isHline = item.type === 'hline';
+      hlineLabelBtn.hidden = !isHline;
+      const on = hlinePriceLabelVisible();
+      hlineLabelBtn.textContent = (curLang === 'zh' ? '價格標' : 'Price') + (on ? (curLang === 'zh' ? '  ·  開' : '  ·  On') : (curLang === 'zh' ? '  ·  關' : '  ·  Off'));
+      hlineLabelBtn.classList.toggle('active', on);
+      hlineLabelBtn.title = curLang === 'zh' ? '顯示水平線價格' : 'Show horizontal line price';
     }
     const lockBtn = $('mkt-draw-tb-lock');
     const delBtn = $('mkt-draw-tb-del');
@@ -13466,6 +13493,7 @@ window.addEventListener('resize', () => {
     if(width) width.disabled = locked;
     if(dash) dash.disabled = locked;
     if(channelMid) channelMid.disabled = locked;
+    if(hlineLabelBtn) hlineLabelBtn.disabled = locked;
     if(delBtn) delBtn.disabled = locked;
   }
   function syncDrawUi(){
