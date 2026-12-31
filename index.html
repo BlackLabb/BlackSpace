@@ -10078,19 +10078,52 @@ window.addEventListener('resize', () => {
     return { diff:last - base, pct:(last - base) / base * 100 };
   }
   const DAY_MS = 86400000;
-  function prevTradingDayCloseFromDailyBars(bars, nowMs){
+  function isHlXyzInstrument(instrument){
+    return String(instrument || '').startsWith('xyz:');
+  }
+  function hlWatchlistSessionMode(instrument){
+    return isHlXyzInstrument(instrument) ? 'us-regular' : 'continuous';
+  }
+  function isUsRegularSessionOpen(nowMs){
+    const now = nowMs == null ? Date.now() : nowMs;
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/New_York',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).formatToParts(new Date(now));
+    const pick = type => {
+      const row = parts.find(p => p.type === type);
+      return row ? row.value : '';
+    };
+    const wd = pick('weekday');
+    if(wd === 'Sat' || wd === 'Sun') return false;
+    const hour = parseInt(pick('hour'), 10);
+    const minute = parseInt(pick('minute'), 10);
+    if(!Number.isFinite(hour) || !Number.isFinite(minute)) return false;
+    const mins = hour * 60 + minute;
+    return mins >= 9 * 60 + 30 && mins < 16 * 60;
+  }
+  function prevTradingDayCloseFromDailyBars(bars, nowMs, sessionMode){
     if(!Array.isArray(bars) || !bars.length) return null;
     const now = nowMs == null ? Date.now() : nowMs;
+    const mode = sessionMode || 'continuous';
     const last = bars[bars.length - 1];
     const lastStartMs = Number(last && last.time) * 1000;
     const inProgress = Number.isFinite(lastStartMs) && now >= lastStartMs && now < lastStartMs + DAY_MS;
-    if(inProgress && bars.length >= 3){
-      const close = bars[bars.length - 3].close;
-      return Number.isFinite(close) ? close : null;
-    }
-    if(inProgress && bars.length >= 2){
-      const open = bars[bars.length - 2].open;
-      return Number.isFinite(open) ? open : null;
+    if(inProgress){
+      const usGap = mode === 'us-regular' && !isUsRegularSessionOpen(now);
+      if(usGap && bars.length >= 3){
+        const close = bars[bars.length - 3].close;
+        return Number.isFinite(close) ? close : null;
+      }
+      if(bars.length >= 2){
+        const close = bars[bars.length - 2].close;
+        if(Number.isFinite(close)) return close;
+        const open = bars[bars.length - 2].open;
+        return Number.isFinite(open) ? open : null;
+      }
     }
     if(bars.length >= 2){
       const close = bars[bars.length - 2].close;
@@ -11780,7 +11813,7 @@ window.addEventListener('resize', () => {
               open: Number(r[1]),
               close: Number(r[4])
             })).filter(b => Number.isFinite(b.time)).sort((a, b) => a.time - b.time);
-            prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars);
+            prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars, Date.now(), 'continuous');
           } catch(_){}
           const open24h = Number(row.open24h);
           quotes[sym.id] = {
@@ -11804,7 +11837,7 @@ window.addEventListener('resize', () => {
                 open: Number(r[1]),
                 close: Number(r[4])
               })).filter(b => Number.isFinite(b.time));
-              prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars);
+              prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars, Date.now(), 'continuous');
             }
           } catch(_){}
           const open24h = Number(row.openPrice);
@@ -11822,7 +11855,7 @@ window.addEventListener('resize', () => {
           const rows = await fetchHlInfo({ type:'candleSnapshot', req:{ coin: parsed.instrument, interval:'1d', startTime: end - 6 * 86400000, endTime: end } });
           if(!Array.isArray(rows) || !rows.length) return;
           const dayBars = rows.map(hlCandleFromRow).filter(Boolean);
-          const prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars, end);
+          const prevTradingClose = prevTradingDayCloseFromDailyBars(dayBars, end, hlWatchlistSessionMode(parsed.instrument));
           const lastRow = rows[rows.length - 1];
           let last = Number(lastRow.c);
           try {
