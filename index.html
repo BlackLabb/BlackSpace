@@ -14375,6 +14375,14 @@ window.addEventListener('resize', () => {
     priceAxisDrag = null;
     clearPhoneHold();
   }
+  function clearSingleFingerDrawForPinch(){
+    drawDown = null;
+    drawMoved = false;
+    drawDrag = null;
+    crossDrawPointer = null;
+    phoneDrawHit = null;
+    clearPhoneHold();
+  }
   function chartBarLow(bar){
     const low = bar && bar.low;
     if(low == null || !Number.isFinite(low) || low <= 0) return null;
@@ -15048,17 +15056,20 @@ window.addEventListener('resize', () => {
       pinchPointers.clear();
       suppressChartPointerDrag(false);
     };
-    const pinchBlocked = () => !!(drawDown || drawDrag);
     const onPinchPointerDown = event => {
       if(!chart || event.pointerType === 'mouse') return;
-      if(phoneChartInspect || pinchBlocked()) return;
+      if(phoneChartInspect) return;
       pinchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if(pinchPointers.size < 2) return;
       if(pinchPointers.size > 2){
         pinchPointers.delete(event.pointerId);
         return;
       }
-      clearDrawPointerGestureState();
+      if(drawDrag){
+        pinchPointers.delete(event.pointerId);
+        return;
+      }
+      clearSingleFingerDrawForPinch();
       pinch = beginChartPinchFromPointers(pinchPointers);
       if(!pinch || pinch.dist < 16){
         if(pinch && pinch.dist < 16) pinch = null;
@@ -15092,9 +15103,8 @@ window.addEventListener('resize', () => {
     if(!window.PointerEvent){
       canvas.addEventListener('touchstart', event => {
         if(!chart || event.touches.length !== 2) return;
-        if(phoneChartInspect || pinchBlocked()) return;
-        clearPhoneHold();
-        clearDrawPointerGestureState();
+        if(phoneChartInspect || drawDrag) return;
+        clearSingleFingerDrawForPinch();
         event.preventDefault();
         suppressChartPointerDrag(true);
         pinchPointers.clear();
@@ -15868,9 +15878,6 @@ window.addEventListener('resize', () => {
       persistPhoneDrawCrosshair(loc);
       redrawDrawings();
       return;
-    }
-    if(phoneDrawingToolActive() && drawDown && drawMoved && drawTool !== 'brush' && !drawPending){
-      phoneTapPlaceDrawing(drawDown);
     }
     if(phoneDrawCrosshairShouldShow()) persistPhoneDrawCrosshair(loc);
     clearPhoneHold();
