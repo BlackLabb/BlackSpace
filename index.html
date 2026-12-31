@@ -12946,6 +12946,7 @@ window.addEventListener('resize', () => {
           const left = fibLevelIs0618(row.value) ? x0 - 92 : x0 - 4;
           if(yy != null && Math.abs(y - yy) <= 12 && x >= left && x <= x1 + 4) near = true;
         });
+        if(distSeg(x, y, pts[0].x, pts[0].y, pts[1].x, pts[1].y, false) <= 6) near = true;
       } else if(item.type === 'ray' && pts.length > 1) near = distSeg(x, y, pts[0].x, pts[0].y, pts[1].x, pts[1].y, true) <= 6;
       else if(item.type === 'channel' && pts.length > 1){
         const { nx, ny, top, bottom } = channelLineOffsets(item, pts);
@@ -12993,6 +12994,18 @@ window.addEventListener('resize', () => {
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = '#2962ff';
     ctx.stroke();
+  }
+  function strokeFibAnchorConnector(ctx, pts, item){
+    if(!pts || pts.length < 2 || pts[0] == null || pts[1] == null) return;
+    ctx.save();
+    ctx.strokeStyle = chartColorCss(item && item.color, '#2962ff');
+    ctx.lineWidth = Math.max(1, item && item.width || 2);
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[1].x, pts[1].y);
+    ctx.stroke();
+    ctx.restore();
   }
   function paintFib0618Label(ctx, text, x0, y){
     if(!text) return;
@@ -13091,6 +13104,7 @@ window.addEventListener('resize', () => {
         if(is0618) paintFib0618Label(ctx, formatFibRatio(row.value) + ' (' + fmtAssetPrice(price) + ')', x0, y);
         else paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + fmtAssetPrice(price), fibLabelX(x0, y), y - 4);
       });
+      strokeFibAnchorConnector(ctx, pts, item);
       ctx.setLineDash([]);
     } else if(item.type === 'pos' && raw.length > 1){
       const entry = raw[0].price, stop = raw[1].price;
