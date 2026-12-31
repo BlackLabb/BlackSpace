@@ -10727,6 +10727,50 @@ window.addEventListener('resize', () => {
         ));
         menu.appendChild(line);
       });
+      const addFibRangeRow = (label, min, max, step, value, onInput) => {
+        const row = document.createElement('div');
+        row.className = 'mkt-color-row';
+        const lbl = document.createElement('span');
+        lbl.textContent = label;
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.min = String(min);
+        range.max = String(max);
+        range.step = String(step);
+        range.value = String(value);
+        range.setAttribute('aria-label', label);
+        range.addEventListener('input', () => onInput(parseInt(range.value, 10)));
+        row.appendChild(lbl);
+        row.appendChild(range);
+        menu.appendChild(row);
+      };
+      const connHd = document.createElement('div');
+      connHd.className = 'mkt-style-hd';
+      connHd.textContent = curLang === 'zh' ? '對接虛線' : 'Connector';
+      menu.appendChild(connHd);
+      const connColorRow = document.createElement('div');
+      connColorRow.className = 'mkt-color-row';
+      const connColorLbl = document.createElement('span');
+      connColorLbl.textContent = curLang === 'zh' ? '顏色' : 'Color';
+      connColorRow.appendChild(connColorLbl);
+      connColorRow.appendChild(createColorSwatchButton(
+        () => fibConnectorColor,
+        v => { fibConnectorColor = v; saveFibPrefs(); renderMenu(); },
+        'Fib connector'
+      ));
+      menu.appendChild(connColorRow);
+      addFibRangeRow(
+        curLang === 'zh' ? '虛線款式' : 'Line style',
+        1, 4, 1,
+        clampFibConnectorDash(fibConnectorDash, 2),
+        v => { fibConnectorDash = clampFibConnectorDash(v, fibConnectorDash); saveFibPrefs(); renderMenu(); }
+      );
+      addFibRangeRow(
+        curLang === 'zh' ? '不透明度' : 'Opacity',
+        10, 100, 5,
+        fibConnectorOpacityPct(),
+        v => { setFibConnectorOpacity(v); saveFibPrefs(); renderMenu(); }
+      );
       const addFibToggle = (label, getOn, setOn) => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -11894,7 +11938,34 @@ window.addEventListener('resize', () => {
   let fibFillOn = false;
   let fibExtendLeft = false;
   let fibExtendRight = false;
+  let fibConnectorColor = '#2962ff';
+  let fibConnectorDash = 2;
   let fibPrefsTs = 0;
+  function clampFibConnectorDash(value, fallback){
+    const n = parseInt(value, 10);
+    if(!Number.isFinite(n)) return fallback;
+    return Math.max(1, Math.min(4, n));
+  }
+  function clampFibConnectorOpacity(value, fallback){
+    const n = parseInt(value, 10);
+    if(!Number.isFinite(n)) return fallback;
+    return Math.max(10, Math.min(100, n));
+  }
+  function fibConnectorDashPattern(item){
+    const dash = clampFibConnectorDash(item && item.fibConnectorDash != null ? item.fibConnectorDash : fibConnectorDash, 2);
+    return [[12, 10], [8, 6], [6, 4], [3, 3]][dash - 1];
+  }
+  function fibConnectorColorPacked(item){
+    const raw = item && item.fibConnectorColor != null ? item.fibConnectorColor : fibConnectorColor;
+    return validColorStored(raw, fibConnectorColor);
+  }
+  function setFibConnectorOpacity(pct){
+    const c = parseChartColor(fibConnectorColor, '#2962ff');
+    fibConnectorColor = packChartColor(c.hex, clampFibConnectorOpacity(pct, c.opacity));
+  }
+  function fibConnectorOpacityPct(){
+    return parseChartColor(fibConnectorColor, '#2962ff').opacity;
+  }
   function cloneFibPrefs(list){
     return (list || []).map(row => ({ value: row.value, on: row.on !== false, color: row.color || '#2962ff' }));
   }
@@ -11927,6 +11998,8 @@ window.addEventListener('resize', () => {
     item.fibFillOn = !!fibFillOn;
     item.fibExtendLeft = !!fibExtendLeft;
     item.fibExtendRight = !!fibExtendRight;
+    item.fibConnectorColor = fibConnectorColor;
+    item.fibConnectorDash = clampFibConnectorDash(fibConnectorDash, 2);
   }
   function applyFibPrefsToDrawings(){
     const snap = cloneFibPrefs(fibLevelPrefs);
@@ -11955,7 +12028,17 @@ window.addEventListener('resize', () => {
       if(bundle.fillOn != null) fibFillOn = !!bundle.fillOn;
       if(bundle.extendLeft != null) fibExtendLeft = !!bundle.extendLeft;
       if(bundle.extendRight != null) fibExtendRight = !!bundle.extendRight;
-      try { localStorage.setItem('bs_mkt_fib_draw_prefs', JSON.stringify({ fillOn: fibFillOn, extendLeft: fibExtendLeft, extendRight: fibExtendRight })); } catch(_){}
+      if(bundle.connectorColor != null) fibConnectorColor = validColorStored(bundle.connectorColor, fibConnectorColor);
+      if(bundle.connectorDash != null) fibConnectorDash = clampFibConnectorDash(bundle.connectorDash, fibConnectorDash);
+      try {
+        localStorage.setItem('bs_mkt_fib_draw_prefs', JSON.stringify({
+          fillOn: fibFillOn,
+          extendLeft: fibExtendLeft,
+          extendRight: fibExtendRight,
+          connectorColor: fibConnectorColor,
+          connectorDash: fibConnectorDash
+        }));
+      } catch(_){}
     }
     if(remoteTs) fibPrefsTs = remoteTs;
     try { if(remoteTs) localStorage.setItem(CHART_FIB_TS_KEY, String(remoteTs)); } catch(_){}
@@ -11971,20 +12054,48 @@ window.addEventListener('resize', () => {
         if(drawPrefs.fillOn != null) fibFillOn = !!drawPrefs.fillOn;
         if(drawPrefs.extendLeft != null) fibExtendLeft = !!drawPrefs.extendLeft;
         if(drawPrefs.extendRight != null) fibExtendRight = !!drawPrefs.extendRight;
+        if(drawPrefs.connectorColor != null) fibConnectorColor = validColorStored(drawPrefs.connectorColor, fibConnectorColor);
+        if(drawPrefs.connectorDash != null) fibConnectorDash = clampFibConnectorDash(drawPrefs.connectorDash, fibConnectorDash);
       }
     } catch(_){}
   }
   function saveFibPrefs(){
     try { localStorage.setItem('bs_mkt_fib_prefs', JSON.stringify(fibLevelPrefs)); } catch(_){}
-    try { localStorage.setItem('bs_mkt_fib_draw_prefs', JSON.stringify({ fillOn: fibFillOn, extendLeft: fibExtendLeft, extendRight: fibExtendRight })); } catch(_){}
+    try {
+      localStorage.setItem('bs_mkt_fib_draw_prefs', JSON.stringify({
+        fillOn: fibFillOn,
+        extendLeft: fibExtendLeft,
+        extendRight: fibExtendRight,
+        connectorColor: fibConnectorColor,
+        connectorDash: fibConnectorDash
+      }));
+    } catch(_){}
     fibPrefsTs = Date.now();
     try { localStorage.setItem(CHART_FIB_TS_KEY, String(fibPrefsTs)); } catch(_){}
-    if(typeof window._fbSaveChartFibPrefs === 'function') window._fbSaveChartFibPrefs({ updatedAt: fibPrefsTs, levels: fibLevelPrefs, fillOn: fibFillOn, extendLeft: fibExtendLeft, extendRight: fibExtendRight });
+    if(typeof window._fbSaveChartFibPrefs === 'function'){
+      window._fbSaveChartFibPrefs({
+        updatedAt: fibPrefsTs,
+        levels: fibLevelPrefs,
+        fillOn: fibFillOn,
+        extendLeft: fibExtendLeft,
+        extendRight: fibExtendRight,
+        connectorColor: fibConnectorColor,
+        connectorDash: fibConnectorDash
+      });
+    }
     applyFibPrefsToDrawings();
   }
   window._chartFibPrefsLocalBundle = function(){
     if(!hasLocalFibPrefs() && !readFibPrefsTs()) return null;
-    return { updatedAt: readFibPrefsTs() || Date.now(), levels: cloneFibPrefs(fibLevelPrefs), fillOn: fibFillOn, extendLeft: fibExtendLeft, extendRight: fibExtendRight };
+    return {
+      updatedAt: readFibPrefsTs() || Date.now(),
+      levels: cloneFibPrefs(fibLevelPrefs),
+      fillOn: fibFillOn,
+      extendLeft: fibExtendLeft,
+      extendRight: fibExtendRight,
+      connectorColor: fibConnectorColor,
+      connectorDash: fibConnectorDash
+    };
   };
   function fibLevelsForItem(item){
     const src = item && Array.isArray(item.fibLevels) ? item.fibLevels : fibLevelPrefs;
@@ -12770,6 +12881,8 @@ window.addEventListener('resize', () => {
       if(item.fibFillOn == null) item.fibFillOn = fibFillOn;
       if(item.fibExtendLeft == null) item.fibExtendLeft = fibExtendLeft;
       if(item.fibExtendRight == null) item.fibExtendRight = fibExtendRight;
+      if(item.fibConnectorColor == null) item.fibConnectorColor = fibConnectorColor;
+      if(item.fibConnectorDash == null) item.fibConnectorDash = clampFibConnectorDash(fibConnectorDash, 2);
     }
     return item;
   }
@@ -12998,14 +13111,29 @@ window.addEventListener('resize', () => {
   function strokeFibAnchorConnector(ctx, pts, item){
     if(!pts || pts.length < 2 || pts[0] == null || pts[1] == null) return;
     ctx.save();
-    ctx.strokeStyle = chartColorCss(item && item.color, '#2962ff');
-    ctx.lineWidth = Math.max(1, item && item.width || 2);
-    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = chartColorCss(fibConnectorColorPacked(item), '#2962ff');
+    ctx.lineWidth = Math.max(1, (item && item.width) || 2);
+    ctx.setLineDash(fibConnectorDashPattern(item));
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     ctx.lineTo(pts[1].x, pts[1].y);
     ctx.stroke();
     ctx.restore();
+  }
+  function fibConnectorPointsXY(item){
+    if(!item || item.type !== 'fib' || !item.points || !item.points.length) return null;
+    const raw = item.points.map(pt => ({ time: pt.time, price: pt.price }));
+    if(item.preview) raw.push(item.preview);
+    const pts = raw.map(toXY);
+    if(pts.length < 2 || pts.some(pt => !pt)) return null;
+    return pts;
+  }
+  function drawAllFibConnectors(ctx){
+    drawings.forEach(item => {
+      if(item.type !== 'fib') return;
+      const pts = fibConnectorPointsXY(item);
+      if(pts) strokeFibAnchorConnector(ctx, pts, item);
+    });
   }
   function paintFib0618Label(ctx, text, x0, y){
     if(!text) return;
@@ -13104,7 +13232,7 @@ window.addEventListener('resize', () => {
         if(is0618) paintFib0618Label(ctx, formatFibRatio(row.value) + ' (' + fmtAssetPrice(price) + ')', x0, y);
         else paintDrawLabel(ctx, formatFibRatio(row.value) + '  ' + fmtAssetPrice(price), fibLabelX(x0, y), y - 4);
       });
-      strokeFibAnchorConnector(ctx, pts, item);
+      if(preview) strokeFibAnchorConnector(ctx, pts, item);
       ctx.setLineDash([]);
     } else if(item.type === 'pos' && raw.length > 1){
       const entry = raw[0].price, stop = raw[1].price;
@@ -13197,6 +13325,7 @@ window.addEventListener('resize', () => {
     drawCanvas.dataset.tool = drawTool;
     if(drawingsHidden) return;
     drawings.forEach(item => drawOne(ctx, item, false));
+    drawAllFibConnectors(ctx);
     if(drawPending && drawPending.points.length){
       const preview = { type: drawPending.type, points: drawPending.points.slice(), preview: drawPending.preview, color:'#2962ff', width:2, dash:0 };
       if(drawPending.type === 'channel'){
@@ -13434,6 +13563,8 @@ window.addEventListener('resize', () => {
         drawing.fibFillOn = !!fibFillOn;
         drawing.fibExtendLeft = !!fibExtendLeft;
         drawing.fibExtendRight = !!fibExtendRight;
+        drawing.fibConnectorColor = fibConnectorColor;
+        drawing.fibConnectorDash = clampFibConnectorDash(fibConnectorDash, 2);
       }
       if(item.type === 'icon'){
         const marks = ['▲','▼','●','★'];
@@ -14935,8 +15066,8 @@ window.addEventListener('resize', () => {
     }
     if(drawDrag && !drawingsLocked){
       event.preventDefault();
-      followDragCrosshair(loc);
       applyDrawDrag(loc);
+      followDragCrosshair(crosshairLocForDrawDrag(loc));
       redrawDrawings();
     }
   }
@@ -14945,10 +15076,16 @@ window.addEventListener('resize', () => {
     if(drawDrag && drawDrag.mode !== 'pan'){
       finishDrawDragGesture();
     } else if(crossDrawPointer && !drawMoved){
-      selectedDrawId = crossDrawPointer.hit.id;
-      drawToolbarId = crossDrawPointer.hit.id;
-      syncDrawUi();
-      redrawDrawings();
+      const loc = localDrawPoint(event);
+      const hit = crossDrawPointer.hit;
+      const item = drawings.find(entry => entry.id === hit.id);
+      if(item && item.type === 'fib' && fibHitOnConnector(item, loc)) activateFibLevelMenu(hit.id);
+      else {
+        selectedDrawId = hit.id;
+        drawToolbarId = hit.id;
+        syncDrawUi();
+        redrawDrawings();
+      }
       crossDrawPointer = null;
       drawDown = null;
     }
@@ -14988,6 +15125,27 @@ window.addEventListener('resize', () => {
     const x1 = extendR ? box.w : xB;
     const leftLimit = x0 + Math.max(40, (x1 - x0) * 0.28);
     return loc.x >= x0 - 6 && loc.x <= leftLimit;
+  }
+  function fibConnectorHitDistance(item, loc){
+    const pts = drawPointsXY(item).filter(Boolean);
+    if(pts.length < 2) return Infinity;
+    return distSeg(loc.x, loc.y, pts[0].x, pts[0].y, pts[1].x, pts[1].y, false);
+  }
+  function fibNearestLevelBandDistance(item, loc){
+    if(!item || !item.points || item.points.length < 2) return Infinity;
+    let best = Infinity;
+    fibLevelsForItem(item).forEach(row => {
+      const price = fibLevelPrice(item.points[0].price, item.points[1].price, row.value);
+      const yy = priceToY(price);
+      if(yy != null) best = Math.min(best, Math.abs(loc.y - yy));
+    });
+    return best;
+  }
+  function fibHitOnConnector(item, loc){
+    if(!item || item.type !== 'fib' || !loc) return false;
+    const conn = fibConnectorHitDistance(item, loc);
+    if(conn > 8) return false;
+    return conn <= fibNearestLevelBandDistance(item, loc);
   }
   function attemptFibDoubleActivate(loc, hit, event){
     if(!hit || hit.handle != null) return false;
@@ -15029,6 +15187,10 @@ window.addEventListener('resize', () => {
     const hit = hitDraw(loc.x, loc.y);
     if(!hit) return false;
     const item = drawings.find(entry => entry.id === hit.id);
+    if(item && item.type === 'fib' && fibHitOnConnector(item, loc)){
+      activateFibLevelMenu(hit.id);
+      return true;
+    }
     if(hit.handle == null && selectedDrawId === hit.id && item && item.type === 'text'){
       openTextEditor(item.points[0], item.text || '', text => { if(text){ item.text = text; saveDrawings(); redrawDrawings(); } });
       return true;
@@ -15317,7 +15479,12 @@ window.addEventListener('resize', () => {
       scheduleRedrawDrawings();
       return;
     }
-    if(drawDrag && !drawingsLocked){ followDragCrosshair(loc); applyDrawDrag(loc); redrawDrawings(); return; }
+    if(drawDrag && !drawingsLocked){
+      applyDrawDrag(loc);
+      followDragCrosshair(crosshairLocForDrawDrag(loc));
+      redrawDrawings();
+      return;
+    }
     if(!drawPending) return;
     const pt = dataFrom(loc);
     if(!pt) return;
@@ -15412,10 +15579,15 @@ window.addEventListener('resize', () => {
     }
     if(drawTool === 'cross' && crossDrawPointer){
       if(!drawMoved){
-        selectedDrawId = crossDrawPointer.hit.id;
-        drawToolbarId = crossDrawPointer.hit.id;
-        syncDrawUi();
-        redrawDrawings();
+        const hit = crossDrawPointer.hit;
+        const item = drawings.find(entry => entry.id === hit.id);
+        if(item && item.type === 'fib' && fibHitOnConnector(item, loc)) activateFibLevelMenu(hit.id);
+        else {
+          selectedDrawId = hit.id;
+          drawToolbarId = hit.id;
+          syncDrawUi();
+          redrawDrawings();
+        }
       } else if(selectedDrawId){
         drawToolbarId = selectedDrawId;
         syncDrawUi();
@@ -15840,6 +16012,29 @@ window.addEventListener('resize', () => {
     el.textContent = rsi ? Number(price).toFixed(2) : fmtPx(price);
     el.style.top = Math.round(y) + 'px';
   }
+  function crosshairLocForDrawDrag(pointerLoc){
+    if(!drawDrag || !pointerLoc) return pointerLoc;
+    const item = drawings.find(entry => entry.id === drawDrag.id);
+    if(!item) return pointerLoc;
+    const pts = drawPointsXY(item).filter(Boolean);
+    if(drawDrag.mode === 'handle' && drawDrag.handle != null){
+      const pt = pts[drawDrag.handle];
+      if(pt) return { x: pt.x, y: pt.y };
+    }
+    if(item.type === 'fib' && pts.length >= 2 && drawDrag.mode === 'move'){
+      const start = drawDrag.start && toXY(drawDrag.start);
+      if(start){
+        let best = pts[0];
+        let bestD = Math.hypot(start.x - pts[0].x, start.y - pts[0].y);
+        pts.forEach(pt => {
+          const d = Math.hypot(start.x - pt.x, start.y - pt.y);
+          if(d < bestD){ bestD = d; best = pt; }
+        });
+        return { x: best.x, y: best.y };
+      }
+    }
+    return pointerLoc;
+  }
   function followDragCrosshair(loc){
     if(!loc) return;
     chartPointerInside = true;
@@ -15941,6 +16136,10 @@ window.addEventListener('resize', () => {
     updateCrosshairTimeLabel(pt.x, param.time);
   }
   function onCrosshair(param){
+    if(drawDrag && drawDrag.mode !== 'pan'){
+      scheduleRedrawDrawings();
+      return;
+    }
     if(isPhoneChart() && phoneChartBrowseTool() && !phoneChartInspect){
       hideChartCrosshair();
       scheduleRedrawDrawings();
